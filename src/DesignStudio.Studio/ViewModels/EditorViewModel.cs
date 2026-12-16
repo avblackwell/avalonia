@@ -417,6 +417,22 @@ public sealed partial class EditorViewModel : ObservableObject
 
     // ---- Properties ----
 
+    private bool _propertiesQueued;
+
+    /// <summary>Shows the latest laid-out values once the canvas has a new layout.</summary>
+    public void RefreshPropertiesSoon()
+    {
+        if (_propertiesQueued)
+            return;
+        _propertiesQueued = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _propertiesQueued = false;
+            if (_gesture is null && !PropertyGroups.SelectMany(g => g.Rows).Any(r => r.Text != r.InitialText))
+                RefreshProperties();
+        });
+    }
+
     private void RefreshProperties()
     {
         PropertyGroups.Clear();
@@ -446,7 +462,11 @@ public sealed partial class EditorViewModel : ObservableObject
     {
         var value = Document.Value(item.Id, prop, CurrentState);
         var isSet = CurrentState is { } s ? Document.StateValue(item.Id, prop, s) is not null : Document.BaseValue(item.Id, prop) is not null;
-        return new PropertyRowViewModel(prop, label, kind, value?.Display() ?? "", isSet, value is PropValue.Binding, CommitValue, ResetValue);
+        var text = value?.Display() ?? "";
+        // Where anchors, a layout or a binding decide geometry, show where the item actually is.
+        if (prop is "x" or "y" or "width" or "height" && (!isSet || value is PropValue.Binding) && LayoutProvider?.Invoke() is { } layout && Document.Contains(item.Id))
+            text = value is PropValue.Binding ? text : PropValue.FormatNumber(Math.Round(layout.Number(item.Id, prop), 2));
+        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding, CommitValue, ResetValue);
     }
 
     private void CommitName(PropertyRowViewModel row, string text)
@@ -455,9 +475,12 @@ public sealed partial class EditorViewModel : ObservableObject
             Edit("Rename", [new Op.RenameItem(id, text.Trim())]);
     }
 
+    /// <summary>The canvas's current layout, so Properties can show where items actually are.</summary>
+    public Func<Scene.Eval.SceneLayout?>? LayoutProvider { get; set; }
+
     private void CommitValue(PropertyRowViewModel row, string text)
     {
-        if (Selection is not [var id])
+        if (Selection is not [var id] || (!row.IsSet && text == row.InitialText))
             return;
         var trimmed = text.Trim();
         PropValue? value = row.Kind is { } kind ? kind.Parse(trimmed) : null;

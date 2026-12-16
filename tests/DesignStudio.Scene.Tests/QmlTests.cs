@@ -115,4 +115,59 @@ public class QmlTests
         var written = QmlWriter.Write(doc);
         Assert.Equal(written, QmlWriter.Write(QmlReader.Load(written)));
     }
+
+    private static string[] ChangedLines(string before, string after)
+    {
+        var a = before.Split('\n');
+        var b = after.Split('\n');
+        return b.Except(a).ToArray();
+    }
+
+    [Fact]
+    public void UnchangedFilesSaveExactlyAsRead()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", "dashboard", "dashboard.qml"));
+        Assert.Equal(text, QmlWriter.Write(QmlReader.Load(text)));
+        Assert.Equal(Card + "\n", QmlWriter.Write(QmlReader.Load(Card + "\n")));
+    }
+
+    [Fact]
+    public void AnEditChangesOnlyTheLinesItTouches()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", "dashboard", "dashboard.qml"));
+        var doc = QmlReader.Load(text);
+        var header = doc.FindByName("header")!;
+        doc.Apply(new Op.SetProp(header.Id, null, "height", new PropValue.Number(64)));
+        var written = QmlWriter.Write(doc);
+        Assert.Equal(["        height: 64"], ChangedLines(text, written));
+        Assert.Equal(text.Split('\n').Length, written.Split('\n').Length);
+    }
+
+    [Fact]
+    public void NewMembersGoBeforeTheFirstChildAndCommentsStay()
+    {
+        var doc = QmlReader.Load(Card);
+        doc.Apply(new Op.SetProp(doc.RootId, null, "opacity", new PropValue.Number(0.5)));
+        var child = new Item("Rectangle", "extra");
+        doc.Apply(new Op.InsertItem(Subtree.Single(child), doc.RootId, doc.Root.Children.Count));
+        var written = QmlWriter.Write(doc);
+        Assert.Contains("// A card.", written);
+        Assert.Contains("    opacity: 0.5\n", written);
+        Assert.True(written.IndexOf("opacity: 0.5", StringComparison.Ordinal) < written.IndexOf("    Text {", StringComparison.Ordinal));
+        Assert.Contains("    Rectangle {\n        id: extra\n    }\n}", written);
+        Assert.Contains("    width: 320\n    height: 200\n", written);
+        Assert.Equal(written, QmlWriter.Write(QmlReader.Load(written)));
+    }
+
+    [Fact]
+    public void RemovedAndReorderedChildrenAreWrittenInTheirNewPlaces()
+    {
+        var doc = QmlReader.Load(Card);
+        var label = doc.FindByName("label")!;
+        doc.Apply(new Op.MoveItem(label.Id, doc.RootId, 1));
+        var written = QmlWriter.Write(doc);
+        Assert.True(written.IndexOf("id: label", StringComparison.Ordinal) > written.IndexOf("width: parent.width / 2", StringComparison.Ordinal));
+        doc.Apply(new Op.RemoveItem(label.Id));
+        Assert.DoesNotContain("label", QmlWriter.Write(doc).Replace("PropertyChanges", ""));
+    }
 }

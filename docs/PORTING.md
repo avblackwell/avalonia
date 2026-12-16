@@ -38,10 +38,11 @@ the rule that each layer below the UI has no UI dependency.
 
 ## Next, in order
 
-1. **Format-preserving save.** The Rust writer keeps each member's original text, order and
-   comments, and only rewrites the lines an edit touches. The C# writer keeps unchanged values'
-   text but writes every object one member per line and puts children after other members.
-   Port `qml/write.rs`'s `QmlSource` layout tracking.
+1. **Finish format-preserving save.** Unchanged objects are written exactly as read, and a
+   changed object keeps its member order, comments and blank lines (`Qml/Slots.cs`). Still to
+   port from `qml/write.rs`: members written together on one line (`width: 160; height: 90`)
+   and trailing `// comments` in a changed object, and the Designer block
+   (`D{i:N;locked:true}`) for hidden, locked and annotated items.
 2. **Docking and workspaces.** The Rust editor docks every view in tab groups with saved
    workspaces (Design, Animation, Code, Basic). Use [Dock.Avalonia](https://github.com/wieslawsoltes/Dock)
    (12.x supports Avalonia 12) and port `dock/workspaces.rs`'s JSON format.
@@ -66,6 +67,5 @@ the rule that each layer below the UI has no UI dependency.
 - **Jint instead of a port of Boa.** Jint is a mature JavaScript interpreter for .NET; with it,
   bindings get full JavaScript, so `scene::eval::expr` did not need porting.
 - **Fluent2 theme, dark by default**, as the Avalonia 12 templates use.
-- **Unknown members are kept as text on their item** (`Item.Preserved`), which is simpler than
-  the Rust editor's source map but loses their position relative to child items. Format-preserving
-  save (step 1 above) replaces this.
+- **Unknown members are kept as text on their item** (`Item.Preserved`), and each item remembers
+  the order its members were read in (`Item.Slots`), instead of the Rust editor's source map.

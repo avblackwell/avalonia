@@ -65,6 +65,7 @@ public sealed partial class PropertyRowViewModel : ObservableObject
         Label = label;
         Kind = kind;
         Text = text;
+        InitialText = text;
         IsSet = isSet;
         IsBinding = isBinding;
         _commit = commit;
@@ -74,6 +75,8 @@ public sealed partial class PropertyRowViewModel : ObservableObject
 
     public string Name { get; }
     public string Label { get; }
+    /// <summary>The text shown before any typing: committing it unchanged does nothing.</summary>
+    public string InitialText { get; }
     public PropKind? Kind { get; }
     public bool IsSet { get; }
     public bool IsBinding { get; }

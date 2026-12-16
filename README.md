@@ -20,9 +20,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 
 ## What works
 
-- **Open and save QML** (`.qml`, `.ui.qml`). Values you do not change are written back with the
-  text they were read with; everything the editor does not model (handlers, functions,
-  `Timer`s, gradients, comments inside unknown objects) is kept and written back.
+- **Open and save QML** (`.qml`, `.ui.qml`). A file you open and save unchanged is written back
+  byte for byte; an edit changes only the objects it touches, and within them keeps the order,
+  comments, blank lines and the text of unchanged values. Everything the editor does not model
+  (handlers, functions, `Timer`s, gradients) is kept and written back in place.
 - **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas.
 - **Components**: the built-in types grouped like Qt Design Studio (Basic, Controls, Positioner,
   Layout). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
@@ -30,7 +31,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   Flow / Grid, RowLayout / ColumnLayout, gradients, images, text and basic controls. Click to
   select (Shift or Ctrl adds), drag to move, drag a marker to resize, Escape cancels, Ctrl with
   the wheel zooms.
-- **Properties**: generated from each type's description. Type a value and press Enter;
+- **Properties**: generated from each type's description; geometry that anchors or a layout
+  decide shows where the item actually is. Type a value and press Enter;
   anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets.
 - **States**: a chip per state; edits made with a state selected are stored as that state's
   `PropertyChanges`. ☆ marks the state the design starts in.

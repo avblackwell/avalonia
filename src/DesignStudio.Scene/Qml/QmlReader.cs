@@ -24,12 +24,16 @@ public static partial class QmlReader
         var rootType = Unqualified(file.Root.TypeName);
         if (types.Get(rootType) is null)
             throw new QmlLoadException($"the root type {rootType} is not one the editor knows");
-        var root = reader.ReadObject(file.Root, null);
+        var rootText = text[file.Header.Length..(text.Length - file.Footer.Length)];
+        var root = reader.ReadObject(file.Root, null, rootText);
         reader.AssignNames();
         root = reader.UseStableIds(root);
         var (states, defaultState) = reader.ResolveStates(root);
         var content = new DocumentContent(reader.Items, root.Id, states, defaultState, file.Header, file.Footer);
-        return SceneDocument.FromContent(content, types);
+        var doc = SceneDocument.FromContent(content, types);
+        foreach (var item in doc.AllItems())
+            item.ReadFingerprint = QmlWriter.Fingerprint(doc, item);
+        return doc;
     }
 
     internal static string Unqualified(string typeName) => typeName[(typeName.LastIndexOf('.') + 1)..];
@@ -117,54 +121,71 @@ public static partial class QmlReader
         private QmlMember? _states;
         private string? _defaultState;
 
-        public Item ReadObject(QmlObject obj, Item? parent)
+        public Item ReadObject(QmlObject obj, Item? parent, string text)
         {
             var typeName = Unqualified(obj.TypeName);
             var type = types.Get(typeName)!;
-            var item = new Item(typeName, "", ItemId.New()) { Parent = parent?.Id };
+            var item = new Item(typeName, "", ItemId.New()) { Parent = parent?.Id, ReadText = text, Slots = [] };
             Items.Add(item);
-            foreach (var member in obj.Members)
-                ReadMember(item, type, member, parent is null);
+            foreach (var node in obj.Nodes)
+            {
+                switch (node)
+                {
+                    case QmlNode.Blank:
+                        item.Slots.Add(new Slot.Blank());
+                        break;
+                    case QmlNode.Comment c:
+                        item.Slots.Add(new Slot.Comment(c.Text));
+                        break;
+                    case QmlNode.Member m:
+                        item.Slots.Add(ReadMember(item, type, m.Value, parent is null));
+                        break;
+                }
+            }
             return item;
         }
 
-        private void ReadMember(Item item, TypeInfo type, QmlMember member, bool isRoot)
+        private Slot ReadMember(Item item, TypeInfo type, QmlMember member, bool isRoot)
         {
             switch (member.Kind)
             {
                 case QmlMemberKind.Property { Name: "id", Value: QmlValue.Expr id }:
                     item.Name = id.Source.Trim();
-                    return;
+                    return new Slot.Id();
                 case QmlMemberKind.Property { Name: "states", Value: QmlValue.Array } when isRoot && _states is null:
                     _states = member;
-                    return;
+                    return new Slot.States();
                 case QmlMemberKind.Property { Name: "state", Value: QmlValue.Expr e } when isRoot && StringLiteral(e.Source.Trim()) is { } name:
                     _defaultState = name;
-                    return;
+                    return new Slot.DefaultState();
                 case QmlMemberKind.Property { Value: QmlValue.Expr e } p:
                     SetProp(item, type, p.Name, Dedent(e.Source, member.Column));
-                    return;
+                    return new Slot.Prop(p.Name);
                 case QmlMemberKind.Group g when g.Nodes.OfType<QmlNode.Member>().All(m => m.Value.Kind is QmlMemberKind.Property { Value: QmlValue.Expr })
                                               && !g.Nodes.OfType<QmlNode.Comment>().Any():
+                {
+                    var names = new List<string>();
                     foreach (var m in g.Nodes.OfType<QmlNode.Member>())
                     {
                         var p = (QmlMemberKind.Property)m.Value.Kind;
-                        SetProp(item, type, $"{g.Name}.{p.Name}", ((QmlValue.Expr)p.Value).Source);
+                        names.Add($"{g.Name}.{p.Name}");
+                        SetProp(item, type, names[^1], ((QmlValue.Expr)p.Value).Source);
                     }
-                    return;
+                    return new Slot.Group(g.Name, names, Dedent(member.Text, member.Column));
+                }
                 case QmlMemberKind.Object o when types.Get(Unqualified(o.Value.TypeName)) is not null:
-                    item.Children.Add(ReadObject(o.Value, item).Id);
-                    return;
+                    item.Children.Add(ReadObject(o.Value, item, Dedent(member.Text, member.Column)).Id);
+                    return new Slot.Child();
                 case QmlMemberKind.Other when PropertyDeclaration().Match(member.Text) is { Success: true } m:
                     item.Custom.Add(new CustomProperty(
                         m.Groups["type"].Value,
                         m.Groups["name"].Value,
                         m.Groups["value"].Success ? Dedent(m.Groups["value"].Value.Trim(), member.Column) : null,
                         m.Groups["ro"].Success));
-                    return;
+                    return new Slot.Custom(m.Groups["name"].Value);
                 default:
                     item.Preserved.Add(Dedent(member.Text, member.Column));
-                    return;
+                    return new Slot.Preserved(item.Preserved[^1]);
             }
         }
 
@@ -218,9 +239,12 @@ public static partial class QmlReader
                     {
                         // Something the editor cannot model: keep the whole list as written.
                         root.Preserved.Insert(0, Dedent(_states.Text, _states.Column));
-                        _defaultState = _defaultState is null ? null : _defaultState;
+                        ReplaceSlot(root, new Slot.States(), root.Preserved[0]);
                         if (_defaultState is not null)
+                        {
                             root.Preserved.Insert(0, $"state: \"{_defaultState}\"");
+                            ReplaceSlot(root, new Slot.DefaultState(), root.Preserved[0]);
+                        }
                         return ([], null);
                     }
                     states.Add(state);
@@ -232,9 +256,19 @@ public static partial class QmlReader
                 if (states.FirstOrDefault(s => s.Name == _defaultState) is { } s)
                     defaultState = s.Id;
                 else
+                {
                     root.Preserved.Insert(0, $"state: \"{_defaultState}\"");
+                    ReplaceSlot(root, new Slot.DefaultState(), root.Preserved[0]);
+                }
             }
             return (states, defaultState);
+        }
+
+        private static void ReplaceSlot(Item item, Slot slot, string preserved)
+        {
+            var index = item.Slots?.IndexOf(slot) ?? -1;
+            if (index >= 0)
+                item.Slots![index] = new Slot.Preserved(preserved);
         }
 
         private State? ReadState(QmlMember member, Dictionary<string, Item> byName, List<State> earlier)

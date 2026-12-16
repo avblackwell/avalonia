@@ -33,6 +33,21 @@ public sealed class Item
     public EditorFlags Editor { get; internal set; }
     /// <summary>Whether the file gave the item no id, so the name was made up and is not written back.</summary>
     public bool ImplicitName { get; internal set; }
+    /// <summary>The object's text as read (continuation lines dedented), written back unchanged while
+    /// <see cref="ReadFingerprint"/> still matches.</summary>
+    internal string? ReadText { get; set; }
+    internal string? ReadFingerprint { get; set; }
+    /// <summary>The order members were read in. Null for items made in the editor.</summary>
+    internal List<Qml.Slot>? Slots { get; set; }
+
+    /// <summary>Everything about the item that saving writes, to tell whether it changed since reading.</summary>
+    internal string Fingerprint() => string.Join('\u0001',
+        new[] { TypeName, Name, ImplicitName.ToString() }
+            .Concat(Props.Select(p => $"{p.Key}={p.Value}"))
+            .Concat(Custom.Select(c => c.ToString()))
+            .Concat(Preserved)
+            .Concat(Children.Select(c => c.ToString())));
+
     /// <summary>The text each property was read with, so an unchanged value is written back as it was.</summary>
     internal Dictionary<string, (PropValue Value, string Text)> SourceText { get; } = new();
 
@@ -45,7 +60,8 @@ public sealed class Item
     /// <summary>A copy with the same id.</summary>
     public Item Clone()
     {
-        var copy = new Item(TypeName, Name, Id) { Parent = Parent, Editor = Editor, ImplicitName = ImplicitName };
+        var copy = new Item(TypeName, Name, Id) { Parent = Parent, Editor = Editor, ImplicitName = ImplicitName ,
+            ReadText = ReadText, ReadFingerprint = ReadFingerprint, Slots = Slots };
         foreach (var (k, v) in SourceText)
             copy.SourceText[k] = v;
         copy.Children.AddRange(Children);
@@ -59,7 +75,8 @@ public sealed class Item
     /// <summary>A copy under another id, with parent and child links mapped through <paramref name="map"/>.</summary>
     internal Item WithId(ItemId id, IReadOnlyDictionary<ItemId, ItemId> map)
     {
-        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName };
+        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName ,
+            ReadText = ReadText, ReadFingerprint = ReadFingerprint, Slots = Slots };
         copy.Parent = Parent is { } p ? map.GetValueOrDefault(p, p) : null;
         copy.Children.AddRange(Children.Select(c => map.GetValueOrDefault(c, c)));
         foreach (var (k, v) in Props)
