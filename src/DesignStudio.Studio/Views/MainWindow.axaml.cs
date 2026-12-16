@@ -23,6 +23,12 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         {
             editor.Dialogs = this;
             editor.DebuggerPaused += (_, _) => ShowPausedLine(editor);
+            ApplyScale(editor.UiScale);
+            editor.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(EditorViewModel.UiScale))
+                    ApplyScale(editor.UiScale);
+            };
         }
     }
 
@@ -49,6 +55,10 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
     public void ShowView(string id) => _docks?.Show(id);
 
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Scales the whole interface, as Preferences' Interface scale says.</summary>
+    private void ApplyScale(double scale) =>
+        ScaleRoot.LayoutTransform = Math.Abs(scale - 1) < 0.001 ? null : new Avalonia.Media.ScaleTransform(scale, scale);
 
     /// <summary>F9 in the Code view sets or clears a breakpoint on the caret's line.</summary>
     private void OnCodeKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)

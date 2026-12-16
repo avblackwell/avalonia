@@ -38,6 +38,7 @@
     <KeyBinding Gesture="F5" Command="{Binding TogglePlayCommand}" />
   </Window.KeyBindings>
 
+  <LayoutTransformControl Name="ScaleRoot">
   <DockPanel>
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_File">
@@ -1196,4 +1197,5 @@
     </Border>
     </Panel>
   </DockPanel>
+  </LayoutTransformControl>
 </Window>

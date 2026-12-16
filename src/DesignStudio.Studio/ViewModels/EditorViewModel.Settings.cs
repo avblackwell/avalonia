@@ -23,7 +23,10 @@ public sealed partial class EditorViewModel
     public void ApplySettings(StudioSettings settings, bool save = true)
     {
         var themeChanged = settings.Theme != Settings.Theme;
+        var scaleChanged = Math.Abs(settings.UiScale - Settings.UiScale) > 0.001;
         Settings = settings;
+        if (scaleChanged)
+            OnPropertyChanged(nameof(UiScale));
         SnapPadding = settings.SnapPadding;
         SnapSpacing = settings.SnapSpacing;
         WrapTextForTranslation = settings.WrapQsTr;
@@ -32,6 +35,9 @@ public sealed partial class EditorViewModel
         if (themeChanged)
             ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The interface's scale from Preferences, 1 for 100%.</summary>
+    public double UiScale => Settings.UiScale;
 
     /// <summary>Opens Preferences.</summary>
     [RelayCommand]

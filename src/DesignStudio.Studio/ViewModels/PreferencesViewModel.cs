@@ -8,6 +8,23 @@ public sealed partial class PreferencesViewModel(EditorViewModel editor) : Obser
 {
     public static IReadOnlyList<StudioTheme> Themes { get; } = Enum.GetValues<StudioTheme>();
 
+    /// <summary>The interface scales, as percentages.</summary>
+    public static IReadOnlyList<string> Scales { get; } = StudioSettings.Scales.Select(Percent).ToList();
+
+    private static string Percent(double scale) => $"{Math.Round(scale * 100)}%";
+
+    /// <summary>The interface's scale, as a percentage.</summary>
+    public string UiScale
+    {
+        get => Percent(editor.Settings.UiScale);
+        set
+        {
+            var index = Scales.ToList().IndexOf(value);
+            if (index >= 0)
+                Update(s => s with { UiScale = StudioSettings.Scales[index] }, nameof(UiScale));
+        }
+    }
+
     private void Update(Func<StudioSettings, StudioSettings> change, string property)
     {
         editor.ApplySettings(change(editor.Settings));

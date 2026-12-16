@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -51,6 +52,15 @@ public class PreferencesTests
 #pragma warning disable CS0618
             main.CaptureRenderedFrame()!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, "studio-light.png"));
 #pragma warning restore CS0618
+            // The interface scale applies to the whole window at once.
+            Assert.Null(main.FindControl<Avalonia.Controls.LayoutTransformControl>("ScaleRoot")!.LayoutTransform);
+            preferences.UiScale = "125%";
+            Assert.Equal(1.25, editor.UiScale);
+            var scale = Assert.IsType<Avalonia.Media.ScaleTransform>(main.FindControl<Avalonia.Controls.LayoutTransformControl>("ScaleRoot")!.LayoutTransform);
+            Assert.Equal(1.25, scale.ScaleX);
+            Assert.Contains("\"ui_scale\": 1.25", File.ReadAllText(path));
+            preferences.UiScale = "nonsense";
+            Assert.Equal("125%", preferences.UiScale);
             main.Close();
             Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
 

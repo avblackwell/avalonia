@@ -230,7 +230,7 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   as code and not drawn), errors first; click one to select its item. The status bar counts them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
   and a drag is one step.
-- **Preferences** (Edit > Preferences): dark or light theme, the snapping gaps (parent item
+- **Preferences** (Edit > Preferences): dark or light theme, the interface scale (90% to 150%), the snapping gaps (parent item
   padding and sibling item spacing), whether to show the Welcome page at start, and whether
   typed text is wrapped in `qsTr()`. Saved in `settings.json` beside the workspaces.
 

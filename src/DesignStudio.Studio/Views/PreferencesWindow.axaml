@@ -3,7 +3,7 @@
         xmlns:vm="using:DesignStudio.Studio.ViewModels"
         x:Class="DesignStudio.Studio.Views.PreferencesWindow"
         x:DataType="vm:PreferencesViewModel"
-        Title="Preferences" Width="460" Height="400" CanResize="False"
+        Title="Preferences" Width="460" Height="440" CanResize="False"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="16">
     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Close" IsDefault="True" IsCancel="True" Click="OnClose" />
@@ -12,6 +12,10 @@
       <Grid ColumnDefinitions="160,*">
         <TextBlock Text="Theme" VerticalAlignment="Center" />
         <ComboBox Grid.Column="1" MinWidth="140" ItemsSource="{x:Static vm:PreferencesViewModel.Themes}" SelectedItem="{Binding Theme}" />
+      </Grid>
+      <Grid ColumnDefinitions="160,*">
+        <TextBlock Text="Interface scale" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" MinWidth="140" Name="ScaleBox" ItemsSource="{x:Static vm:PreferencesViewModel.Scales}" SelectedItem="{Binding UiScale}" />
       </Grid>
       <TextBlock Text="Snapping" FontWeight="SemiBold" Margin="0,8,0,0" />
       <Grid ColumnDefinitions="160,*">

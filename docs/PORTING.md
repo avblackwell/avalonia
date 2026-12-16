@@ -112,7 +112,7 @@ the rule that each layer below the UI has no UI dependency.
    `gradient_editor.rs`) are done, and so are snapping (`Scene/Snapping.cs` for `snap.rs`) and
    align and distribute (`Scene/Eval/Arrange.cs`, from `layout_commands.rs`), the rotation
    handle, and the anchors editor (`Scene/Eval/AnchorEditing.cs`). Preferences (`settings.rs`,
-   `preferences.rs`) are done, except the interface scale. Still to port: snapping with anchors.
+   `preferences.rs`) are done, with the interface scale. Still to port: snapping with anchors.
    The List Model editor (`Scene/ListModels.cs`, `list_model_editor.rs`) and annotations
    (`Scene/Annotations.cs`, `annotation_editor.rs`) are done.
    `MultiEffect` is a known type, as in `multi_effect.rs`; unlike the Rust editor, the canvas
