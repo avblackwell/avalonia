@@ -28,6 +28,11 @@ public sealed partial class NavigatorNode(ItemId id) : ObservableObject
 
     public ObservableCollection<NavigatorNode> Children { get; } = [];
 
+    /// <summary>The annotation's name and comment count, shown beside the item; null without one.</summary>
+    public string? Annotation { get; init; }
+
+    public bool HasAnnotation => Annotation is not null;
+
     public string Glyph => TypeName switch
     {
         "Rectangle" => "▭",

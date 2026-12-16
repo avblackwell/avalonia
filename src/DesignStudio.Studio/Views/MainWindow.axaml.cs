@@ -128,6 +128,18 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         return dialog.ShowDialog<string?>(this);
     }
 
+    public Task<AnnotationResult?> EditAnnotationAsync(AnnotationEditorViewModel editor)
+    {
+        var dialog = new AnnotationEditorWindow { DataContext = editor };
+        return dialog.ShowDialog<AnnotationResult?>(this);
+    }
+
+    public Task<IReadOnlyList<DesignStudio.Scene.ListElement>?> EditListModelAsync(DesignStudio.Scene.ListModelTarget target)
+    {
+        var dialog = new ListModelEditorWindow { DataContext = new ListModelEditorViewModel(target) };
+        return dialog.ShowDialog<IReadOnlyList<DesignStudio.Scene.ListElement>?>(this);
+    }
+
     public async Task<IReadOnlyList<string>> PickFilesAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

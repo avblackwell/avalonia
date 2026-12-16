@@ -108,6 +108,8 @@ the rule that each layer below the UI has no UI dependency.
    align and distribute (`Scene/Eval/Arrange.cs`, from `layout_commands.rs`). Still to port:
    the rotation handle, snapping with anchors, the anchors editor and the snapping gaps in
    Preferences.
+   The List Model editor (`Scene/ListModels.cs`, `list_model_editor.rs`) and annotations
+   (`Scene/Annotations.cs`, `annotation_editor.rs`) are done.
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
    Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,

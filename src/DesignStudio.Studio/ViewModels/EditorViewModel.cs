@@ -29,6 +29,13 @@ public interface IFileDialogs
     /// <summary>Opens the easing curve editor on <paramref name="easing"/>; the curve chosen, or null if cancelled.</summary>
     Task<string?> EditEasingAsync(string easing, string title);
 
+    /// <summary>Opens the Annotation Editor; what was applied, or null if cancelled.</summary>
+    Task<AnnotationResult?> EditAnnotationAsync(AnnotationEditorViewModel editor) => Task.FromResult<AnnotationResult?>(null);
+
+    /// <summary>Opens the List Model editor; the elements applied, or null if cancelled.</summary>
+    Task<IReadOnlyList<DesignStudio.Scene.ListElement>?> EditListModelAsync(DesignStudio.Scene.ListModelTarget target) =>
+        Task.FromResult<IReadOnlyList<DesignStudio.Scene.ListElement>?>(null);
+
     /// <summary>Puts text on the system clipboard.</summary>
     Task SetClipboardTextAsync(string text) => Task.CompletedTask;
 
@@ -390,6 +397,7 @@ public sealed partial class EditorViewModel : ObservableObject
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(SelectionText));
         OnPropertyChanged(nameof(CanArrange));
+        OnPropertyChanged(nameof(CanEditListModel));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
@@ -411,6 +419,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshKeyable();
         OnPropertyChanged(nameof(SelectionText));
         OnPropertyChanged(nameof(CanArrange));
+        OnPropertyChanged(nameof(CanEditListModel));
         DeleteCommand.NotifyCanExecuteChanged();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -479,6 +488,7 @@ public sealed partial class EditorViewModel : ObservableObject
                 TypeName = item.TypeName,
                 IsHidden = item.Editor.Hidden,
                 IsLocked = item.Editor.Locked,
+                Annotation = item.Annotation is { } a ? (a.Name.Length > 0 ? a.Name : "") + (a.Comments.Count > 0 ? $" ({a.Comments.Count} comment{(a.Comments.Count == 1 ? "" : "s")})" : "") : null,
                 IsExpanded = _expanded.GetValueOrDefault(id, true),
             };
             foreach (var child in item.Children)

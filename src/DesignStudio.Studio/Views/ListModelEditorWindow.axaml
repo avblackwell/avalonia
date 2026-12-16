@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesignStudio.Studio.ViewModels"
+        x:Class="DesignStudio.Studio.Views.ListModelEditorWindow"
+        x:DataType="vm:ListModelEditorViewModel"
+        Title="{Binding Title}" Width="720" Height="440" MinWidth="480" MinHeight="300"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+      <TextBlock Text="{Binding Error}" Foreground="#e05252" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Content="Apply" Command="{Binding ApplyCommand}" IsDefault="True" Classes="accent" />
+    </StackPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <Button Classes="flat" Content="＋ Row" Command="{Binding AddRowCommand}" ToolTip.Tip="Add a row below the selected one" />
+      <Button Classes="flat" Content="✕ Row" Command="{Binding RemoveRowCommand}" ToolTip.Tip="Remove the selected row" />
+      <Button Classes="flat" Content="↑" Command="{Binding MoveRowCommand}" CommandParameter="Up" ToolTip.Tip="Move the row up" />
+      <Button Classes="flat" Content="↓" Command="{Binding MoveRowCommand}" CommandParameter="Down" ToolTip.Tip="Move the row down" />
+      <Separator Width="1" Margin="6,2" Background="#40808080" />
+      <Button Classes="flat" Content="＋ Column" Command="{Binding AddColumnCommand}" ToolTip.Tip="Add a role after the selected one" />
+      <Button Classes="flat" Content="✕ Column" Command="{Binding RemoveColumnCommand}" ToolTip.Tip="Remove the selected role" />
+      <Button Classes="flat" Content="←" Command="{Binding MoveColumnCommand}" CommandParameter="Left" ToolTip.Tip="Move the role left" />
+      <Button Classes="flat" Content="→" Command="{Binding MoveColumnCommand}" CommandParameter="Right" ToolTip.Tip="Move the role right" />
+      <TextBlock Classes="dim" VerticalAlignment="Center" Margin="10,0,0,0"
+                 Text="Numbers, true and false stay as they are; other text becomes a string." />
+    </WrapPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto">
+      <StackPanel>
+        <!-- Role names across the top. -->
+        <ItemsControl ItemsSource="{Binding Roles}" Margin="0,0,0,4">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ListModelCell">
+              <TextBox Width="140" Margin="2,0" Classes="prop" FontWeight="SemiBold" Text="{Binding Text}" GotFocus="OnCellFocused" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ListModelRow">
+              <ItemsControl ItemsSource="{Binding Cells}" Margin="0,1">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ListModelCell">
+                    <TextBox Width="140" Margin="2,0" Classes="prop" Text="{Binding Text}" GotFocus="OnCellFocused" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

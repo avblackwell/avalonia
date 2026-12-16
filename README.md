@@ -35,6 +35,16 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   drag tabs to regroup, split or float views.
 - **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
   (saved in the file's Designer block, as Qt Design Studio does).
+- **List Model editor** (Edit > Edit List Model): the selected view's model, or a ListModel the
+  selected item keeps, as a grid with a row per `ListElement` and a column per role. Rows and
+  columns can be added, removed, moved and renamed; a view with a count or no model gets an
+  inline `ListModel`. Applying is one undo step.
+
+  ![The List Model editor](docs/screenshots/studio-list-model.png)
+- **Annotations** (Edit > Edit Annotation, Edit File Annotation): a name and review comments for
+  an item, or comments and a review status (In Progress, In Review, Done) for the file, saved in
+  the Designer block as Qt Design Studio saves them (`customId`, `annotation`,
+  `globalAnnotation`, `globalAnnotationStatus`). Annotated items show ✎ in the Navigator.
 - **Components**: the built-in types grouped like Qt Design Studio (Basic, Controls, Positioner,
   Layout, Containers). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
   **My Components** lists the `.qml` files of the open file's folder whose names are types, such

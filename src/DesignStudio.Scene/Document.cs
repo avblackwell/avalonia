@@ -31,6 +31,10 @@ public sealed class Item
     /// <summary>Members the editor does not model (handlers, functions, unknown objects), kept verbatim and written back.</summary>
     public List<string> Preserved { get; } = [];
     public EditorFlags Editor { get; internal set; }
+    /// <summary>The item's annotation from the Designer block, or null.</summary>
+    public Annotation? Annotation { get; internal set; }
+    /// <summary>On the root, the whole file's annotation and review status, or null.</summary>
+    public FileAnnotation? FileAnnotation { get; internal set; }
     /// <summary>Whether the file gave the item no id, so the name was made up and is not written back.</summary>
     public bool ImplicitName { get; internal set; }
     /// <summary>The object's text as read (continuation lines dedented), written back unchanged while
@@ -60,7 +64,8 @@ public sealed class Item
     /// <summary>A copy with the same id.</summary>
     public Item Clone()
     {
-        var copy = new Item(TypeName, Name, Id) { Parent = Parent, Editor = Editor, ImplicitName = ImplicitName ,
+        var copy = new Item(TypeName, Name, Id) { Parent = Parent, Editor = Editor, ImplicitName = ImplicitName,
+            Annotation = Annotation, FileAnnotation = FileAnnotation,
             ReadText = ReadText, ReadFingerprint = ReadFingerprint, Slots = Slots };
         foreach (var (k, v) in SourceText)
             copy.SourceText[k] = v;
@@ -75,7 +80,7 @@ public sealed class Item
     /// <summary>A copy under another id, with parent and child links mapped through <paramref name="map"/>.</summary>
     internal Item WithId(ItemId id, IReadOnlyDictionary<ItemId, ItemId> map)
     {
-        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName ,
+        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName, Annotation = Annotation,
             ReadText = ReadText, ReadFingerprint = ReadFingerprint, Slots = Slots };
         copy.Parent = Parent is { } p ? map.GetValueOrDefault(p, p) : null;
         copy.Children.AddRange(Children.Select(c => map.GetValueOrDefault(c, c)));
@@ -90,7 +95,8 @@ public sealed class Item
 
     internal bool ContentEquals(Item other) =>
         Id == other.Id && TypeName == other.TypeName && Name == other.Name && Parent == other.Parent
-        && Editor == other.Editor && Children.SequenceEqual(other.Children)
+        && Editor == other.Editor && Equals(Annotation, other.Annotation) && Equals(FileAnnotation, other.FileAnnotation)
+        && Children.SequenceEqual(other.Children)
         && Props.Count == other.Props.Count
         && Props.All(p => other.Props.TryGetValue(p.Key, out var v) && v == p.Value)
         && Custom.SequenceEqual(other.Custom) && Preserved.SequenceEqual(other.Preserved);

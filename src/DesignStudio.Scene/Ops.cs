@@ -32,6 +32,10 @@ public abstract record Op
     /// <summary>Undoes renaming an item whose name was made up on loading.</summary>
     public sealed record ReplaceName(ItemId Id, string Name) : Op;
     public sealed record SetEditorFlags(ItemId Id, EditorFlags Flags) : Op;
+    /// <summary>Sets or clears an item's annotation.</summary>
+    public sealed record SetAnnotation(ItemId Id, Annotation? Annotation) : Op;
+    /// <summary>Sets or clears the file's annotation, kept on the root.</summary>
+    public sealed record SetFileAnnotation(FileAnnotation? Annotation) : Op;
     public sealed record SetCustomProperties(ItemId Id, IReadOnlyList<CustomProperty> Properties) : Op;
     /// <summary>Replaces the members kept as text on an item: handlers, functions and objects the editor does not model.</summary>
     public sealed record SetPreserved(ItemId Id, IReadOnlyList<string> Members) : Op;
@@ -202,6 +206,20 @@ public sealed partial class SceneDocument
                 var old = Header;
                 Header = header.Header;
                 return new Op.SetHeader(old);
+            }
+            case Op.SetAnnotation annotation:
+            {
+                var item = Require(annotation.Id);
+                var old = item.Annotation;
+                item.Annotation = annotation.Annotation is { IsEmpty: false } a ? a : null;
+                return new Op.SetAnnotation(item.Id, old);
+            }
+            case Op.SetFileAnnotation file:
+            {
+                var root = Require(RootId);
+                var old = root.FileAnnotation;
+                root.FileAnnotation = file.Annotation is { IsEmpty: false } a ? a : null;
+                return new Op.SetFileAnnotation(old);
             }
             case Op.SetEditorFlags flags:
             {
