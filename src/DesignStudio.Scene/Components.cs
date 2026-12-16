@@ -9,7 +9,7 @@ namespace DesignStudio.Scene;
 /// component's root type, whose defaults are the values the file sets, plus the root's own
 /// <c>property</c> declarations.
 /// </summary>
-public static class Components
+public static partial class Components
 {
     /// <summary>The group the Components library lists them under.</summary>
     public const string Group = "My Components";

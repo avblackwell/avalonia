@@ -42,6 +42,12 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `property` and `property alias` declarations as properties. Components that a project module's
   `qmldir` lists are there too once the file imports the module (`import Demo`), and the
   module's singletons, such as `Constants.width`, can be read by any binding.
+  **Edit ▸ Move to Component** puts the selected item and its children in a new file next to the
+  open one (`card` becomes `Card.qml`) and leaves an instance with the item's id, position and
+  state changes in its place; it refuses items whose ids code on the other side still uses.
+  **Go into Component** (F2) opens an instance's file and **Go Back** returns, saving on the way.
+  **Extract Component** does the reverse: the file's contents replace the instance, keeping the
+  values the instance set and renaming ids that clash.
 - **Assets**: the images, fonts and other files of the project, with thumbnails and a filter.
   ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
   `Image` at its pixel size.

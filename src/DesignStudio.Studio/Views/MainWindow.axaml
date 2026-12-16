@@ -45,6 +45,11 @@
         <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGesture="Ctrl+Shift+Z" />
         <Separator />
         <MenuItem Header="_Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+        <Separator />
+        <MenuItem Header="_Move to Component" Command="{Binding MoveToComponentCommand}" />
+        <MenuItem Header="_Go into Component" Command="{Binding GoIntoComponentCommand}" InputGesture="F2" />
+        <MenuItem Header="Go _Back" Command="{Binding GoBackCommand}" IsEnabled="{Binding CanGoBack}" />
+        <MenuItem Header="E_xtract Component" Command="{Binding ExtractComponentCommand}" />
       </MenuItem>
       <MenuItem Header="_Run">
         <MenuItem Header="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" InputGesture="F5" />
