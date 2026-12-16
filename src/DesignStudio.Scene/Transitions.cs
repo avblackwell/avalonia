@@ -155,7 +155,7 @@ public sealed record TransitionSpec(string From, string To, bool Reversible, IRe
     private static double Number(QmlObject obj, string name, double fallback) =>
         Expr(obj, name) is { } text && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
 
-    private static readonly HashSet<string> AnimationMembers = ["target", "targets", "property", "properties", "duration", "easing.type"];
+    private static readonly HashSet<string> AnimationMembers = ["target", "targets", "property", "properties", "duration", "easing.type", "easing.bezierCurve"];
 
     /// <summary>Reads an animation, returning how long it takes. Clears <paramref name="lossless"/> on anything the
     /// specs do not hold.</summary>
@@ -197,7 +197,9 @@ public sealed record TransitionSpec(string From, string To, bool Reversible, IRe
                 foreach (var name in new[] { "property", "properties" })
                     if (Expr(obj, name) is { } p && QmlReader.StringLiteral(p) is { } literal)
                         props.AddRange(literal.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0));
-                var easing = Expr(obj, "easing.type") ?? GroupedEasing(obj) ?? "Linear";
+                var easing = Expr(obj, "easing.bezierCurve") is { } curveText && Scene.Easing.ParseCurve(curveText) is { } curve
+                    ? Scene.Easing.BezierName(curve)
+                    : Expr(obj, "easing.type") ?? GroupedEasing(obj) ?? "Linear";
                 if (easing.StartsWith("Easing.", StringComparison.Ordinal))
                     easing = easing["Easing.".Length..];
                 into.Add(new TransitionAnimation(targets, props, delay, duration, easing, type));
@@ -263,7 +265,9 @@ public sealed record TransitionSpec(string From, string To, bool Reversible, IRe
                     Line(4, $"{(a.Properties.Count == 1 ? "property" : "properties")}: {QmlWriter.Quote(string.Join(",", a.Properties))}");
                 Line(4, $"duration: {Timelines.Format(a.Duration)}");
                 var easing = a.Easing.StartsWith("Easing.", StringComparison.Ordinal) ? a.Easing["Easing.".Length..] : a.Easing;
-                if (easing != "Linear")
+                if (Scene.Easing.BezierOf(easing) is { } curve)
+                    Line(4, $"easing.bezierCurve: [{string.Join(", ", curve.Select(Timelines.Format))}]");
+                else if (easing != "Linear")
                     Line(4, $"easing.type: Easing.{easing}");
                 Line(3, "}");
                 Line(2, "}");

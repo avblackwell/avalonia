@@ -83,6 +83,12 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         return dialog.ShowDialog<(DesignStudio.Scene.Projects.FileTemplate, string)?>(this);
     }
 
+    public Task<string?> EditEasingAsync(string easing, string title)
+    {
+        var dialog = new EasingEditorWindow { DataContext = new EasingEditorViewModel(easing, title, EasingEditorViewModel.DefaultLibraryFile) };
+        return dialog.ShowDialog<string?>(this);
+    }
+
     public async Task<IReadOnlyList<string>> PickFilesAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

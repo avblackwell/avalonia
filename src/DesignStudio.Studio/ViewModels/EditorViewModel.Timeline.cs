@@ -125,7 +125,7 @@ public sealed partial class EditorViewModel
             {
                 var track = new KeyframeTrackViewModel(group.Target, group.Property);
                 foreach (var key in group.Keyframes)
-                    track.Keys.Add(new KeyframeViewModel(track, key.Frame, key.Bezier is null ? key.Easing : "Bezier",
+                    track.Keys.Add(new KeyframeViewModel(track, key.Frame, key.Bezier is null ? key.Easing : Easing.BezierName(key.Bezier),
                         (key.Frame - timeline.StartFrame) * scale, key.Value.Display()));
                 Tracks.Add(track);
             }
@@ -220,7 +220,28 @@ public sealed partial class EditorViewModel
     {
         if (SelectedKeyframe is not { } key || key.Easing == easing)
             return;
-        EditTimeline($"Ease {key.Track.Label}", t => t.WithEasing(key.Track.Target, key.Track.Property, key.Frame, easing));
+        var curve = Easing.BezierOf(easing);
+        EditTimeline($"Ease {key.Track.Label}", t => t.WithEasing(key.Track.Target, key.Track.Property, key.Frame, curve is null ? easing : "Linear", curve));
+    }
+
+    /// <summary>Opens the easing curve editor on the selected keyframe's easing.</summary>
+    [RelayCommand]
+    private async Task EditKeyframeCurve()
+    {
+        if (SelectedKeyframe is not { } key || Dialogs is null)
+            return;
+        if (await Dialogs.EditEasingAsync(key.Easing, $"Easing into {key.Track.Label} at frame {Timelines.Format(key.Frame)}") is { } easing)
+            SetKeyframeEasing(easing);
+    }
+
+    /// <summary>Opens the easing curve editor on a transition bar's easing.</summary>
+    [RelayCommand]
+    private async Task EditBarCurve(TransitionBarViewModel bar)
+    {
+        if (Dialogs is null || !bar.Editable)
+            return;
+        if (await Dialogs.EditEasingAsync(bar.Easing, $"Easing of {bar.Label}") is { } easing)
+            bar.Easing = easing;
     }
 
     [RelayCommand]

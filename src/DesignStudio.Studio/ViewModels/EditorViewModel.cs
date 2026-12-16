@@ -24,6 +24,9 @@ public interface IFileDialogs
 
     /// <summary>Asks for files to add to the project.</summary>
     Task<IReadOnlyList<string>> PickFilesAsync();
+
+    /// <summary>Opens the easing curve editor on <paramref name="easing"/>; the curve chosen, or null if cancelled.</summary>
+    Task<string?> EditEasingAsync(string easing, string title);
 }
 
 /// <summary>

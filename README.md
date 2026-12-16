@@ -82,6 +82,12 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   with `onFinished` ends. Try `examples/timeline/intro.qml`.
 
   ![The Timeline view with examples/timeline/intro.qml](docs/screenshots/studio-timeline.png)
+- **Easing curve editor**: ∿ beside a keyframe's or a transition bar's easing opens it. Pick one of
+  Qt's named curves, or edit a Bezier curve: drag its points and handles, double-click to add a
+  point, type the numbers of `easing.bezierCurve`, preview it at a duration, and save curves to a
+  library every file shares. Bezier curves are written as `easing.bezierCurve: [...]`.
+
+  ![The easing curve editor with a two-segment curve](docs/screenshots/studio-easing.png)
 - **Code**: the scene as QML, kept in step both ways. Typed code applies once it parses, as one
   undo step; a syntax error names its line and the design stays as it was.
 - **Play** (F5): runs the design on the canvas. Clicks go to its MouseAreas, buttons and check

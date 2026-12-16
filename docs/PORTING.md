@@ -64,9 +64,11 @@ the rule that each layer below the UI has no UI dependency.
    mode running animations, `onFinished` states, `currentFrame` bindings and
    `timeline.currentFrame`/`anim.start()` from code. Editing transitions: add, delete, from/to,
    reversible, and each bar's delay, duration and easing, writing unchanged transitions back as
-   read and edited ones in Qt Design Studio's form (`TransitionSpec.WriteMember`). Still to port:
-   dragging bars and keyframes, the Curves view and the easing editor
-   (`panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
+   read and edited ones in Qt Design Studio's form (`TransitionSpec.WriteMember`). The easing editor
+   (`EasingEditorViewModel`, `Controls/EasingGraph.cs` for `easing_editor.rs`): presets, multi-segment
+   Bezier curves with draggable points and handles, text, preview and a saved-curve library, for
+   keyframes and transition bars (written as `easing.bezierCurve`). Still to port: dragging bars and
+   keyframes, and the Curves view (`panels/timeline.rs`, `panels/curves.rs`).
 4. **Connections.** Done: a Connections view with the selected item's signal handlers (add,
    edit, remove), bindings and custom properties (`property real speed: 1.5`), and
    `Connections { target: ...; function onClicked() { ... } }` objects (`SignalConnections.cs`):

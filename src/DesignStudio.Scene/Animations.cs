@@ -125,7 +125,9 @@ public static partial class Animations
             default:
             {
                 var duration = Number(obj, "duration", 250);
-                var easing = Expr(obj, "easing.type") ?? TransitionSpec.GroupedEasing(obj) ?? "Linear";
+                var easing = Expr(obj, "easing.bezierCurve") is { } curveText && Easing.ParseCurve(curveText) is { } curve
+                    ? Easing.BezierName(curve)
+                    : Expr(obj, "easing.type") ?? TransitionSpec.GroupedEasing(obj) ?? "Linear";
                 if (easing.StartsWith("Easing.", StringComparison.Ordinal))
                     easing = easing["Easing.".Length..];
                 foreach (var (target, prop) in Pairs(obj, on))

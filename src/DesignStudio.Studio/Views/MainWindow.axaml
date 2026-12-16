@@ -339,6 +339,8 @@
                                       <TextBox Text="{Binding DurationText, UpdateSourceTrigger=LostFocus}" Width="56" FontSize="12" ToolTip.Tip="Duration (ms)" />
                                       <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionEasings}"
                                                 SelectedItem="{Binding Easing}" MinWidth="110" FontSize="12" />
+                                      <Button Classes="flat" Content="∿" FontSize="12" ToolTip.Tip="Edit the easing curve"
+                                              Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).EditBarCurveCommand}" CommandParameter="{Binding}" />
                                     </StackPanel>
                                     <Border Grid.Column="2" Height="14" HorizontalAlignment="Left" CornerRadius="3" Background="#2d9cdb"
                                             Margin="{Binding Offset}" Width="{Binding Width}" ToolTip.Tip="{Binding Tip}" />
@@ -372,6 +374,7 @@
                     <TextBox Text="{Binding EndFrameText, UpdateSourceTrigger=LostFocus}" Width="56" Margin="0,0,8,4" IsEnabled="{Binding HasTimeline}" />
                     <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4" IsVisible="{Binding HasSelectedKeyframe}">
                       <ComboBox ItemsSource="{Binding KeyframeEasings}" SelectedItem="{Binding SelectedEasing}" MinWidth="110" ToolTip.Tip="{Binding SelectedKeyframe.Tip, FallbackValue=''}" />
+                      <Button Classes="flat" Content="∿ Curve" Command="{Binding EditKeyframeCurveCommand}" ToolTip.Tip="Edit the easing curve into the selected keyframe" />
                       <Button Classes="flat" Content="✕ Keyframe" Command="{Binding RemoveKeyframeCommand}" ToolTip.Tip="Delete the selected keyframe" />
                     </StackPanel>
                   </WrapPanel>
