@@ -211,6 +211,18 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `console.log` goes to the Output view.
 
   ![examples/controls/popups.qml running, with its dialog open](docs/screenshots/play-popups.png)
+- **Debugger** (Run > Debug, and the Debugger view): runs the design in Play mode under a
+  JavaScript debugger. F9 in the Code view sets a breakpoint on the caret's line; handlers and
+  functions stop there, the Code view selects the line, and the view shows the call stack, the
+  variables in scope and watched expressions. Continue (F8), Step Over (F10), Step Into (F11) and
+  Step Out (Shift+F11) go on; the window keeps working while paused.
+
+  ![The debugger paused in a click handler](docs/screenshots/studio-debugger.png)
+- **Performance** view: ● Record times every frame the canvas draws, in design or Play mode,
+  split into the running design's clock, bindings and handlers, and drawing, with frames,
+  frames per second, average, worst and frames over the 16.7 ms budget.
+
+  ![Frame times against the 60 fps budget](docs/screenshots/studio-performance.png)
 - **Issues**: bindings that read names nothing defines, and types the editor does not know (kept
   as code and not drawn), errors first; click one to select its item. The status bar counts them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,

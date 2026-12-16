@@ -78,6 +78,13 @@ public sealed class DesignCanvas : SceneView
             editor.SessionFactory = StartSession;
             editor.LayoutProvider = () => Layout;
             LayoutChanged += (_, _) => editor.RefreshPropertiesSoon();
+            FrameTimed += (_, frame) => editor.AddFrame(frame);
+            editor.RecordingChanged += (_, _) =>
+            {
+                TimeFrames = editor.IsRecording;
+                InvalidateVisual();
+            };
+            TimeFrames = editor.IsRecording;
         }
     }
 

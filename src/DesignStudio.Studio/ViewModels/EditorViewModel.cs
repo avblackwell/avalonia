@@ -351,10 +351,20 @@ public sealed partial class EditorViewModel : ObservableObject
             return;
         }
         RefreshAll();
-        if (Session is not null)
+        if (Session is not null && !IsPaused)
         {
+            // Under the debugger it starts again under it, at the new lines.
+            var debugger = _debugger;
             StopPlay();
-            StartPlay();
+            if (debugger is not null)
+            {
+                debugger.Text = CodeText;
+                _debugger = debugger;
+                IsDebugging = true;
+                StartPlay(new ScriptRuntime(debugger));
+            }
+            else
+                StartPlay();
         }
     }
 
@@ -867,6 +877,8 @@ public sealed partial class EditorViewModel : ObservableObject
     /// is shown and the design stays as it was until the code is fixed.</summary>
     public void ApplyCode(string text)
     {
+        // Applied now, a pending apply of what was typed is not needed.
+        _codeDebounce?.Cancel();
         SceneDocument parsed;
         try
         {
@@ -906,7 +918,7 @@ public sealed partial class EditorViewModel : ObservableObject
     // ---- Play ----
 
     /// <summary>Builds a running session; the canvas supplies one that measures text and images as it draws.</summary>
-    public Func<SceneDocument, PlaySession>? SessionFactory { get; set; }
+    public Func<SceneDocument, ScriptRuntime?, PlaySession>? SessionFactory { get; set; }
 
     /// <summary>The running design while Play is on.</summary>
     [ObservableProperty]
@@ -936,9 +948,9 @@ public sealed partial class EditorViewModel : ObservableObject
         Status = "Playing: clicks go to the design; editing it starts it again";
     }
 
-    private void StartPlay()
+    private void StartPlay(ScriptRuntime? runtime = null)
     {
-        var session = SessionFactory?.Invoke(Document) ?? new PlaySession(Document);
+        var session = SessionFactory?.Invoke(Document, runtime) ?? new PlaySession(Document, runtime: runtime);
         _printed = 0;
         Output.Add($"--- {DateTime.Now:T} Playing {(FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath))}");
         session.Changed += (_, _) => CollectOutput();
@@ -948,6 +960,15 @@ public sealed partial class EditorViewModel : ObservableObject
 
     private void StopPlay()
     {
+        if (IsPaused)
+        {
+            // Paused code runs on first; the design stops once it returns.
+            Resume(DebugAction.Detach);
+            Avalonia.Threading.Dispatcher.UIThread.Post(StopPlay);
+            return;
+        }
+        if (IsDebugging)
+            EndDebugging();
         if (Session is null)
             return;
         CollectOutput();

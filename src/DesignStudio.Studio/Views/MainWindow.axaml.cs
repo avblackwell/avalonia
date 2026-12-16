@@ -22,6 +22,7 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         if (DataContext is EditorViewModel editor)
         {
             editor.Dialogs = this;
+            editor.DebuggerPaused += (_, _) => ShowPausedLine(editor);
         }
     }
 
@@ -45,7 +46,34 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
 
     public void ApplyLayout(Services.WorkspaceLayout layout) => _docks?.Apply(layout);
 
+    public void ShowView(string id) => _docks?.Show(id);
+
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>F9 in the Code view sets or clears a breakpoint on the caret's line.</summary>
+    private void OnCodeKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+    {
+        if (e.Key == Avalonia.Input.Key.F9 && sender is TextBox box && DataContext is EditorViewModel editor)
+        {
+            editor.ToggleBreakpointAt(box.CaretIndex);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The debugger paused: bring the Debugger view forward and select the line in the Code view.</summary>
+    private void ShowPausedLine(EditorViewModel editor)
+    {
+        _docks?.Show("Debugger");
+        if (this.FindControl<TextBox>("CodeBox") is not { } box || box.Text is not { } text)
+            return;
+        var lines = text.Split('\n');
+        if (editor.PausedLine < 1 || editor.PausedLine > lines.Length)
+            return;
+        var start = lines.Take(editor.PausedLine - 1).Sum(l => l.Length + 1);
+        box.SelectionStart = start;
+        box.SelectionEnd = start + lines[editor.PausedLine - 1].Length;
+        box.CaretIndex = box.SelectionEnd;
+    }
 
     private void OnIssueSelected(object? sender, SelectionChangedEventArgs e)
     {

@@ -22,19 +22,34 @@ public sealed class ScriptRuntime : IBindingEvaluator
     private SceneDocument? _namesFor;
     private long _namesRevision = -1;
 
-    public ScriptRuntime()
+    public ScriptRuntime() : this(null)
     {
-        _engine = new Engine(options => options
-            .Strict(false)
-            .TimeoutInterval(TimeSpan.FromMilliseconds(250))
-            .MaxStatements(100_000)
-            .LimitRecursion(256));
+    }
+
+    /// <param name="debugger">Runs the design's code under the debugger: handlers and functions compiled at their
+    /// lines, with no time limit, as a pause can last.</param>
+    public ScriptRuntime(ScriptDebugger? debugger)
+    {
+        Debugger = debugger;
+        _engine = new Engine(options =>
+        {
+            options.Strict(false).MaxStatements(100_000).LimitRecursion(256);
+            if (debugger is null)
+                options.TimeoutInterval(TimeSpan.FromMilliseconds(250));
+            else
+                options.DebugMode().InitialStepMode(Jint.Runtime.Debugger.StepMode.Into);
+        });
+        if (debugger is not null)
+            _engine.Debugger.Step += (_, info) => debugger.OnStep(_engine, info);
         _engine.SetValue("__print", new Action<string, string>((level, text) => Output.Add(new ConsoleMessage(level, text))));
         _engine.SetValue("__parseColor", new Func<string, double[]?>(ParseColor));
         using var stream = typeof(ScriptRuntime).Assembly.GetManifestResourceStream("prelude.js")!;
         using var reader = new StreamReader(stream);
         _engine.Execute(reader.ReadToEnd());
     }
+
+    /// <summary>The debugger the design's code runs under, if any.</summary>
+    public ScriptDebugger? Debugger { get; }
 
     /// <summary>What <c>console.log</c> and friends printed.</summary>
     public List<ConsoleMessage> Output { get; } = [];
@@ -45,10 +60,30 @@ public sealed class ScriptRuntime : IBindingEvaluator
     /// <summary>The layout being evaluated; items read their values from it.</summary>
     internal SceneLayout? Layout { get; private set; }
 
+    /// <summary>The time spent running bindings and handlers so far, for the Performance view.</summary>
+    public TimeSpan ScriptTime => System.Diagnostics.Stopwatch.GetElapsedTime(0, _scriptTicks);
+
+    private long _scriptTicks;
+    private int _scriptDepth;
+    private long _scriptStart;
+
+    private void Enter()
+    {
+        if (_scriptDepth++ == 0)
+            _scriptStart = System.Diagnostics.Stopwatch.GetTimestamp();
+    }
+
+    private void Leave()
+    {
+        if (--_scriptDepth == 0)
+            _scriptTicks += System.Diagnostics.Stopwatch.GetTimestamp() - _scriptStart;
+    }
+
     public object? Evaluate(SceneLayout layout, ItemId self, string source)
     {
         var previous = Layout;
         Layout = layout;
+        Enter();
         try
         {
             BindNames(layout);
@@ -59,6 +94,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
         }
         finally
         {
+            Leave();
             Layout = previous;
             // A component's file evaluated inside another binding names its own items: name the outer ones again.
             if (previous is not null)
@@ -74,12 +110,14 @@ public sealed class ScriptRuntime : IBindingEvaluator
     {
         var previous = Layout;
         Layout = layout;
+        Enter();
         try
         {
             RunCore(layout, self, script);
         }
         finally
         {
+            Leave();
             Layout = previous;
             if (previous is not null)
             {
@@ -93,7 +131,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
     {
         BindNames(layout);
         SyncGlobals(layout.Globals);
-        var fn = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {{ {script}\n }} }})").AsFunctionInstance();
+        var fn = (Debugger is { } debugger
+            ? _engine.Evaluate(debugger.Place("(function (__root, __self) { with (__root) with (__self) { ", script, "\n } })"), ScriptDebugger.Source)
+            : _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {{ {script}\n }} }})")).AsFunctionInstance();
         _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
     }
 
@@ -312,7 +352,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
         var key = $"{id}\n{declaration}";
         if (!_functions.TryGetValue(key, out var fn))
         {
-            var factory = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) return ({declaration}\n); }})").AsFunctionInstance();
+            var factory = (Debugger is { } debugger
+                ? _engine.Evaluate(debugger.Place("(function (__root, __self) { with (__root) with (__self) return (", declaration, "\n); })"), ScriptDebugger.Source)
+                : _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) return ({declaration}\n); }})")).AsFunctionInstance();
             fn = _engine.Call(factory, JsValue.Undefined, [ObjectFor(Layout!.Document.RootId), ObjectFor(id)]);
             _functions[key] = fn;
         }

@@ -35,6 +35,10 @@ internal sealed class ItemObject : ObjectInstance
 
     public ItemId Id { get; }
 
+    /// <summary>The item as the Debugger shows it, such as <c>Rectangle card</c>.</summary>
+    public override string ToString() =>
+        CurrentLayout?.Document.Get(Id) is { } item ? $"{item.TypeName} {item.Name}".Trim() : "Item";
+
     private string? Name(JsValue property) => property.IsString() ? property.AsString() : null;
 
     private bool Knows(string name)

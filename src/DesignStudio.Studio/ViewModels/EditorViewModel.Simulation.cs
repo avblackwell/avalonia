@@ -81,7 +81,8 @@ public sealed partial class EditorViewModel
             return;
         Document.Types.Singletons = simulation.Singletons;
         Document.Types.Placeholders = simulation.Placeholders;
-        Session?.RefreshValues();
+        if (!IsPaused)
+            Session?.RefreshValues();
         // The canvas evaluates again, and its new layout refreshes Properties.
         SimulatedValuesChanged?.Invoke(this, EventArgs.Empty);
     }

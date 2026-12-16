@@ -75,6 +75,13 @@ public sealed class DockLayouts
         dock.Owner is IDock owner && owner.VisibleDockables?.Contains(dock) == true;
 
     /// <summary>Puts the views where <paramref name="layout"/> says.</summary>
+    /// <summary>Brings a view to the front of its group.</summary>
+    public void Show(string id)
+    {
+        if (_views.TryGetValue(id, out var view) && view.Owner is IDock)
+            _factory.SetActiveDockable(view);
+    }
+
     public void Apply(WorkspaceLayout layout)
     {
         layout = layout.Normalized();

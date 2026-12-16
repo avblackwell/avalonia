@@ -118,8 +118,12 @@ the rule that each layer below the UI has no UI dependency.
    draws an approximation of it (`Painter.DrawMultiEffect`).
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
-   Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,
-   `profiler.rs`, `.github/workflows/package.yml` → `dotnet publish` per platform).
+   Linux, x64 and Arm64, and a draft release on `v*` tags). The **QML debugger** (`debugger/`) is done as
+   `Runtime/ScriptDebugger.cs`: the Rust editor drives Qt's runtime over its debug protocol;
+   here handlers and functions are compiled at their lines in the file and Jint's stepping
+   stops at breakpoints, with the editor waiting in a nested message loop while paused. The
+   **Performance view** (`profiler.rs`) times the canvas's own frames (`Services/Profiler.cs`,
+   `Controls/FrameChart.cs`) instead of Qt's scene graph log.
 
 ## Decisions
 

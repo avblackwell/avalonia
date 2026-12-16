@@ -27,7 +27,7 @@ public class WorkspaceTests
 
             var again = new Workspaces(file);
             Assert.Equal("Wide timeline", again.Current.Name);
-            Assert.Equal(["Timeline", "Curves", "Transitions", "States", "Connections", "Issues", "Translations", "DesignTokens"], again.Current.Layout.Groups["StatesDock"].Views);
+            Assert.Equal(["Timeline", "Curves", "Transitions", "States", "Connections", "Issues", "Translations", "DesignTokens", "Debugger", "Performance"], again.Current.Layout.Groups["StatesDock"].Views);
             Assert.False(again.Delete(0));
             Assert.True(again.Delete(again.CurrentIndex));
             Assert.Equal(4, new Workspaces(file).List.Count);

@@ -10,6 +10,11 @@ public interface IWorkspaceHost
 {
     WorkspaceLayout CaptureLayout();
     void ApplyLayout(WorkspaceLayout layout);
+
+    /// <summary>Brings a view, such as <c>Debugger</c>, to the front of its group.</summary>
+    void ShowView(string id)
+    {
+    }
 }
 
 /// <summary>A workspace in the View > Workspace menu.</summary>
@@ -41,6 +46,9 @@ public sealed partial class EditorViewModel
     }
 
     /// <summary>Connects the window's docks and shows the current workspace.</summary>
+    /// <summary>Brings a view, such as <c>Performance</c>, to the front of its group.</summary>
+    public void ShowView(string id) => _workspaceHost?.ShowView(id);
+
     public void AttachWorkspaces(IWorkspaceHost host)
     {
         _workspaceHost = host;
