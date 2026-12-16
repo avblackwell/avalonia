@@ -47,9 +47,11 @@ the rule that each layer below the UI has no UI dependency.
    and trailing `// comments` in a changed object, and the Designer block
    (`D{i:N;locked:true}`) for hidden, locked and annotated items.
 2. **Workspaces.** Every view now docks with [Dock.Avalonia](https://github.com/wieslawsoltes/Dock)
-   12.2: drag a tab to another group, beside one, or out to float. Still to port: saving the
-   layout, the built-in workspaces (Design, Animation, Code, Basic) and the Workspace Manager
-   from `dock/workspaces.rs`.
+   12.2: drag a tab to another group, beside one, or out to float. Workspaces
+   (`Services/Workspaces.cs`, `Views/DockLayouts.cs` for `dock/workspaces.rs`): the built-in
+   Design, Animation, Code and Basic layouts and the user's own, kept in `workspaces.json`, with
+   the layout saved into the current workspace on switching and closing; save as new, reset,
+   delete. Still to port: renaming in a Workspace Manager, export and import, locking the layout.
 3. **Transitions, Timeline and Curves.** Done: Qt's easing curves (`Easing.cs`), reading
    transitions (`TransitionSpec`: from, to, reversible, Parallel/Sequential/Pause, Number, Color,
    Property and Rotation animations), playing them in Play mode, and a read-only Transitions
@@ -86,8 +88,8 @@ the rule that each layer below the UI has no UI dependency.
 7. **More types and styles**: Qt Quick Controls in the five styles are done
    (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their
-   models and delegates (`Scene/Views.cs`). Still to port: popups (Popup,
-   Dialog, Menu, Drawer, ToolTip) kept as code until opened, logic helpers, PathView, the list model editor,
+   models and delegates (`Scene/Views.cs`), and popups kept as code until opened
+   (`Scene/Popups.cs`). Still to port: logic helpers, PathView, the list model editor,
    placeholder models from `dummydata/`, scrolling views in Play mode, Flickable, TextEdit, AnimatedImage, BorderImage.
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and

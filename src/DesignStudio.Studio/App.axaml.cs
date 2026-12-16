@@ -16,6 +16,7 @@ public partial class App : Application
         {
             var editor = new EditorViewModel();
             editor.UseRecentFile(Services.RecentProjects.DefaultPath());
+            editor.UseWorkspaceFile(Services.Workspaces.DefaultPath());
             if (desktop.Args is [var path, ..])
                 editor.OpenPath(path);
             else

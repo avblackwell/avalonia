@@ -105,6 +105,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   as code and not drawn), errors first; click one to select its item. The status bar counts them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
   and a drag is one step.
+- **Workspaces** (View > Workspace): Design, Animation (a tall Timeline), Code (the code in front,
+  Issues and Output below) and Basic (navigator, canvas and properties), plus layouts saved as
+  new workspaces. Moving views around is kept in the current workspace, and the last one used
+  opens next time.
 
 See [docs/PORTING.md](docs/PORTING.md) for how the Rust code maps onto this one and what is
 still to port.

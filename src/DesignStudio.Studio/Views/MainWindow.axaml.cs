@@ -5,7 +5,7 @@ using DesignStudio.Studio.ViewModels;
 
 namespace DesignStudio.Studio.Views;
 
-public partial class MainWindow : Window, IFileDialogs
+public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
 {
     private static readonly FilePickerFileType Qml = new("QML") { Patterns = ["*.qml", "*.ui.qml"] };
     private static readonly FilePickerFileType QmlProject = new("Qt Design Studio project") { Patterns = ["*.qmlproject"] };
@@ -23,6 +23,26 @@ public partial class MainWindow : Window, IFileDialogs
             editor.Dialogs = this;
         }
     }
+
+    private DockLayouts? _docks;
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        _docks = DockLayouts.Attach(Docking);
+        if (DataContext is EditorViewModel editor && _docks is not null)
+            editor.AttachWorkspaces(this);
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        (DataContext as EditorViewModel)?.KeepWorkspaceLayout();
+        base.OnClosing(e);
+    }
+
+    public Services.WorkspaceLayout CaptureLayout() => _docks?.Capture() ?? Services.WorkspaceLayout.Preset("Design");
+
+    public void ApplyLayout(Services.WorkspaceLayout layout) => _docks?.Apply(layout);
 
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
 
