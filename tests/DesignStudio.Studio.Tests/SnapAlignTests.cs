@@ -76,6 +76,34 @@ public class SnapAlignTests
     }
 
     [AvaloniaFact]
+    public void SnappingWithAnchorsAnchorsTheMovedItem()
+    {
+        var (window, editor, _, origin) = Open();
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        editor.SnapAnchors = true;
+        Dispatcher.UIThread.RunJobs();
+        var start = origin + new Point(150, 180);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Point(-6, 0));
+        window.MouseMove(start + new Point(-12, 0));
+        window.MouseUp(start + new Point(-12, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new PropValue.Binding("parent.left"), editor.Document.BaseValue(card, "anchors.left"));
+        Assert.Equal(new PropValue.Number(10), editor.Document.BaseValue(card, "anchors.leftMargin"));
+        // The anchor places it, so x goes; it stays where it was dropped.
+        Assert.Null(editor.Document.BaseValue(card, "x"));
+        Assert.Equal(10, ((Func<SceneLayout>)(() => window.GetVisualDescendants().OfType<DesignCanvas>().Single().Layout!))().Geometry(card).X);
+        Assert.Contains("anchors.left: parent.left", editor.CodeText);
+        // One undo takes back the move and the anchor.
+        Assert.Equal("Move", editor.History.UndoLabel);
+        editor.UndoCommand.Execute(null);
+        Assert.Null(editor.Document.BaseValue(card, "anchors.left"));
+        Assert.Equal(24, X(editor, "card"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void AlignAndDistributeAreOneUndoStepEach()
     {
         var (window, editor, _, _) = Open();

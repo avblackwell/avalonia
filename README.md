@@ -121,7 +121,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   cancels, Ctrl with the wheel zooms. The round handle above a selected item rotates it (Shift
   snaps to 5°, Alt to 45°). Moving and resizing snap to the parent's edges, padding and
   center and to the siblings' edges, centers and spacing, with the lines shown while dragging
-  (Snap in the toolbar turns it off; Ctrl skips it). With several items selected, Properties
+  (Snap in the toolbar turns it off; Ctrl skips it). With ⚓ Anchors on, a moved item is
+  anchored to what it snapped to, with the margin that keeps it there. With several items selected, Properties
   shows **Align** (edges or centers, to the selection, the root or the first selected item) and
   **Distribute** (evenly spaced edges, or equal or fixed gaps). Arrows nudge the selection
   (Shift for 10 px); Cut, Copy, Paste, Duplicate (Ctrl+D) and Select All work on items, which go

@@ -262,6 +262,7 @@ public sealed class DesignCanvas : SceneView
                 _guides.Add((true, gx.Line));
             if (hy is { } gy)
                 _guides.Add((false, gy.Line));
+            _snapHits = (hx, hy);
             foreach (var (id, r) in _dragItems)
                 changes.AddRange([(id, "x", r.X + sdx), (id, "y", r.Y + sdy)]);
         }
@@ -302,17 +303,37 @@ public sealed class DesignCanvas : SceneView
         _dragBounds = new Scene.Rect(left, top, rects.Max(r => r.Right) - left, rects.Max(r => r.Bottom) - top);
         var parentRect = layout.SceneRect(parent);
         _parentOrigin = new Point(parentRect.X, parentRect.Y);
-        var siblings = doc[parent].Children
-            .Where(c => !ids.Contains(c) && layout.IsVisual(doc[c]) && layout.IsShown(c))
-            .Select(layout.SceneRect).ToList();
+        _snapSiblings = doc[parent].Children
+            .Where(c => !ids.Contains(c) && layout.IsVisual(doc[c]) && layout.IsShown(c)).ToList();
+        var siblings = _snapSiblings.Select(layout.SceneRect).ToList();
         _targets = new SnapTargets(parentRect, siblings, _editor?.SnapPadding ?? Scene.Snapping.DefaultGap, _editor?.SnapSpacing ?? Scene.Snapping.DefaultGap);
     }
+
+    private (SnapHit? X, SnapHit? Y) _snapHits;
+    private List<ItemId> _snapSiblings = [];
 
     private void FinishDrag(bool commit)
     {
         if (!_dragging)
             return;
         _dragging = false;
+        // Snapping with anchors anchors a moved item to what it snapped to.
+        if (commit && _moved && _handle < 0 && _rotating is null && _editor is { Snapping: true, SnapAnchors: true } editor
+            && _dragItems.Count == 1 && Layout is { } layout)
+        {
+            var hits = new List<(bool, int, string, int)>();
+            foreach (var (horizontal, hit) in new[] { (true, _snapHits.X), (false, _snapHits.Y) })
+            {
+                if (hit is not { } h)
+                    continue;
+                var target = h.Source.Sibling is { } i ? _snapSiblings.ElementAtOrDefault(i) is var s && layout.Document.Contains(s) ? layout.Document[s].Name : null : "parent";
+                if (!string.IsNullOrEmpty(target))
+                    hits.Add((horizontal, h.Edge, target, h.Source.Line));
+            }
+            if (hits.Count > 0)
+                editor.AnchorSnappedMove(_dragItems[0].Id, hits);
+        }
+        _snapHits = (null, null);
         _rotating = null;
         _guides.Clear();
         _editor?.EndGesture(commit && _moved);

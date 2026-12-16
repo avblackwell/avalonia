@@ -147,6 +147,8 @@
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <ToggleButton Classes="flat" Content="⌗ Snap" IsChecked="{Binding Snapping}"
                       ToolTip.Tip="Snap to the parent and siblings while moving and resizing (hold Ctrl to skip)" />
+        <ToggleButton Classes="flat" Name="SnapAnchorsButton" Content="⚓ Anchors" IsChecked="{Binding SnapAnchors}" IsEnabled="{Binding Snapping}"
+                      ToolTip.Tip="Snapping with anchors: a moved item is anchored to what it snaps to" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <Button Classes="flat" Content="−" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" />
         <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />

@@ -14,6 +14,46 @@ public sealed partial class EditorViewModel
     [ObservableProperty]
     public partial bool Snapping { get; set; } = true;
 
+    /// <summary>Snapping with anchors: a moved item is anchored to what it snapped to, as Qt Design Studio's
+    /// toolbar toggle does.</summary>
+    [ObservableProperty]
+    public partial bool SnapAnchors { get; set; }
+
+    /// <summary>Anchors the item a move just snapped, as part of the move: each axis that snapped gets an anchor to
+    /// the line it met, and its position goes. <paramref name="hits"/> are (horizontal, the item's side, the target
+    /// and its line).</summary>
+    public void AnchorSnappedMove(ItemId id, IReadOnlyList<(bool Horizontal, int Edge, string Target, int Line)> hits)
+    {
+        if (_gesture is null || CurrentState is not null || LayoutProvider?.Invoke() is not { } layout
+            || DesignStudio.Scene.Eval.AnchorEditing.Blocked(layout, id) is not null)
+            return;
+        static DesignStudio.Scene.Eval.AnchorSide Side(bool horizontal, int n) => (horizontal, n) switch
+        {
+            (true, 0) => DesignStudio.Scene.Eval.AnchorSide.Left,
+            (true, 1) => DesignStudio.Scene.Eval.AnchorSide.HorizontalCenter,
+            (true, _) => DesignStudio.Scene.Eval.AnchorSide.Right,
+            (false, 0) => DesignStudio.Scene.Eval.AnchorSide.Top,
+            (false, 1) => DesignStudio.Scene.Eval.AnchorSide.VerticalCenter,
+            _ => DesignStudio.Scene.Eval.AnchorSide.Bottom,
+        };
+        var ops = new List<Op>();
+        foreach (var (horizontal, edge, target, line) in hits)
+        {
+            ops.AddRange(DesignStudio.Scene.Eval.AnchorEditing.AnchorOps(layout, id, Side(horizontal, edge),
+                new DesignStudio.Scene.Eval.Anchor(target, Side(horizontal, line))));
+            // The anchor places the item on this axis now.
+            ops.Add(new Op.SetProp(id, null, horizontal ? "x" : "y", null));
+        }
+        try
+        {
+            _gesture.Append(ops);
+        }
+        catch (OpException e)
+        {
+            Status = e.Message;
+        }
+    }
+
     /// <summary>Qt Design Studio's "parent item padding": the gap snapping keeps from the parent's edges.</summary>
     [ObservableProperty]
     public partial double SnapPadding { get; set; } = Scene.Snapping.DefaultGap;

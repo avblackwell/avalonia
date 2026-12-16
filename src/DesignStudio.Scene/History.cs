@@ -125,6 +125,14 @@ public sealed class Gesture<TMeta>(SceneDocument doc, string label, TMeta before
         _ops = ops;
     }
 
+    /// <summary>Adds <paramref name="ops"/> on top of what the gesture shows, as part of the same step.</summary>
+    public void Append(IReadOnlyList<Op> ops)
+    {
+        var inverses = doc.ApplyAll(ops);
+        _ops = [.. _ops, .. ops];
+        _inverses = [.. inverses, .. _inverses];
+    }
+
     public void Cancel() => Revert();
 
     public void Commit(History<TMeta> history, TMeta after)
