@@ -424,6 +424,48 @@
                         </ScrollViewer>
                       </DockPanel>
                     </TabItem>
+                    <TabItem Header="Connections">
+                      <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                          <Button Content="+ Connection" Command="{Binding AddSignalConnectionCommand}"
+                                  ToolTip.Tip="Run code in the root when the selected item signals" />
+                          <TextBlock Classes="dim" VerticalAlignment="Center" Text="Connections objects that listen to or sit in the selected item." />
+                        </StackPanel>
+                        <ScrollViewer>
+                          <ItemsControl ItemsSource="{Binding SignalConnectionRows}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:ConnectionRowViewModel">
+                                <StackPanel Margin="0,0,0,10" Spacing="2">
+                                  <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="target" Classes="dim" VerticalAlignment="Center" />
+                                    <TextBox Text="{Binding Target}" MinWidth="120" FontSize="12" IsEnabled="{Binding Editable}" />
+                                    <Button Classes="flat" Content="Apply" Command="{Binding CommitTargetCommand}" IsVisible="{Binding Editable}" />
+                                    <ComboBox x:Name="ConnectionSignal" ItemsSource="{Binding Signals}" MinWidth="140" PlaceholderText="Signal" IsVisible="{Binding Editable}" />
+                                    <Button Classes="flat" Content="+ Handler" Command="{Binding AddHandlerCommand}"
+                                            CommandParameter="{Binding #ConnectionSignal.SelectedItem}" IsVisible="{Binding Editable}" />
+                                    <Button Classes="flat" Content="✕" ToolTip.Tip="Remove connection" Command="{Binding RemoveCommand}" IsVisible="{Binding Editable}" />
+                                    <TextBlock Text="(kept as code)" Classes="dim" VerticalAlignment="Center" IsVisible="{Binding !Editable}" />
+                                  </StackPanel>
+                                  <ItemsControl ItemsSource="{Binding Handlers}" IsEnabled="{Binding Editable}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="vm:HandlerRowViewModel">
+                                        <Grid ColumnDefinitions="160,*,Auto,Auto" Margin="0,2">
+                                          <TextBlock Text="{Binding Signal}" VerticalAlignment="Top" Margin="0,6,0,0" FontSize="12" />
+                                          <TextBox Grid.Column="1" Classes="code" Text="{Binding Code}" FontSize="12" MinHeight="28" AcceptsReturn="True" />
+                                          <Button Grid.Column="2" Classes="flat" Content="Apply" VerticalAlignment="Top" Command="{Binding CommitCommand}" />
+                                          <Button Grid.Column="3" Classes="flat" Content="✕" VerticalAlignment="Top" ToolTip.Tip="Remove handler" Command="{Binding RemoveCommand}" />
+                                        </Grid>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </StackPanel>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </DockPanel>
+                    </TabItem>
                     <TabItem Header="Bindings">
                       <ScrollViewer>
                         <ItemsControl ItemsSource="{Binding Bindings}">

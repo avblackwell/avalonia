@@ -683,8 +683,20 @@ public sealed partial class PlaySession : IValueOverrides
         return item.Props.TryGetValue(name, out var value) && value is PropValue.Binding b ? b.Source : null;
     }
 
-    private void RunHandler(ItemId id, string name) =>
-        RunCode(id, name, Handler(Document[id], name), name is "onPressed" or "onReleased" or "onClicked" or "onPositionChanged" ? "mouse" : null);
+    private void RunHandler(ItemId id, string name)
+    {
+        var argument = name is "onPressed" or "onReleased" or "onClicked" or "onPositionChanged" ? "mouse" : null;
+        RunCode(id, name, Handler(Document[id], name), argument);
+        // `Connections { target: id; function onClicked() { ... } }` elsewhere in the design.
+        _connections ??= SignalConnections.All(Document)
+            .SelectMany(c => c.Connection.Handlers.Select(h => (Target: c.Connection.TargetItem(Document, c.Holder), c.Holder, Handler: h)))
+            .Where(c => c.Target is not null)
+            .ToList();
+        foreach (var (_, holder, handler) in _connections.Where(c => c.Target == id && c.Handler.Signal == name))
+            RunCode(holder, $"Connections.{name}", SignalConnections.Callable(handler), argument);
+    }
+
+    private List<(ItemId? Target, ItemId Holder, ConnectionHandler Handler)>? _connections;
 
     private void RunCode(ItemId id, string name, string? body, string? argument = null)
     {

@@ -66,7 +66,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **States**: a chip per state; edits made with a state selected are stored as that state's
   `PropertyChanges`. ☆ marks the state the design starts in.
 - **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom
-  properties, each editable as one undo step.
+  properties, each editable as one undo step, and the `Connections { target: ... }` objects
+  that listen to it: + Connection adds one, and its target and handlers can be edited. Play
+  mode runs them when their target signals.
 - **Transitions**: each transition between states, with a bar per animation on a time ruler.
   + Transition adds one that animates every property the states change, as Qt Design Studio
   does; pick its from and to states, make it reversible, and set each bar's delay, duration and

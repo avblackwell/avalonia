@@ -42,6 +42,7 @@ public sealed partial class EditorViewModel
         Bindings.Clear();
         CustomProperties.Clear();
         OnPropertyChanged(nameof(HasSelection));
+        RefreshSignalConnections();
         if (Selection is not [var id] || Document.Get(id) is not { } item)
         {
             OnPropertyChanged(nameof(AvailableSignals));

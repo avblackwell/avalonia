@@ -66,9 +66,12 @@ the rule that each layer below the UI has no UI dependency.
    dragging bars and keyframes, the Curves view and the easing editor
    (`panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
 4. **Connections.** Done: a Connections view with the selected item's signal handlers (add,
-   edit, remove), bindings and custom properties (`property real speed: 1.5`). Still to port:
-   `Connections { target: ... }` objects and the action builder (Call Function, Assign, Change
-   State, conditions) from `scene::logic` and `panels/connections.rs`.
+   edit, remove), bindings and custom properties (`property real speed: 1.5`), and
+   `Connections { target: ...; function onClicked() { ... } }` objects (`SignalConnections.cs`):
+   read, written back as read or in Qt Design Studio's form when edited, listed for the selected
+   item, added, edited (target, handlers) and removed, and run in Play mode when their target
+   signals. Still to port: the action builder (Call Function, Assign, Change State, conditions)
+   from `scene::logic` and `panels/connections.rs`.
 5. **Play mode beyond clicks**: hover, Timers, press/move/release, drag targets, sliders,
    keys and focus, text input, and popups (Popup, Dialog, Menu, Drawer, tool tips;
    `Scene/Popups.cs` for `scene/src/qml/popups.rs`) are done. Still to port: the wheel, animations

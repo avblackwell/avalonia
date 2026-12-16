@@ -254,3 +254,42 @@ public class TransitionEditingTests
         Assert.DoesNotContain("transitions", editor.CodeText);
     }
 }
+
+public class SignalConnectionTests
+{
+    [AvaloniaFact]
+    public void ConnectionsAreAddedEditedAndRemoved()
+    {
+        var editor = new EditorViewModel();
+        var refresh = editor.Document.FindByName("refresh")!.Id;
+        editor.Select([refresh]);
+        Assert.Empty(editor.SignalConnectionRows);
+        editor.AddSignalConnectionCommand.Execute(null);
+        var row = Assert.Single(editor.SignalConnectionRows);
+        Assert.Equal("refresh", row.Target);
+        Assert.Equal("onClicked", row.Handlers.Single().Signal);
+        Assert.Contains("Connections {", editor.CodeText);
+        Assert.Contains("function onClicked() {", editor.CodeText);
+
+        var handler = editor.SignalConnectionRows.Single().Handlers.Single();
+        handler.Code = "root.userName = \"Grace\"";
+        handler.CommitCommand.Execute(null);
+        Assert.Contains("        root.userName = \"Grace\"", editor.CodeText);
+        editor.SignalConnectionRows.Single().AddHandlerCommand.Execute("onPressed");
+        Assert.Equal(["onClicked", "onPressed"], editor.SignalConnectionRows.Single().Handlers.Select(h => h.Signal));
+
+        // It runs in Play mode.
+        editor.TogglePlayCommand.Execute(null);
+        var session = editor.Session!;
+        var r = session.Layout.SceneRect(refresh);
+        session.Click(r.X + 5, r.Y + 5);
+        Assert.Equal("Grace", session.Layout.Text(session.Document.RootId, "userName"));
+        editor.TogglePlayCommand.Execute(null);
+
+        editor.SignalConnectionRows.Single().RemoveCommand.Execute(null);
+        Assert.Empty(editor.SignalConnectionRows);
+        Assert.DoesNotContain("Connections {", editor.CodeText);
+        editor.UndoCommand.Execute(null);
+        Assert.Single(editor.SignalConnectionRows);
+    }
+}
