@@ -98,4 +98,18 @@ public sealed class ProjectTests : IDisposable
         Assert.Null(next.FilePath);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void TheIssuesViewFollowsEdits()
+    {
+        var editor = new EditorViewModel();
+        Assert.Empty(editor.Issues);
+        Assert.Equal("", editor.IssuesText);
+        editor.ApplyCode("import QtQuick\n\nRectangle {\n    id: root\n    width: nothing\n    Canvas { }\n}\n");
+        Assert.Equal(["root.width: nothing is not defined.", "Canvas in root is not a type the editor knows, so it is kept as code and the 2D view does not draw it."],
+            editor.Issues.Select(i => i.Message));
+        Assert.Equal("1 error, 1 warning", editor.IssuesText);
+        editor.UndoCommand.Execute(null);
+        Assert.Empty(editor.Issues);
+    }
 }

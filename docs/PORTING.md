@@ -76,7 +76,7 @@ the rule that each layer below the UI has no UI dependency.
    models and delegates (`Scene/Views.cs`). Still to port: popups (Popup,
    Dialog, Menu, Drawer, ToolTip) kept as code until opened, logic helpers, PathView, the list model editor,
    placeholder models from `dummydata/`, scrolling views in Play mode, Flickable, TextEdit, AnimatedImage, BorderImage.
-8. **Issues view, QML debugger, Performance view, packaging** (`diagnostics.rs`, `debugger/`,
+8. **Issues view** is done (`Scene/Diagnostics.cs`). **QML debugger, Performance view, packaging** (`diagnostics.rs`, `debugger/`,
    `profiler.rs`, `.github/workflows/package.yml` → `dotnet publish` per platform).
 
 ## Decisions

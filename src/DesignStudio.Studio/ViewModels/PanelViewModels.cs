@@ -242,3 +242,10 @@ public sealed record ControlStyleChoice(DesignStudio.Scene.Projects.ControlStyle
 {
     public string Label => Current ? $"✓ {Style}" : $"   {Style}";
 }
+
+/// <summary>A row of the Issues view.</summary>
+public sealed record IssueViewModel(DesignStudio.Scene.Severity Severity, DesignStudio.Scene.ItemId? Item, string Message)
+{
+    public string Glyph => Severity == DesignStudio.Scene.Severity.Error ? "⛔" : "⚠";
+    public Avalonia.Media.IBrush Brush => Severity == DesignStudio.Scene.Severity.Error ? Avalonia.Media.Brushes.IndianRed : Avalonia.Media.Brushes.Goldenrod;
+}

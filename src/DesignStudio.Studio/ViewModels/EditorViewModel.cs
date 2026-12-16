@@ -326,6 +326,31 @@ public sealed partial class EditorViewModel : ObservableObject
         }
     }
 
+    /// <summary>The Issues view: the document's problems, errors first.</summary>
+    public ObservableCollection<IssueViewModel> Issues { get; } = [];
+
+    public string IssuesText
+    {
+        get
+        {
+            var errors = Issues.Count(i => i.Severity == Severity.Error);
+            var warnings = Issues.Count - errors;
+            return (errors, warnings) switch
+            {
+                (0, 0) => "",
+                _ => string.Join(", ", new[] { errors > 0 ? $"{errors} error{(errors == 1 ? "" : "s")}" : null, warnings > 0 ? $"{warnings} warning{(warnings == 1 ? "" : "s")}" : null }.OfType<string>()),
+            };
+        }
+    }
+
+    private void RefreshIssues()
+    {
+        Issues.Clear();
+        foreach (var issue in Diagnostics.Check(Document))
+            Issues.Add(new IssueViewModel(issue.Severity, issue.Item, issue.Message));
+        OnPropertyChanged(nameof(IssuesText));
+    }
+
     private void RefreshAll()
     {
         Selection = Selection.Where(Document.Contains).ToList();
@@ -333,6 +358,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshProperties();
         RefreshStates();
         RefreshTransitions();
+        RefreshIssues();
         if (!_applyingCode)
         {
             CodeText = QmlWriter.Write(Document);

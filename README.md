@@ -77,6 +77,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   MouseAreas (`hoverEnabled`) and controls set `containsMouse`/`hovered` and run `onEntered` and
   `onExited`. The file never changes.
   `console.log` goes to the Output view.
+- **Issues**: bindings that read names nothing defines, and types the editor does not know (kept
+  as code and not drawn), errors first; click one to select its item. The status bar counts them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
   and a drag is one step.
 

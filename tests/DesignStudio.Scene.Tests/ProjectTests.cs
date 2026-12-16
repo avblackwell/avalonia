@@ -201,3 +201,48 @@ public class StudioShapeTests
         Assert.Null(StudioShapes.ParseDashPattern("[0, 0]"));
     }
 }
+
+public class DiagnosticTests
+{
+    [Fact]
+    public void UndefinedNamesAndUnknownTypesAreListed()
+    {
+        var doc = QmlReader.Load("""
+            import QtQuick
+
+            Rectangle {
+                id: root
+                width: 200
+                height: wdth * 2
+                property real speed: 2
+                Timer { id: ticker; interval: 100 }
+                Canvas { id: drawing }
+                Text {
+                    id: label
+                    text: root.speed + " " + ticker.interval + qsTr("x") + Math.max(1, 2) + { a: 1 }.a
+                    width: (function (w) { var half = w / 2; return half })(parent.width) + missing
+                    color: "#ff0000" === "x" ? "red" : "blue" // comment with bogus
+                    onTextChanged: notAName()
+                }
+            }
+            """);
+        var issues = Diagnostics.Check(doc);
+        Assert.Equal(
+        [
+            (Severity.Error, "root.height: wdth is not defined."),
+            (Severity.Error, "label.width: missing is not defined."),
+            (Severity.Warning, "Canvas in root is not a type the editor knows, so it is kept as code and the 2D view does not draw it."),
+        ], issues.Select(i => (i.Severity, i.Message)));
+    }
+
+    [Theory]
+    [InlineData("dashboard/dashboard.qml")]
+    [InlineData("controls/gallery.qml")]
+    [InlineData("controls/shapes.qml")]
+    [InlineData("controls/views.qml")]
+    public void TheExamplesHaveNoIssues(string example)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "examples", example);
+        Assert.Empty(Diagnostics.Check(QmlReader.Load(File.ReadAllText(path))));
+    }
+}

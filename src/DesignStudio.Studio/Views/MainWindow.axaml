@@ -90,6 +90,7 @@
     <Border DockPanel.Dock="Bottom" Padding="8,3" BorderThickness="0,1,0,0" BorderBrush="#30808080">
       <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding SelectionText}" Classes="dim" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding IssuesText}" Classes="dim" Margin="0,0,16,0" />
         <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
@@ -381,6 +382,21 @@
                       </DockPanel>
                     </TabItem>
                   </TabControl>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Issues" Title="Issues" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="No issues." IsVisible="{Binding !Issues.Count}" />
+                  <ListBox ItemsSource="{Binding Issues}" Background="Transparent" SelectionChanged="OnIssueSelected">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:IssueViewModel">
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Foreground="{Binding Brush}" Width="20" />
+                          <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </DockPanel>
               </Tool>
             </ToolDock>

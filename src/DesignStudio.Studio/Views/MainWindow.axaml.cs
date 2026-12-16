@@ -26,6 +26,12 @@ public partial class MainWindow : Window, IFileDialogs
 
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
 
+    private void OnIssueSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is EditorViewModel editor && e.AddedItems is [IssueViewModel { Item: { } item }, ..] && editor.Document.Contains(item))
+            editor.Select([item]);
+    }
+
     private void OnAssetDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         if (DataContext is EditorViewModel editor && sender is Control { DataContext: AssetViewModel asset })
