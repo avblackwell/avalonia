@@ -368,7 +368,7 @@
                                       <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
                                     </TextBox.KeyBindings>
                                   </TextBox>
-                                  <TextBox Grid.Column="2" Classes="prop" Text="{Binding Value}" Watermark="value">
+                                  <TextBox Grid.Column="2" Classes="prop" Text="{Binding Value}" PlaceholderText="value">
                                     <TextBox.KeyBindings>
                                       <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
                                     </TextBox.KeyBindings>
@@ -420,7 +420,7 @@
                                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"
                                              FontWeight="{Binding IsSet, Converter={x:Static c:Glyphs.SetWeight}}" />
                                   <TextBox Grid.Column="1" Classes="prop" Text="{Binding Text}" IsVisible="{Binding IsText}"
-                                           Watermark="{Binding IsBinding, Converter={x:Static c:Glyphs.BindingHint}}">
+                                           PlaceholderText="{Binding IsBinding, Converter={x:Static c:Glyphs.BindingHint}}">
                                     <TextBox.InnerLeftContent>
                                       <StackPanel Orientation="Horizontal">
                                         <Border Width="14" Height="14" Margin="6,0,0,0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
