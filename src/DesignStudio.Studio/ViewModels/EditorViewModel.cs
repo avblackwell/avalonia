@@ -32,6 +32,9 @@ public interface IFileDialogs
     /// <summary>Shows Preferences until it is closed.</summary>
     Task ShowPreferencesAsync(PreferencesViewModel preferences) => Task.CompletedTask;
 
+    /// <summary>Asks for design token files exported from Figma.</summary>
+    Task<IReadOnlyList<string>> OpenTokenFilesAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+
     /// <summary>Shows the Workspace Manager until it is closed.</summary>
     Task ShowWorkspaceManagerAsync(WorkspaceManagerViewModel manager) => Task.CompletedTask;
 

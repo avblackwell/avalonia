@@ -82,6 +82,39 @@ public sealed partial class EditorViewModel
         return true;
     }
 
+    /// <summary>What the last token import did, shown in the Design Tokens view.</summary>
+    [ObservableProperty]
+    public partial string? TokenImportMessage { get; set; }
+
+    /// <summary>Asks for token files exported from Figma and imports them.</summary>
+    [RelayCommand]
+    private async Task ImportTokens()
+    {
+        if (Dialogs is not null && await Dialogs.OpenTokenFilesAsync() is { Count: > 0 } paths)
+            ImportTokenFiles(paths);
+    }
+
+    /// <summary>Imports Figma variables (REST API JSON) or Design Tokens JSON files exported from Figma: a collection
+    /// named like one there replaces it.</summary>
+    public void ImportTokenFiles(IEnumerable<string> paths)
+    {
+        List<TokenCollection> collections;
+        try
+        {
+            collections = TokenImport.ReadFiles(paths.Select(p => (Path.GetFileName(p), File.ReadAllText(p))).ToList());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            TokenImportMessage = $"Could not import: {e.Message}";
+            return;
+        }
+        var count = collections.Sum(c => c.Variables.Count);
+        if (EditTokens(set => { set.Merge(collections); return null; }))
+            TokenImportMessage = $"Imported {count} token{(count == 1 ? "" : "s")} in {string.Join(", ", collections.Select(c => c.Name))}";
+        else
+            TokenImportMessage = TokenRoot is null ? "Save the file in a project folder to keep design tokens." : "Nothing changed.";
+    }
+
     [RelayCommand]
     private void AddTokenCollection() => EditTokens(set => { set.AddCollection(); return null; });
 

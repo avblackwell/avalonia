@@ -95,7 +95,7 @@ the rule that each layer below the UI has no UI dependency.
    simulated data (`Runtime/Simulation.cs` for `simulation.rs`): singletons and placeholder
    objects with timers, functions, handlers or imported scripts run on a clock the ▶ Data
    button drives. Design tokens and the Design Tokens view are done
-   (`Scene/Projects/DesignTokens.cs`), except importing Figma variables (`token_import.rs`).
+   (`Scene/Projects/DesignTokens.cs`), and so is importing Figma variables (`Scene/Projects/TokenImport.cs` for `token_import.rs`).
    Translations and the Translations view are done (`Scene/Projects/Translations.cs`).
    Still to port: CMake modules, clicks inside instances in Play mode.
 7. **More types and styles**: Qt Quick Controls in the five styles are done

@@ -82,4 +82,27 @@ public sealed class DesignTokenViewTests : IDisposable
 #pragma warning restore CS0618
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void FigmaTokenFilesAreImported()
+    {
+        var main = Templates.CreateProject(new ProjectSpec("Demo", _dir, 640, 480, ProjectPreset.Empty));
+        var root = Path.Combine(_dir, "Demo");
+        var editor = new EditorViewModel();
+        editor.OpenPath(main);
+        var light = Path.Combine(_dir, "Theme.Light.tokens.json");
+        var dark = Path.Combine(_dir, "Theme.Dark.tokens.json");
+        File.WriteAllText(light, """{"color": {"$type": "color", "accent": {"$value": "#e91e63"}}, "radius": {"$type": "number", "$value": 8}}""");
+        File.WriteAllText(dark, """{"color": {"$type": "color", "accent": {"$value": "#212121"}}, "radius": {"$type": "number", "$value": 4}}""");
+        editor.ImportTokenFiles([light, dark]);
+        Assert.Equal("Imported 2 tokens in Theme", editor.TokenImportMessage);
+        var theme = Assert.Single(editor.TokenCollections);
+        Assert.Equal("Theme", theme.Name);
+        Assert.Equal(["Light", "Dark"], DesignTokens.Load(root).Collections[0].Modes);
+        Assert.Contains("Theme.colors.color_accent", editor.Document.Types.Tokens.Keys);
+
+        File.WriteAllText(light, "not json");
+        editor.ImportTokenFiles([light]);
+        Assert.StartsWith("Could not import: Theme.Light.tokens.json is not JSON", editor.TokenImportMessage);
+    }
 }

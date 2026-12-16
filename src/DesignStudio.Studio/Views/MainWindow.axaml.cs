@@ -211,6 +211,17 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
     public async Task<string?> GetClipboardTextAsync() =>
         Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() : null;
 
+    public async Task<IReadOnlyList<string>> OpenTokenFilesAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import design tokens from Figma",
+            AllowMultiple = true,
+            FileTypeFilter = [Json],
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+    }
+
     public async Task<string?> OpenJsonAsync(string title)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, FileTypeFilter = [Json] });

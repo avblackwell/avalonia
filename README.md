@@ -91,6 +91,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `Generated/DesignSystem` folder as `tokens.json` plus a generated QML singleton per collection
   and a `qmldir`, so the app binds to `Brand.colors.primary` and switches with `currentTheme`. The
   canvas shows the active mode; a property's ⋯ menu binds it to a token and imports the module.
+  **Import from Figma…** reads Figma variables (the REST API's JSON) or the Design Tokens JSON
+  files Figma's Export modes writes, with modes and aliases; importing again replaces a collection.
 - **Translations**: the project's languages and a table of the file's `qsTr` / `qsTrId` strings with a
   field per language, kept in `i18n/translations.json` in Qt Design Studio's JSON format. Preview
   any language on the canvas, import and export JSON, write Qt Linguist `.ts` and compiled `.qm`

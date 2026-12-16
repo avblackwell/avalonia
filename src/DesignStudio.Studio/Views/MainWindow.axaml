@@ -723,6 +723,10 @@
                   <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4" Spacing="6">
                     <Button Classes="flat" Content="＋ Collection" Command="{Binding AddTokenCollectionCommand}"
                             IsEnabled="{Binding HasTokenRoot}" ToolTip.Tip="Add a collection of tokens" />
+                    <Button Classes="flat" Content="Import from Figma…" Command="{Binding ImportTokensCommand}"
+                            IsEnabled="{Binding HasTokenRoot}"
+                            ToolTip.Tip="Import Figma variables (REST API JSON) or the Design Tokens JSON files Figma's Export modes writes" />
+                    <TextBlock Classes="dim" VerticalAlignment="Center" Text="{Binding TokenImportMessage}" />
                     <TextBlock Classes="dim" VerticalAlignment="Center" IsVisible="{Binding !HasTokenRoot}"
                                Text="Save the file in a project folder to keep design tokens." />
                   </StackPanel>
