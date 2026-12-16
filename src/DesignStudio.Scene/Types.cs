@@ -169,7 +169,9 @@ public sealed class TypeRegistry
             S("Rectangle", "radius", "Radius", PropKind.Number, N(0)),
             S("Rectangle", "border.width", "Border width", PropKind.Number, N(0)),
             S("Rectangle", "border.color", "Border color", PropKind.Color, C(0x000000)));
-        Add("Text", QtQuick, "Basic", container: false, TextProps("Text", "Text"));
+        var textFormat = PropKind.Enum("Text.AutoText", "Text.PlainText", "Text.RichText", "Text.StyledText", "Text.MarkdownText");
+        Add("Text", QtQuick, "Basic", container: false, [.. TextProps("Text", "Text"),
+            S("Text", "textFormat", "Format", textFormat, E("Text.AutoText"))]);
         Add("Image", QtQuick, "Basic", container: false,
             S("Image", "source", "Source", PropKind.Url, new PropValue.Url("")),
             S("Image", "fillMode", "Fill mode", PropKind.Enum("Stretch", "PreserveAspectFit",
@@ -196,6 +198,7 @@ public sealed class TypeRegistry
             S("Text Input", "echoMode", "Echo mode", PropKind.Enum("TextInput.Normal", "TextInput.Password", "TextInput.NoEcho", "TextInput.PasswordEchoOnEdit"), E("TextInput.Normal")),
             S("Text Input", "maximumLength", "Maximum length", PropKind.Int, new PropValue.Int(32767))]);
         Add("TextEdit", QtQuick, "Basic", container: false, [.. TextProps("Text Edit", "Text Edit"),
+            S("Text Edit", "textFormat", "Format", textFormat, E("Text.AutoText")),
             S("Text Edit", "readOnly", "Read only", PropKind.Bool, B(false))]);
         Add("MouseArea", QtQuick, "Basic", container: true,
             S("Mouse Area", "enabled", "Enabled", PropKind.Bool, B(true)),
@@ -284,7 +287,8 @@ public sealed class TypeRegistry
         Add("SwitchDelegate", QtQuickControls, "Delegates", container: false, Text("Delegate", "Switch Delegate"), Checked("Delegate"), Enabled("Delegate"));
 
         // Input
-        Add("Label", QtQuickControls, "Controls", container: false, TextProps("Label", "Label"));
+        Add("Label", QtQuickControls, "Controls", container: false, [.. TextProps("Label", "Label"),
+            S("Label", "textFormat", "Format", PropKind.Enum("Text.AutoText", "Text.PlainText", "Text.RichText", "Text.StyledText", "Text.MarkdownText"), E("Text.AutoText"))]);
         Add("TextField", QtQuickControls, "Controls", container: false,
             S("Text Field", "text", "Text", PropKind.String, Str("")),
             S("Text Field", "placeholderText", "Placeholder", PropKind.String, Str("Text Field")),

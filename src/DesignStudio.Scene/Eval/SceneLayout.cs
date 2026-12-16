@@ -715,6 +715,15 @@ public sealed class SceneLayout
     }
 
     /// <summary>Qt's implicit size: what the item's content needs.</summary>
+    /// <summary>The text a Text, Label or TextEdit shows, with the ranges its rich text or Markdown styles.</summary>
+    public Styled DisplayText(ItemId id)
+    {
+        var text = Text(id, "text");
+        if (Document.Get(id) is not { TypeName: "Text" or "Label" or "TextEdit" })
+            return new Styled(text, []);
+        return RichText.Format(text, Text(id, "textFormat")) ?? new Styled(text, []);
+    }
+
     public Vec2 Implicit(ItemId id, double? width = null)
     {
         var item = Document[id];
@@ -724,7 +733,7 @@ public sealed class SceneLayout
             {
                 var wrap = Text(id, "wrapMode") is not ("" or "NoWrap") ? width : null;
                 // An empty input is still a line high, so there is somewhere to type.
-                var text = Text(id, "text");
+                var text = DisplayText(id).Text;
                 return Metrics.MeasureText(text.Length == 0 && item.TypeName is "TextInput" or "TextEdit" ? " " : text, Style(id), wrap);
             }
             case "Image" or "AnimatedImage" or "BorderImage":

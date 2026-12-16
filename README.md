@@ -35,6 +35,12 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   drag tabs to regroup, split or float views.
 - **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
   (saved in the file's Designer block, as Qt Design Studio does).
+- **Rich text**: Text, Label and TextEdit draw the HTML subset Qt draws (`b`, `i`, `u`, `s`, `a`,
+  `font color`, `span style`, headings, `p`, `br`, entities) for `Text.RichText`,
+  `Text.StyledText` and `Text.AutoText` when it looks like rich text, and inline Markdown for
+  `Text.MarkdownText`; tags are not measured. See `examples/text/richtext.qml`.
+
+  ![Rich text and Markdown](docs/screenshots/canvas-richtext.png)
 - **Logic helpers** (Components > Logic Helpers): And, Or and Not Operator, Min Max, Range and
   String Mapper, and Bidirectional Binding from `QtQuick.Studio.LogicHelper`. They are not drawn;
   their outputs (`output`, `outOfRange`, `text`...) follow their inputs, so bindings such as

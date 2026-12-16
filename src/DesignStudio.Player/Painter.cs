@@ -212,8 +212,11 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
                 context.DrawRectangle(Brush(id, "color"), null, bounds);
                 break;
             case "Text" or "Label" or "TextEdit":
-                DrawText(context, id, layout.Text(id, "text"), bounds, Brush(id, "color") ?? Brushes.Black);
+            {
+                var shown = layout.DisplayText(id);
+                DrawText(context, id, shown.Text, bounds, Brush(id, "color") ?? Brushes.Black, shown.Spans);
                 break;
+            }
             case "TextInput":
             {
                 var text = layout.Text(id, "text");
@@ -239,9 +242,29 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         }
     }
 
-    private void DrawText(DrawingContext context, ItemId id, string text, Avalonia.Rect bounds, IBrush brush)
+    private void DrawText(DrawingContext context, ItemId id, string text, Avalonia.Rect bounds, IBrush brush, IReadOnlyList<TextSpan>? spans = null)
     {
         var formatted = Format(text, layout.Style(id), brush);
+        // Rich text and Markdown: bold, italic, underlined, struck and colored ranges.
+        foreach (var span in spans ?? [])
+        {
+            if (span.Start >= text.Length)
+                continue;
+            var length = Math.Min(span.Length, text.Length - span.Start);
+            if (span.Style.Bold is { } bold)
+                formatted.SetFontWeight(bold ? FontWeight.Bold : FontWeight.Normal, span.Start, length);
+            if (span.Style.Italic is { } italic)
+                formatted.SetFontStyle(italic ? FontStyle.Italic : FontStyle.Normal, span.Start, length);
+            var decorations = new TextDecorationCollection();
+            if (span.Style.Underline == true)
+                decorations.AddRange(TextDecorations.Underline);
+            if (span.Style.Strike == true)
+                decorations.AddRange(TextDecorations.Strikethrough);
+            if (decorations.Count > 0)
+                formatted.SetTextDecorations(decorations, span.Start, length);
+            if (span.Style.Color is { } color)
+                formatted.SetForegroundBrush(new SolidColorBrush(ToColor(color)), span.Start, length);
+        }
         var wraps = layout.Text(id, "wrapMode") is not ("" or "NoWrap");
         if (wraps && bounds.Width > 0)
             formatted.MaxTextWidth = bounds.Width;
