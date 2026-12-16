@@ -214,6 +214,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshControlStyle();
         LoadTokens();
         LoadTranslations();
+        StartSimulation();
         RefreshAll();
     }
 

@@ -55,12 +55,14 @@ public sealed class DesignCanvas : SceneView
             {
                 _editor.SelectionChanged -= OnSelectionChanged;
                 _editor.TranslationResultsChanged -= OnSelectionChanged;
+                _editor.SimulatedValuesChanged -= OnSimulatedValuesChanged;
             }
             _editor = value;
             if (_editor is not null)
             {
                 _editor.SelectionChanged += OnSelectionChanged;
                 _editor.TranslationResultsChanged += OnSelectionChanged;
+                _editor.SimulatedValuesChanged += OnSimulatedValuesChanged;
             }
             InvalidateVisual();
         }
@@ -80,6 +82,8 @@ public sealed class DesignCanvas : SceneView
     }
 
     private void OnSelectionChanged(object? sender, EventArgs e) => InvalidateVisual();
+
+    private void OnSimulatedValuesChanged(object? sender, EventArgs e) => Refresh();
 
     protected override void RenderOverlay(DrawingContext context, SceneLayout layout)
     {

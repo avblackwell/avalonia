@@ -3,7 +3,9 @@ using DesignStudio.Scene.Qml;
 namespace DesignStudio.Scene.Projects;
 
 /// <summary>A QML singleton, such as a project's <c>Constants</c>: its properties as source text, in order.</summary>
-public sealed record Singleton(string Name, IReadOnlyList<(string Prop, string Source)> Properties);
+/// <param name="File">The parsed file it was read from, so simulated data can run its timers and functions.</param>
+/// <param name="Path">The file's path, which its <c>import "x.js" as X</c> lines are relative to.</param>
+public sealed record Singleton(string Name, IReadOnlyList<(string Prop, string Source)> Properties, QmlFile? File = null, string? Path = null);
 
 /// <summary>A QML module in the project: the name its <c>qmldir</c> declares and the component files it lists.</summary>
 public sealed record QmlModule(string Name, IReadOnlyList<(string Type, string Path)> Components, IReadOnlyList<(string Type, string Path)> Singletons);
@@ -81,7 +83,7 @@ public static class Modules
                 continue;
             }
             var props = PlaceholderData.Properties(file.Root);
-            output.Add(new Singleton(name, props));
+            output.Add(new Singleton(name, props, file, path));
         }
         return output;
     }

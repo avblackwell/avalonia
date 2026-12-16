@@ -47,8 +47,9 @@ public sealed record PlaceholderData(
             foreach (var file in Directory.EnumerateFiles(folder, "*.qml").Order(StringComparer.Ordinal))
             {
                 var name = Path.GetFileNameWithoutExtension(file);
-                if (!IsName(name) || Parse(file) is not { } obj)
+                if (!IsName(name) || Parse(file) is not { } parsed)
                     continue;
+                var obj = parsed.Root;
                 if (obj.TypeName == "ListModel")
                 {
                     models[name] = new PlaceholderModel(name, Views.Elements(obj));
@@ -56,7 +57,7 @@ public sealed record PlaceholderData(
                 }
                 else
                 {
-                    objects[name] = new Singleton(name, Properties(obj));
+                    objects[name] = new Singleton(name, Properties(obj), parsed, file);
                     models.Remove(name);
                 }
                 sources.Add(file);
@@ -69,7 +70,7 @@ public sealed record PlaceholderData(
             foreach (var name in new[] { stem + ".qml", stem + ".ui.qml" })
             {
                 var file = Path.Combine(folder, "context", name);
-                if (Parse(file) is not { } context)
+                if (Parse(file)?.Root is not { } context)
                     continue;
                 if (context.Members.Select(m => m.Kind).OfType<QmlMemberKind.Property>()
                         .FirstOrDefault(p => p.Name == "parent")?.Value is QmlValue.Object { Value: var holder })
@@ -83,13 +84,13 @@ public sealed record PlaceholderData(
     private static bool IsName(string name) =>
         name.Length > 0 && (char.IsAsciiLetter(name[0]) || name[0] == '_') && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
-    private static QmlObject? Parse(string file)
+    private static QmlFile? Parse(string file)
     {
         if (Components.Read(file) is not { } text)
             return null;
         try
         {
-            return QmlParser.Parse(text).Root;
+            return QmlParser.Parse(text);
         }
         catch (QmlSyntaxException)
         {

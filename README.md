@@ -41,6 +41,13 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `Text.MarkdownText`; tags are not measured. See `examples/text/richtext.qml`.
 
   ![Rich text and Markdown](docs/screenshots/canvas-richtext.png)
+- **Simulated data**: a singleton or `dummydata/` object with code (a `Timer`, functions,
+  signals, `on<Property>Changed` and `Component.onCompleted` handlers, `import "x.js" as X`
+  scripts) runs in a JavaScript engine. Its values feed the design's bindings on the canvas
+  and in Play mode, and ▶ Data in the toolbar runs or pauses its clock. Errors go to Output.
+  See `examples/simulation/Speed.qmlproject`.
+
+  ![Simulated data moving a gauge](docs/screenshots/studio-simulation.png)
 - **Logic helpers** (Components > Logic Helpers): And, Or and Not Operator, Min Max, Range and
   String Mapper, and Bidirectional Binding from `QtQuick.Studio.LogicHelper`. They are not drawn;
   their outputs (`output`, `outOfRange`, `text`...) follow their inputs, so bindings such as

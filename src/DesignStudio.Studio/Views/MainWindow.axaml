@@ -124,6 +124,9 @@
         <Button Classes="flat" Content="✕ Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <Button Classes="flat" Content="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Run the design on the canvas (F5)" />
+        <ToggleButton Classes="flat" Name="SimulateButton" Content="{Binding SimulationLabel}" IsChecked="{Binding SimulationRunning}"
+                      IsVisible="{Binding HasSimulation}"
+                      ToolTip.Tip="Run or pause the simulated data: timers and scripts in the project's singletons and dummydata" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <ToggleButton Classes="flat" Content="⌗ Snap" IsChecked="{Binding Snapping}"
                       ToolTip.Tip="Snap to the parent and siblings while moving and resizing (hold Ctrl to skip)" />

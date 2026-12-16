@@ -108,11 +108,12 @@ public sealed class ScriptRuntime : IBindingEvaluator
     private void BindNames(SceneLayout layout)
     {
         var doc = layout.Document;
-        if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision && ReferenceEquals(layout.Outer, _namesOuter))
-            return;
+        // Each checks its own inputs: simulated data changes the singletons without a document change.
         DefineSingletons(doc.Types.Singletons, doc.Types.Placeholders);
         DefineTokens(doc.Types.Tokens);
         DefineTranslation(doc.Types.Translation);
+        if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision && ReferenceEquals(layout.Outer, _namesOuter))
+            return;
         foreach (var name in _boundNames)
             _engine.Global.Delete(name);
         _boundNames.Clear();
@@ -362,7 +363,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
         return value.ToString();
     }
 
-    private static double[]? ParseColor(string text) =>
+    internal static double[]? ParseColor(string text) =>
         Rgba.Parse(text) is { } c ? [c.R, c.G, c.B, c.A] : null;
 
     /// <summary>Formats a number as QML's <c>toString</c> does, for tests and the Output view.</summary>

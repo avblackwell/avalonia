@@ -784,6 +784,9 @@ public sealed partial class PlaySession : IValueOverrides, IClock
         Refresh();
     }
 
+    /// <summary>Evaluates everything again, after values from outside the design changed, such as simulated data.</summary>
+    public void RefreshValues() => Refresh();
+
     private void Refresh()
     {
         Rebuild();

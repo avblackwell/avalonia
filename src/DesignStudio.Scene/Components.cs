@@ -142,7 +142,7 @@ public static partial class Components
         return stem.EndsWith(".ui", StringComparison.Ordinal) ? stem[..^3] : stem;
     }
 
-    internal static string? Read(string path)
+    public static string? Read(string path)
     {
         try
         {

@@ -1,0 +1,6 @@
+import QmlProject
+
+Project {
+    mainUiFile: "content/Screen01.ui.qml"
+    importPaths: [ "imports" ]
+}
