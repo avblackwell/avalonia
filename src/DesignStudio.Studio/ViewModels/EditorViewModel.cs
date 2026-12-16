@@ -32,6 +32,9 @@ public interface IFileDialogs
     /// <summary>Shows Preferences until it is closed.</summary>
     Task ShowPreferencesAsync(PreferencesViewModel preferences) => Task.CompletedTask;
 
+    /// <summary>Shows the Workspace Manager until it is closed.</summary>
+    Task ShowWorkspaceManagerAsync(WorkspaceManagerViewModel manager) => Task.CompletedTask;
+
     /// <summary>Opens the Annotation Editor; what was applied, or null if cancelled.</summary>
     Task<AnnotationResult?> EditAnnotationAsync(AnnotationEditorViewModel editor) => Task.FromResult<AnnotationResult?>(null);
 

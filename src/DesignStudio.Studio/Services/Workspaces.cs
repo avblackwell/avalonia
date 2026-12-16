@@ -143,6 +143,46 @@ public sealed class Workspaces
         return CurrentIndex;
     }
 
+    /// <summary>A new workspace of the user's after the others, without switching to it.</summary>
+    public int Add(string name, WorkspaceLayout layout)
+    {
+        var normalized = layout.Normalized();
+        _list.Add(new Workspace(UniqueName(name.Trim().Length > 0 ? name.Trim() : "Workspace"), normalized, normalized, false));
+        Save();
+        return _list.Count - 1;
+    }
+
+    /// <summary>A copy of a workspace, as the user's own, named "... copy".</summary>
+    public int Duplicate(int index) =>
+        index < 0 || index >= _list.Count ? -1 : Add($"{_list[index].Name} copy", _list[index].Layout);
+
+    private sealed record ExportedWorkspace(string Name, WorkspaceLayout Layout);
+
+    /// <summary>Writes a workspace to a file another editor can import.</summary>
+    public void Export(int index, string path)
+    {
+        var workspace = _list[index];
+        File.WriteAllText(path, JsonSerializer.Serialize(new ExportedWorkspace(workspace.Name, workspace.Layout), Options));
+    }
+
+    /// <summary>Adds the workspace a file holds, renamed if the name is taken; throws
+    /// <see cref="InvalidDataException"/> when the file is not an exported workspace.</summary>
+    public int Import(string path)
+    {
+        ExportedWorkspace? imported;
+        try
+        {
+            imported = JsonSerializer.Deserialize<ExportedWorkspace>(File.ReadAllText(path), Options);
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"{Path.GetFileName(path)} is not a workspace: {e.Message}", e);
+        }
+        if (imported is not { Layout.Groups: { Count: > 0 } } || string.IsNullOrWhiteSpace(imported.Name))
+            throw new InvalidDataException($"{Path.GetFileName(path)} is not a workspace.");
+        return Add(imported.Name, imported.Layout);
+    }
+
     public bool Rename(int index, string name)
     {
         name = name.Trim();

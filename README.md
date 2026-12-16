@@ -235,7 +235,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Workspaces** (View > Workspace): Design, Animation (a tall Timeline), Code (the code in front,
   Issues and Output below) and Basic (navigator, canvas and properties), plus layouts saved as
   new workspaces. Moving views around is kept in the current workspace, and the last one used
-  opens next time.
+  opens next time. View > Workspace > Manage... makes, duplicates, renames, resets, deletes and
+  switches workspaces, and exports and imports them as JSON files.
+
+  ![The Workspace Manager](docs/screenshots/studio-workspace-manager.png)
 
 See [docs/PORTING.md](docs/PORTING.md) for how the Rust code maps onto this one and what is
 still to port.

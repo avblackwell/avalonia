@@ -111,6 +111,8 @@
           <MenuItem Header="_Save Layout as New Workspace" Command="{Binding SaveWorkspaceAsCommand}" />
           <MenuItem Header="_Reset Current Workspace" Command="{Binding ResetWorkspaceCommand}" />
           <MenuItem Header="De_lete Current Workspace" Command="{Binding DeleteWorkspaceCommand}" />
+          <Separator />
+          <MenuItem Header="_Manage..." Command="{Binding ManageWorkspacesCommand}" />
         </MenuItem>
         <Separator />
         <MenuItem Header="Controls _Style" ItemsSource="{Binding ControlStyles}">
@@ -812,6 +814,11 @@
                     <DockPanel Grid.Column="0" Margin="0,0,6,0">
                       <TextBlock DockPanel.Dock="Top" Text="Call Stack" FontWeight="SemiBold" Margin="0,0,0,4" />
                       <ListBox ItemsSource="{Binding CallStack}" Background="Transparent">
+                        <ListBox.Styles>
+                          <Style Selector="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                          </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                           <DataTemplate x:DataType="rt:DebugFrame">
                             <DockPanel>
@@ -825,6 +832,11 @@
                     <DockPanel Grid.Column="1" Margin="0,0,6,0">
                       <TextBlock DockPanel.Dock="Top" Text="Variables" FontWeight="SemiBold" Margin="0,0,0,4" />
                       <ListBox ItemsSource="{Binding Variables}" Background="Transparent">
+                        <ListBox.Styles>
+                          <Style Selector="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                          </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                           <DataTemplate x:DataType="rt:DebugVariable">
                             <DockPanel>

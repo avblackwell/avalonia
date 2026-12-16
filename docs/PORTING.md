@@ -51,7 +51,8 @@ the rule that each layer below the UI has no UI dependency.
    (`Services/Workspaces.cs`, `Views/DockLayouts.cs` for `dock/workspaces.rs`): the built-in
    Design, Animation, Code and Basic layouts and the user's own, kept in `workspaces.json`, with
    the layout saved into the current workspace on switching and closing; save as new, reset,
-   delete. Still to port: renaming in a Workspace Manager, export and import, locking the layout.
+   delete, and a Workspace Manager (`ViewModels/WorkspaceManagerViewModel.cs`) that renames,
+   duplicates, exports and imports them. Still to port: locking the layout.
 3. **Transitions, Timeline and Curves.** Done: Qt's easing curves (`Easing.cs`), reading
    transitions (`TransitionSpec`: from, to, reversible, Parallel/Sequential/Pause, Number, Color,
    Property and Rotation animations), playing them in Play mode, and a read-only Transitions

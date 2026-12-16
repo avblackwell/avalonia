@@ -45,10 +45,30 @@ public sealed partial class EditorViewModel
         RefreshWorkspaces();
     }
 
-    /// <summary>Connects the window's docks and shows the current workspace.</summary>
     /// <summary>Brings a view, such as <c>Performance</c>, to the front of its group.</summary>
     public void ShowView(string id) => _workspaceHost?.ShowView(id);
 
+    /// <summary>The saved workspaces, for the Workspace Manager.</summary>
+    internal Workspaces WorkspaceStore => _workspaces;
+
+    /// <summary>Opens the Workspace Manager.</summary>
+    [RelayCommand]
+    private async Task ManageWorkspaces()
+    {
+        KeepWorkspaceLayout();
+        if (Dialogs is not null)
+            await Dialogs.ShowWorkspaceManagerAsync(new WorkspaceManagerViewModel(this));
+    }
+
+    /// <summary>The workspaces changed in the Workspace Manager: show the current one and list them again.</summary>
+    internal void WorkspacesChanged(bool apply)
+    {
+        if (apply)
+            _workspaceHost?.ApplyLayout(_workspaces.Current.Layout);
+        RefreshWorkspaces();
+    }
+
+    /// <summary>Connects the window's docks and shows the current workspace.</summary>
     public void AttachWorkspaces(IWorkspaceHost host)
     {
         _workspaceHost = host;

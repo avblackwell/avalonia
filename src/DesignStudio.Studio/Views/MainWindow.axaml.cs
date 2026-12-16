@@ -156,6 +156,9 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         return dialog.ShowDialog<string?>(this);
     }
 
+    public Task ShowWorkspaceManagerAsync(WorkspaceManagerViewModel manager) =>
+        new WorkspaceManagerWindow { DataContext = manager }.ShowDialog(this);
+
     public Task ShowPreferencesAsync(PreferencesViewModel preferences) =>
         new PreferencesWindow { DataContext = preferences }.ShowDialog(this);
 
