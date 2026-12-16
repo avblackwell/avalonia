@@ -110,7 +110,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   Flipable) with fills, gradients, dashed strokes, joins and caps. ListView, GridView and
   Repeater show a delegate per row of their model (a `ListModel` written inline or named by id,
   an array or a count), with the row's roles, `index`, `modelData` and `model.*` in scope;
-  PathView lays them along its `path` of lines and curves (shown dashed when selected).
+  PathView lays them along its `path` of lines and curves (shown dashed when selected; drag its
+  round points and square controls to reshape it, as one undo step).
   AnimatedImage plays GIFs in Play mode, BorderImage keeps its corners while it stretches or
   tiles the rest, and TextInput (with password echo) and TextEdit draw and take typing. See
   `examples/media/media.qml`.

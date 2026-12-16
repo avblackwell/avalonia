@@ -20,6 +20,25 @@ public abstract record PathSegment(double X, double Y)
         _ => [("x", X), ("y", Y)],
     };
 
+    /// <summary>The points it is written with: its end, then its controls.</summary>
+    public IReadOnlyList<Vec2> Points => this switch
+    {
+        Quad q => [new(q.X, q.Y), new(q.ControlX, q.ControlY)],
+        Cubic c => [new(c.X, c.Y), new(c.Control1X, c.Control1Y), new(c.Control2X, c.Control2Y)],
+        _ => [new(X, Y)],
+    };
+
+    /// <summary>The segment with point <paramref name="index"/> of <see cref="Points"/> at <paramref name="to"/>.</summary>
+    public PathSegment WithPoint(int index, Vec2 to) => (this, index) switch
+    {
+        (Quad q, 1) => q with { ControlX = to.X, ControlY = to.Y },
+        (Quad q, _) => q with { X = to.X, Y = to.Y },
+        (Cubic c, 1) => c with { Control1X = to.X, Control1Y = to.Y },
+        (Cubic c, 2) => c with { Control2X = to.X, Control2Y = to.Y },
+        (Cubic c, _) => c with { X = to.X, Y = to.Y },
+        _ => new Line(to.X, to.Y),
+    };
+
     /// <summary>The point at curve parameter <paramref name="t"/>, starting from <paramref name="from"/>.</summary>
     public Vec2 At(Vec2 from, double t)
     {
@@ -175,6 +194,64 @@ public sealed record ViewPath(double StartX, double StartY, IReadOnlyList<PathSe
             output.Add(PointAt(t));
         }
         return output;
+    }
+
+    /// <summary>The points the path is written with, as the canvas shows them to drag: the start, then each
+    /// segment's end and its controls. Port of <c>ViewPath::handles</c>.</summary>
+    public IReadOnlyList<(Vec2 At, bool Control)> Handles()
+    {
+        var output = new List<(Vec2, bool)> { (new Vec2(StartX, StartY), false) };
+        foreach (var segment in Segments)
+            output.AddRange(segment.Points.Select((p, i) => (p, i > 0)));
+        return output;
+    }
+
+    /// <summary>The path with handle <paramref name="index"/> (as <see cref="Handles"/> numbers them) at <paramref name="to"/>.</summary>
+    public ViewPath WithHandle(int index, Vec2 to)
+    {
+        if (index == 0)
+            return this with { StartX = to.X, StartY = to.Y };
+        var n = 1;
+        var segments = Segments.ToList();
+        for (var s = 0; s < segments.Count; s++)
+        {
+            var count = segments[s].Points.Count;
+            if (index < n + count)
+            {
+                segments[s] = segments[s].WithPoint(index - n, to);
+                return this with { Segments = segments };
+            }
+            n += count;
+        }
+        return this;
+    }
+
+    /// <summary>Lines tying each control point to the points it shapes, for the canvas.</summary>
+    public IEnumerable<(Vec2 From, Vec2 To)> Ties()
+    {
+        var from = new Vec2(StartX, StartY);
+        foreach (var segment in Segments)
+        {
+            switch (segment)
+            {
+                case PathSegment.Quad q:
+                    yield return (from, new Vec2(q.ControlX, q.ControlY));
+                    yield return (new Vec2(q.X, q.Y), new Vec2(q.ControlX, q.ControlY));
+                    break;
+                case PathSegment.Cubic c:
+                    yield return (from, new Vec2(c.Control1X, c.Control1Y));
+                    yield return (new Vec2(c.X, c.Y), new Vec2(c.Control2X, c.Control2Y));
+                    break;
+            }
+            from = new Vec2(segment.X, segment.Y);
+        }
+    }
+
+    /// <summary>The op that sets the path of a PathView whose unmodelled members are <paramref name="preserved"/>.</summary>
+    public Op SetOp(ItemId id, IReadOnlyList<string> preserved)
+    {
+        var old = preserved.FirstOrDefault(p => p.TrimStart().StartsWith("path:", StringComparison.Ordinal));
+        return old is not null ? new Op.ReplacePreserved(id, old, ToQml()) : new Op.SetPreserved(id, [.. preserved, ToQml()]);
     }
 
     /// <summary>The path as QML, <c>path: Path { ... }</c>.</summary>

@@ -28,6 +28,8 @@ public sealed class DesignCanvas : SceneView
     /// <summary>While turning with the rotation handle: the item's center, and the angle and rotation it began at.</summary>
     private (Point Center, double StartAngle, double StartRotation)? _rotating;
     private bool _dragging;
+    /// <summary>The handle of a PathView's path being dragged.</summary>
+    private int? _pathPoint;
     private bool _moved;
     private List<(ItemId Id, Scene.Rect Start)> _dragItems = [];
     private ItemId? _hover;
@@ -105,16 +107,6 @@ public sealed class DesignCanvas : SceneView
             context.DrawRectangle(null, new Pen(HoverBrush, thin), ToAvalonia(layout.SceneRect(hover)));
         foreach (var id in _editor.Selection.Where(layout.Document.Contains))
             context.DrawRectangle(null, new Pen(SelectionBrush, thin * 1.5), ToAvalonia(layout.SceneRect(id)));
-        // A selected PathView shows the path its delegates follow.
-        if (_editor.Selection is [var view] && layout.Document.Get(view) is { TypeName: "PathView" } pathView)
-        {
-            var box = layout.SceneRect(view);
-            var path = ViewPath.Of(pathView) ?? ViewPath.Ellipse(box.Width, box.Height);
-            var points = path.Polyline();
-            var pen = new Pen(SelectionBrush, thin, new DashStyle([4, 3], 0));
-            for (var i = 1; i < points.Count; i++)
-                context.DrawLine(pen, new Point(box.X + points[i - 1].X, box.Y + points[i - 1].Y), new Point(box.X + points[i].X, box.Y + points[i].Y));
-        }
         if (_dragging && _guides.Count > 0)
         {
             var root = layout.SceneRect(layout.Document.RootId);
@@ -132,6 +124,47 @@ public sealed class DesignCanvas : SceneView
             context.DrawLine(new Pen(SelectionBrush, thin), new Point(knob.X, box.Y), knob);
             context.DrawEllipse(Brushes.White, new Pen(SelectionBrush, thin * 1.5), knob, HandleSize / 2 / Zoom, HandleSize / 2 / Zoom);
         }
+        // A selected PathView shows the path its delegates follow.
+        if (_editor.Selection is [var view] && layout.Document.Get(view) is { TypeName: "PathView" } pathView)
+        {
+            var box = layout.SceneRect(view);
+            var path = ViewPath.Of(pathView) ?? ViewPath.Ellipse(box.Width, box.Height);
+            var points = path.Polyline();
+            var pen = new Pen(SelectionBrush, thin, new DashStyle([4, 3], 0));
+            for (var i = 1; i < points.Count; i++)
+                context.DrawLine(pen, new Point(box.X + points[i - 1].X, box.Y + points[i - 1].Y), new Point(box.X + points[i].X, box.Y + points[i].Y));
+            // A path the file writes out can be reshaped: its points (round) and controls (square) drag.
+            if (ViewPath.Of(pathView) is { } editable)
+            {
+                var tie = new Pen(SelectionBrush, thin);
+                foreach (var (from, to) in editable.Ties())
+                    context.DrawLine(tie, new Point(box.X + from.X, box.Y + from.Y), new Point(box.X + to.X, box.Y + to.Y));
+                var size = HandleSize / Zoom;
+                foreach (var (at, control) in editable.Handles())
+                {
+                    var center = new Point(box.X + at.X, box.Y + at.Y);
+                    if (control)
+                        context.DrawRectangle(SelectionBrush, new Pen(Brushes.White, thin), new Avalonia.Rect(center.X - size / 2, center.Y - size / 2, size, size));
+                    else
+                        context.DrawEllipse(Brushes.White, new Pen(SelectionBrush, thin * 1.5), center, size / 2, size / 2);
+                }
+            }
+        }
+    }
+
+    /// <summary>The handle of the selected PathView's path under a point in scene coordinates, if any.</summary>
+    private int? PathHandleAt(SceneLayout layout, Point at)
+    {
+        if (_editor?.SelectedViewPath is not { } path || _editor.Selection is not [var view] || !layout.Document.Contains(view))
+            return null;
+        var box = layout.SceneRect(view);
+        var reach = (HandleSize / 2 + 2) / Zoom;
+        var handles = path.Handles();
+        // The last drawn is on top.
+        for (var i = handles.Count - 1; i >= 0; i--)
+            if (Math.Abs(box.X + handles[i].At.X - at.X) <= reach && Math.Abs(box.Y + handles[i].At.Y - at.Y) <= reach)
+                return i;
+        return null;
     }
 
     private static Avalonia.Rect ToAvalonia(Scene.Rect r) => new(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height));
@@ -163,6 +196,14 @@ public sealed class DesignCanvas : SceneView
         Focus();
         _pressScene = ToScene(e.GetPosition(this));
         _handle = -1;
+        if (PathHandleAt(layout, _pressScene) is { } pathHandle && _editor.BeginPathPoint(pathHandle))
+        {
+            _pathPoint = pathHandle;
+            _dragging = true;
+            _moved = false;
+            e.Pointer.Capture(this);
+            return;
+        }
         if (_editor.Selection is [var single] && single != layout.Document.RootId)
         {
             var box = layout.SceneRect(single);
@@ -219,6 +260,11 @@ public sealed class DesignCanvas : SceneView
         if (!_moved && Math.Abs(dx) * Zoom < 3 && Math.Abs(dy) * Zoom < 3)
             return;
         _moved = true;
+        if (_pathPoint is not null)
+        {
+            _editor.MovePathPoint(dx, dy);
+            return;
+        }
         if (_rotating is { } turn)
         {
             var rotation = Scene.Snapping.Rotation(turn.StartRotation, turn.StartAngle, AngleAround(turn.Center, point),
@@ -317,6 +363,12 @@ public sealed class DesignCanvas : SceneView
         if (!_dragging)
             return;
         _dragging = false;
+        if (_pathPoint is not null)
+        {
+            _pathPoint = null;
+            _editor?.EndPathPoint(commit && _moved);
+            return;
+        }
         // Snapping with anchors anchors a moved item to what it snapped to.
         if (commit && _moved && _handle < 0 && _rotating is null && _editor is { Snapping: true, SnapAnchors: true } editor
             && _dragItems.Count == 1 && Layout is { } layout)

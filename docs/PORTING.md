@@ -104,8 +104,8 @@ the rule that each layer below the UI has no UI dependency.
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their
    models and delegates (`Scene/Views.cs`), Flickable, and popups kept as code until opened
    (`Scene/Popups.cs`). PathView with its `path` (`Scene/ViewPath.cs`), TextInput, TextEdit,
-   AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too. Still to port:
-   dragging PathView path points. Logic helpers are done
+   AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too, and so is
+   dragging PathView path points on the canvas (`ViewModels/EditorViewModel.PathView.cs`). Logic helpers are done
    (`Scene/LogicHelpers.cs`, `logic_helper.rs`), and so are the list model editor and rich
    text (`Scene/RichText.cs`, `rich_text.rs`).
    The editor's clipboard (`Scene/Fragments.cs`), the color picker (Avalonia's `ColorView`) and
