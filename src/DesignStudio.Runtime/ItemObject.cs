@@ -31,7 +31,9 @@ internal sealed class ItemObject : ObjectInstance
             return true;
         if (name == "state" && Id == layout.Document.RootId)
             return true;
-        if (name is "containsMouse" or "hovered" or "pressed" && item.TypeName is "MouseArea" or "Button" or "CheckBox" or "Switch" or "Slider" or "TextField")
+        if (PopupMethods.Contains(name) && Popups.IsPopup(item.TypeName))
+            return true;
+        if (name is "containsMouse" or "hovered" or "pressed" && item.TypeName is "MouseArea" or "Button" or "CheckBox" or "Switch" or "Slider" or "TextField" or "MenuItem")
             return true;
         if (name is "parent" or "children" or "visibleChildren" or "objectName" or "implicitWidth" or "implicitHeight"
             || item.Custom.Any(c => c.Name == name))
@@ -41,6 +43,8 @@ internal sealed class ItemObject : ObjectInstance
             return true;
         return item.Props.Keys.Any(k => k == name || k.StartsWith(name + ".", StringComparison.Ordinal));
     }
+
+    private static readonly HashSet<string> PopupMethods = ["open", "close", "popup", "accept", "reject", "opened"];
 
     /// <summary>The item's <c>function name(...) { ... }</c> declaration, if it has one.</summary>
     private static string? Function(Item item, string name) =>
@@ -74,6 +78,31 @@ internal sealed class ItemObject : ObjectInstance
         return base.Get(property, receiver);
     }
 
+    private JsValue PopupMethod(PlaySession session, string name)
+    {
+        if (name == "opened")
+            return ScriptRuntime.ToJs(_runtime.Layout!.Get(Id, "visible"));
+        return new Jint.Runtime.Interop.ClrFunction(Engine, name, (_, args) =>
+        {
+            switch (name)
+            {
+                case "open": session.Open(Id); break;
+                case "close": session.Close(Id); break;
+                case "accept": session.Accept(Id); break;
+                case "reject": session.Reject(Id); break;
+                case "popup":
+                    // popup(x, y) or popup(item, x, y), in the menu's parent.
+                    var numbers = args.Where(a => a.IsNumber()).Select(a => a.AsNumber()).ToList();
+                    if (numbers.Count >= 2)
+                        session.PopupAt(Id, numbers[^2], numbers[^1]);
+                    else
+                        session.PopupAt(Id);
+                    break;
+            }
+            return JsValue.Undefined;
+        });
+    }
+
     private JsValue Read(string name)
     {
         var layout = _runtime.Layout!;
@@ -82,6 +111,8 @@ internal sealed class ItemObject : ObjectInstance
             return ScriptRuntime.ToJs(written);
         if (Function(item, name) is { } declaration)
             return _runtime.FunctionFor(Id, declaration);
+        if (_runtime.Session is { } running && Popups.IsPopup(item.TypeName) && PopupMethods.Contains(name))
+            return PopupMethod(running, name);
         switch (name)
         {
             case "state":

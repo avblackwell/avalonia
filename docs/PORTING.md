@@ -61,8 +61,9 @@ the rule that each layer below the UI has no UI dependency.
    `Connections { target: ... }` objects and the action builder (Call Function, Assign, Change
    State, conditions) from `scene::logic` and `panels/connections.rs`.
 5. **Play mode beyond clicks**: hover, Timers, press/move/release, drag targets, sliders,
-   keys and focus, and text input are done. Still to port: the wheel, animations
-   and Behaviors, ListModel and views' delegates, Loader, StackView, popups
+   keys and focus, text input, and popups (Popup, Dialog, Menu, Drawer, tool tips;
+   `Scene/Popups.cs` for `scene/src/qml/popups.rs`) are done. Still to port: the wheel, animations
+   and Behaviors, ListModel and views' delegates, Loader, StackView
    (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
 6. **Projects**: New Project presets, New File templates, `.qmlproject`, project components and
    the Assets view, `qmldir` modules and singletons such as `Constants` are done

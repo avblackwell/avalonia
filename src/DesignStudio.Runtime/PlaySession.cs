@@ -37,12 +37,12 @@ public sealed partial class PlaySession : IValueOverrides
 
     public PlaySession(SceneDocument document, ISceneMetrics? metrics = null, ScriptRuntime? runtime = null)
     {
-        Document = document;
+        Document = Popups.WithPopups(document);
         _metrics = metrics;
         Runtime = runtime ?? new ScriptRuntime();
         Runtime.Session = this;
         Layout = BuildLayout();
-        foreach (var item in document.AllItems())
+        foreach (var item in Document.AllItems())
             RunHandler(item.Id, "Component.onCompleted");
         StartTimers();
         Layout = BuildLayout();
@@ -182,7 +182,7 @@ public sealed partial class PlaySession : IValueOverrides
         var under = ItemsAt(x, y).Where(id => Document[id].TypeName switch
         {
             "MouseArea" => Layout.Bool(id, "hoverEnabled"),
-            "Button" or "CheckBox" or "Switch" or "Slider" or "TextField" => true,
+            "Button" or "CheckBox" or "Switch" or "Slider" or "TextField" or "MenuItem" => true,
             _ => false,
         }).ToHashSet();
         if (under.SetEquals(_hovered))
@@ -312,7 +312,7 @@ public sealed partial class PlaySession : IValueOverrides
         var item = Document[id];
         return IsClickable(id) || Draggable.Contains(item.TypeName) || Editable.Contains(item.TypeName)
             || item.TypeName is "RadioButton" or "RoundButton" or "ToolButton" or "TabButton" or "DelayButton" or "SpinBox"
-                or "ItemDelegate" or "CheckDelegate" or "RadioDelegate" or "SwitchDelegate" or "ComboBox";
+                or "ItemDelegate" or "CheckDelegate" or "RadioDelegate" or "SwitchDelegate" or "ComboBox" or "MenuItem";
     }
 
     private Dictionary<string, object?> MouseEvent(ItemId id, double x, double y)
@@ -324,6 +324,8 @@ public sealed partial class PlaySession : IValueOverrides
     /// <summary>The pointer went down at a point in scene coordinates. Returns whether an item took it.</summary>
     public bool Press(double x, double y)
     {
+        if (PressPopups(x, y) is { } consumed)
+            return consumed;
         var target = ItemsAt(x, y).Where(Accepts).Cast<ItemId?>().FirstOrDefault();
         if (target is not { } id)
         {
@@ -393,6 +395,19 @@ public sealed partial class PlaySession : IValueOverrides
     /// <summary>The pointer went up: a release over the pressed item clicks it.</summary>
     public void Release(double x, double y)
     {
+        if (_dialogButton is var (dialog, button, rect))
+        {
+            _dialogButton = null;
+            if (rect.Contains(x, y))
+            {
+                if (Popups.Accepts(button))
+                    Accept(dialog);
+                else
+                    Reject(dialog);
+                Refresh();
+            }
+            return;
+        }
         if (_pressed is not { } id)
             return;
         _pressed = null;
@@ -448,6 +463,14 @@ public sealed partial class PlaySession : IValueOverrides
                 }
                 break;
             }
+            case "MenuItem":
+                if (Layout.Bool(id, "checkable"))
+                    Write(id, "checked", !Layout.Bool(id, "checked"));
+                RunHandler(id, "onTriggered");
+                RunHandler(id, "onClicked");
+                if (Document.Ancestors(id).FirstOrDefault(a => a.TypeName == "Menu") is { } menu)
+                    Close(menu.Id);
+                return;
             case "ComboBox":
             {
                 // Each click shows the next entry, as picking from the list would.
@@ -527,6 +550,12 @@ public sealed partial class PlaySession : IValueOverrides
     /// <c>Keys.on…Pressed</c> handlers run. <paramref name="key"/> is Qt's key code.</summary>
     public bool KeyDown(int key, string? text)
     {
+        if (key == QtKeys.Escape && OpenPopups().LastOrDefault() is { } top && ClosesOn(top, "CloseOnEscape"))
+        {
+            Close(top);
+            Refresh();
+            return true;
+        }
         var target = Focus ?? Document.AllItems().Where(i => Layout.Bool(i.Id, "focus")).Select(i => (ItemId?)i.Id).LastOrDefault();
         if (target is not { } id)
             return false;
@@ -602,15 +631,21 @@ public sealed partial class PlaySession : IValueOverrides
     /// <summary>The shown items under a point, topmost first.</summary>
     private IEnumerable<ItemId> ItemsAt(double x, double y)
     {
+        // Open popups are above everything; below a modal one nothing takes the pointer.
         var found = new List<ItemId>();
-        Visit(Document.RootId);
+        var open = OpenPopups();
+        var modal = open.FindLastIndex(p => Layout.Bool(p, "modal"));
+        if (modal < 0)
+            Visit(Document.RootId, top: true);
+        foreach (var popup in open.Skip(Math.Max(modal, 0)))
+            Visit(popup, top: true);
         found.Reverse();
         return found;
 
-        void Visit(ItemId id)
+        void Visit(ItemId id, bool top = false)
         {
             var item = Document[id];
-            if (!Layout.IsVisual(item) || !Layout.Bool(id, "visible", true))
+            if (!Layout.IsVisual(item) || !Layout.Bool(id, "visible", true) || (!top && Popups.IsPopup(item.TypeName)))
                 return;
             if (Layout.SceneRect(id).Contains(x, y))
                 found.Add(id);

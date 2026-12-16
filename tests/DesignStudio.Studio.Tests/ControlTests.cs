@@ -95,3 +95,47 @@ public class ViewRenderTests
         window.Close();
     }
 }
+
+public class PopupRenderTests
+{
+    private static void Save(Window window, string name)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, name));
+#pragma warning restore CS0618
+    }
+
+    [AvaloniaFact]
+    public void ThePopupsExampleOpensADialogAndAMenu()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "examples", "controls", "popups.qml");
+        var doc = QmlReader.Load(File.ReadAllText(path));
+        Assert.Equal(File.ReadAllText(path), QmlWriter.Write(doc));
+        Assert.DoesNotContain(Diagnostics.Check(doc), d => d.Severity == Severity.Error);
+        var view = new SceneView { Document = doc };
+        var window = new Window { Content = view, Width = 640, Height = 360 };
+        window.Show();
+        view.Session = view.StartSession(doc);
+        var session = view.Session;
+        var running = session.Document;
+
+        session.Hover(40, 40);
+        session.Click(40, 40);
+        Assert.Equal([running.FindByName("confirm")!.Id], session.OpenPopups());
+        Save(window, "popups-dialog.png");
+
+        session.KeyDown(PlaySession.QtKeys.Escape, null);
+        session.Click(150, 40);
+        Assert.Equal([running.FindByName("menu")!.Id], session.OpenPopups());
+        Save(window, "popups-menu.png");
+
+        session.Click(150, 40);
+        session.Click(270, 40);
+        Assert.Equal([running.FindByName("drawer")!.Id], session.OpenPopups());
+        Save(window, "popups-drawer.png");
+        window.Close();
+    }
+}

@@ -9,7 +9,7 @@ namespace DesignStudio.Scene.Eval;
 /// </summary>
 public sealed class SceneLayout
 {
-    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout", "SwipeView", "TabBar"];
+    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout", "SwipeView", "TabBar", "Menu"];
     private static readonly HashSet<string> GeometryProps = ["x", "y", "width", "height"];
 
     private readonly Dictionary<(ItemId, string), object?> _values = new();
@@ -414,7 +414,24 @@ public sealed class SceneLayout
         }
         var (x, width) = Axis(id, horizontal: true);
         var (y, height) = Axis(id, horizontal: false);
+        // A popup's children sit in its content area, below a dialog's title.
+        if (Popups.IsPopup(parent.TypeName))
+        {
+            var (l, t, _, _) = Popups.Insets(this, parent.Id);
+            if (!Anchored(id, horizontal: true))
+                x += l;
+            if (!Anchored(id, horizontal: false))
+                y += t;
+        }
         return new Rect(x, y, width, height);
+    }
+
+    private bool Anchored(ItemId id, bool horizontal)
+    {
+        bool Has(string a) => Document.Value(id, $"anchors.{a}", State) is not null;
+        return Has("fill") || Has("centerIn") || (horizontal
+            ? Has("left") || Has("right") || Has("horizontalCenter")
+            : Has("top") || Has("bottom") || Has("verticalCenter") || Has("baseline"));
     }
 
     /// <summary>Position and size along one axis, from anchors or the item's own values.</summary>
@@ -490,9 +507,9 @@ public sealed class SceneLayout
         {
             var size = Geometry(target);
             r = size with { X = 0, Y = 0 };
-            // Containers keep children inside their padding.
-            var pad = Padding(target);
-            r = new Rect(pad, pad, Math.Max(0, r.Width - 2 * pad), Math.Max(0, r.Height - 2 * pad));
+            // Containers keep children inside their padding; a popup, inside its content area.
+            var (l, t, rr, b) = Popups.IsPopup(Document[target].TypeName) ? Popups.Insets(this, target) : (0, 0, 0, 0);
+            r = new Rect(l, t, Math.Max(0, r.Width - l - rr), Math.Max(0, r.Height - t - b));
         }
         else if (Document.Get(target)?.Parent == parent)
             r = Geometry(target);
@@ -504,8 +521,6 @@ public sealed class SceneLayout
         }
         return horizontal ? (r.X, r.Right) : (r.Y, r.Bottom);
     }
-
-    private static double Padding(ItemId id) => 0;
 
     private double OwnSizeAlong(ItemId id, bool horizontal)
     {
@@ -580,6 +595,41 @@ public sealed class SceneLayout
             }
             case "Row" or "RowLayout" or "Column" or "ColumnLayout" or "Flow" or "Grid":
                 return ContentSize(id);
+            case "Menu":
+            {
+                // Menus are 200 wide in Qt's styles, as tall as their items.
+                var height = LaidOutChildren(id).Sum(c => OwnSize(c, null, null).Y);
+                return new Vec2(200, height);
+            }
+            case "MenuSeparator":
+                return new Vec2(200, 13);
+            case "Popup" or "Dialog" or "Drawer" or "ToolTip":
+            {
+                // As big as the content, plus padding, a dialog's title and its buttons.
+                double right = 0, bottom = 0;
+                foreach (var child in item.Children.Where(c => IsVisual(Document[c])))
+                {
+                    var size = OwnSize(child, null, null);
+                    right = Math.Max(right, (Anchored(child, true) ? 0 : RawNumber(child, "x")) + size.X);
+                    bottom = Math.Max(bottom, (Anchored(child, false) ? 0 : RawNumber(child, "y")) + size.Y);
+                }
+                if (item.TypeName == "ToolTip")
+                {
+                    var text = Metrics.MeasureText(Text(id, "text"), Style(id), null);
+                    right = Math.Max(right, text.X);
+                    bottom = Math.Max(bottom, text.Y);
+                }
+                var (l, t, r, b) = Popups.Insets(this, id);
+                if (item.TypeName == "ToolTip")
+                    (l, t, r, b) = (6, 4, 6, 4);
+                var w = right + l + r;
+                if (item.TypeName == "Dialog")
+                {
+                    var buttons = Popups.Buttons(this, id).Count;
+                    w = Math.Max(w, Math.Max(Metrics.MeasureText(Text(id, "title"), Style(id), null).X + 2 * l, buttons * 96 + Popups.Padding + 4));
+                }
+                return new Vec2(w, bottom + t + b);
+            }
             case var type when ControlMetrics.ImplicitSize(type, 0) is not null:
             {
                 var text = ControlMetrics.HasText(type) ? Metrics.MeasureText(Text(id, "text"), Style(id), null).X : 0;
@@ -676,6 +726,17 @@ public sealed class SceneLayout
                     var s = sizes[i];
                     _placedByParent[children[i]] = horizontal ? new Rect(pos, 0, s.X, s.Y) : new Rect(0, pos, s.X, s.Y);
                     pos += (horizontal ? s.X : s.Y) + spacing;
+                }
+                break;
+            }
+            case "Menu":
+            {
+                // Items stacked, each the menu's width.
+                double pos = 0;
+                foreach (var (child, size) in children.Zip(sizes))
+                {
+                    _placedByParent[child] = new Rect(0, pos, bounds.Width, size.Y);
+                    pos += size.Y;
                 }
                 break;
             }

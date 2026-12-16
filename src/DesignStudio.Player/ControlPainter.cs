@@ -59,7 +59,8 @@ public sealed class ControlPainter(SceneLayout layout, ControlStyle style)
         or "TabButton" or "CheckBox" or "RadioButton" or "Switch" or "ItemDelegate" or "MenuItem" or "CheckDelegate"
         or "RadioDelegate" or "SwitchDelegate" or "SwipeDelegate" or "TextField" or "TextArea" or "Slider"
         or "RangeSlider" or "Dial" or "ProgressBar" or "BusyIndicator" or "PageIndicator" or "SpinBox" or "ComboBox"
-        or "Tumbler" or "TabBar" or "ToolBar" or "ToolSeparator" or "Frame" or "GroupBox" or "Pane" or "Page";
+        or "Tumbler" or "TabBar" or "ToolBar" or "ToolSeparator" or "Frame" or "GroupBox" or "Pane" or "Page"
+        or "Popup" or "Dialog" or "Menu" or "Drawer" or "ToolTip" or "MenuSeparator";
 
     private static Rgba Fade(Rgba c, double alpha) => ControlPalette.Fade(c, alpha);
 
@@ -137,7 +138,7 @@ public sealed class ControlPainter(SceneLayout layout, ControlStyle style)
             case "ItemDelegate" or "MenuItem" or "SwipeDelegate" or "CheckDelegate" or "RadioDelegate" or "SwitchDelegate":
             {
                 var on = Flag("checked");
-                if (Flag("highlighted"))
+                if (Flag("highlighted") || (type == "MenuItem" && Flag("hovered")))
                     context.DrawRectangle(B(p.Button), null, new Avalonia.Rect(0, 0, w, h));
                 var indicator = type switch
                 {
@@ -310,6 +311,30 @@ public sealed class ControlPainter(SceneLayout layout, ControlStyle style)
             }
             case "Pane" or "Page":
                 context.DrawRectangle(B(p.Pane), null, new Avalonia.Rect(0, 0, w, h));
+                break;
+            case "Popup" or "Menu" or "Drawer":
+                context.DrawRectangle(B(p.Pane), P(p.Frame, 1), new Avalonia.Rect(0.5, 0.5, Math.Max(0, w - 1), Math.Max(0, h - 1)), p.Radius, p.Radius);
+                break;
+            case "Dialog":
+            {
+                context.DrawRectangle(B(p.Pane), P(p.Frame, 1), new Avalonia.Rect(0.5, 0.5, Math.Max(0, w - 1), Math.Max(0, h - 1)), p.Radius, p.Radius);
+                var title = Text("title");
+                if (title.Length > 0)
+                    Label(context, title, new Avalonia.Rect(Popups.Padding, 0, Math.Max(0, w - 2 * Popups.Padding), Popups.HeaderHeight), p.Text, TextAlignment.Left, 16);
+                foreach (var (button, r) in Popups.ButtonRects(layout, id, w, h))
+                {
+                    var box = new Avalonia.Rect(r.X, r.Y, r.Width, r.Height);
+                    ButtonBox(context, box, p.Button, p.ButtonRadius ?? r.Height / 2);
+                    Label(context, Popups.Label(button), box, p.ButtonText, TextAlignment.Center);
+                }
+                break;
+            }
+            case "ToolTip":
+                context.DrawRectangle(B(Fade(p.Text, 0.9)), null, new Avalonia.Rect(0, 0, w, h), 2, 2);
+                Label(context, Text("text"), new Avalonia.Rect(6, 0, Math.Max(0, w - 12), h), White, TextAlignment.Left, 13);
+                break;
+            case "MenuSeparator":
+                context.DrawRectangle(B(p.Frame), null, new Avalonia.Rect(pad, h / 2 - 0.5, Math.Max(0, w - 2 * pad), 1));
                 break;
         }
         return true;

@@ -79,8 +79,14 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   sliders and dials follow the pointer; `drag.target` moves its item within `drag.minimumX`… on
   `drag.axis`; radio buttons are exclusive, tabs set their bar's `currentIndex`, spin boxes step
   and combo boxes cycle. Clicked text fields take typing (`onAccepted` on Enter), and the focused
-  item's `Keys.onLeftPressed`… and `Keys.onPressed` run with `event`. The file never changes.
+  item's `Keys.onLeftPressed`… and `Keys.onPressed` run with `event`. `Popup`, `Dialog`, `Menu`
+  and `Drawer` (kept as code in the editor) open with `open()` and `menu.popup()`, draw above the
+  design over a dim when modal, and close on Escape, a press outside, `close()`, or a dialog's
+  standard buttons (`onAccepted`/`onRejected`); menu items run `onTriggered`, and attached
+  `ToolTip.visible`/`ToolTip.text` show tool tips. The file never changes.
   `console.log` goes to the Output view.
+
+  ![examples/controls/popups.qml running, with its dialog open](docs/screenshots/play-popups.png)
 - **Issues**: bindings that read names nothing defines, and types the editor does not know (kept
   as code and not drawn), errors first; click one to select its item. The status bar counts them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,

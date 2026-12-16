@@ -34,12 +34,46 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
     {
         var root = layout.Document.RootId;
         DrawItem(context, root);
+        DrawOverlay(context);
     }
 
-    private void DrawItem(DrawingContext context, ItemId id)
+    /// <summary>What shows above the scene: tool tips, and open popups over a dim when modal.</summary>
+    private void DrawOverlay(DrawingContext context)
+    {
+        var doc = layout.Document;
+        var size = layout.Geometry(doc.RootId);
+        foreach (var item in doc.AllItems())
+        {
+            var id = item.Id;
+            if (layout.Get(id, "ToolTip.visible") is true && layout.Text(id, "ToolTip.text") is { Length: > 0 } tip)
+            {
+                // An attached tool tip shows centred above its item.
+                var r = layout.SceneRect(id);
+                var text = Format(tip, new TextStyle("", 13, false, false), Brushes.White);
+                var (w, h) = (text.Width + 12, text.Height + 8);
+                var box = new Avalonia.Rect(Math.Max(0, r.X + (r.Width - w) / 2), Math.Max(0, r.Y - h - 4), w, h);
+                context.DrawRectangle(new SolidColorBrush(Color.FromArgb(230, 0x30, 0x30, 0x30)), null, box, 2, 2);
+                context.DrawText(text, new Point(box.X + 6, box.Y + 4));
+            }
+            if (!Popups.IsPopup(item.TypeName) || !layout.Bool(id, "visible", true))
+                continue;
+            // `dim` follows `modal` unless set, except that menus never dim.
+            var dim = item.Props.ContainsKey("dim") ? layout.Bool(id, "dim") : item.TypeName != "Menu" && layout.Bool(id, "modal");
+            if (dim)
+                context.DrawRectangle(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), null, new Avalonia.Rect(0, 0, size.Width, size.Height));
+            var parent = item.Parent is { } p ? layout.SceneRect(p) : default;
+            using var _ = context.PushTransform(Matrix.CreateTranslation(parent.X, parent.Y));
+            DrawItem(context, id, popup: true);
+        }
+    }
+
+    private void DrawItem(DrawingContext context, ItemId id, bool popup = false)
     {
         var item = layout.Document[id];
         if (!layout.IsVisual(item) || !layout.Bool(id, "visible", true) || (HonorEditorFlags && item.Editor.Hidden))
+            return;
+        // Popups draw above everything, in the overlay.
+        if (!popup && Popups.IsPopup(item.TypeName))
             return;
         var rect = layout.Geometry(id);
         if (id == layout.Document.RootId)
