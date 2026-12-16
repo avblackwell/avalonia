@@ -84,9 +84,9 @@ the rule that each layer below the UI has no UI dependency.
    keys and focus, text input, popups (Popup, Dialog, Menu, Drawer, tool tips;
    `Scene/Popups.cs` for `scene/src/qml/popups.rs`), Behaviors (`Scene/Behaviors.cs`) and wheel
    scrolling with `onWheel`, and standalone animations (`Scene/Animations.cs`,
-   `NumberAnimation on x`, `start()`, `running` bindings) clicks in views' delegates and ListModels that code changes, Loader and StackView are done. Still to port: transitions
-   between StackView pages, drag-to-flick
-   (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
+   `NumberAnimation on x`, `start()`, `running` bindings) clicks in views' delegates and ListModels that code changes, Loader and StackView are done, and so are
+   StackView's page transitions and flicking by drag (`Runtime/PlaySession.Flick.cs`), which the
+   Rust editor does not have yet (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
 6. **Projects**: New Project presets, New File templates, `.qmlproject`, project components and
    the Assets view, `qmldir` modules and singletons such as `Constants` are done
    (`Scene/Projects`, `Scene/Components.cs`). The Welcome page and recent projects are
@@ -104,7 +104,7 @@ the rule that each layer below the UI has no UI dependency.
    models and delegates (`Scene/Views.cs`), Flickable, and popups kept as code until opened
    (`Scene/Popups.cs`). PathView with its `path` (`Scene/ViewPath.cs`), TextInput, TextEdit,
    AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too. Still to port:
-   flicking by drag, dragging PathView path points. Logic helpers are done
+   dragging PathView path points. Logic helpers are done
    (`Scene/LogicHelpers.cs`, `logic_helper.rs`), and so are the list model editor and rich
    text (`Scene/RichText.cs`, `rich_text.rs`).
    The editor's clipboard (`Scene/Fragments.cs`), the color picker (Avalonia's `ColorView`) and

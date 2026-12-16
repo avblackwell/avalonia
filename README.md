@@ -199,13 +199,16 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `running` binding, with Sequential/Parallel groups, pauses, `ScriptAction`, `PropertyAction` and
   `onFinished`. The wheel scrolls the `Flickable`,
   `ScrollView`, `ListView` or `GridView` under the pointer within its content, after a
-  MouseArea's `onWheel` (with `wheel.angleDelta`) has had it. Clicks reach a view's delegates, with
+  MouseArea's `onWheel` (with `wheel.angleDelta`) has had it; dragging one moves its content and a
+  quick release flicks it on, slowing by `flickDeceleration`, with `dragging`, `flicking`,
+  `moving` and their handlers. Clicks reach a view's delegates, with
   the row's `index` and roles in scope; delegate code and bindings can name the ids of the file the
   view is in (`list.currentIndex = index`). A `ListModel { id: fruits }` changes as code calls
   `append`, `insert`, `remove`, `clear`, `set`, `setProperty` and `move`, with `get(i)` and
   `count`, and the views that show it follow. A `Loader` shows a project file (`source: "Card.qml"`)
   or a kept `Component` (`sourceComponent: card`), and a `StackView` its `initialItem`, with
-  `push`, `pop`, `replace`, `clear` and `depth`; clicks reach what they show.
+  `push`, `pop`, `replace`, `clear` and `depth`, sliding between pages as Qt's StackView does;
+  clicks reach what they show.
 
   ![examples/controls/animations.qml running: a turning square, a bouncing ball and a pulsing card](docs/screenshots/play-animations.png) The file never changes.
   `console.log` goes to the Output view.

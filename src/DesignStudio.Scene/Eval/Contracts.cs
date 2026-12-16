@@ -55,6 +55,23 @@ public interface IClock
     double Clock { get; }
 }
 
+/// <summary>A StackView moving between pages: the page it is leaving, how far along it is (0 to 1, before easing),
+/// and whether it is a pop, which slides the other way.</summary>
+public sealed record StackTransition(string From, double Progress, bool Pop)
+{
+    /// <summary>Qt Quick Controls' StackView takes 400 ms with an OutCubic curve.</summary>
+    public const double DurationMs = 400;
+
+    /// <summary>How far the pages have slid, eased.</summary>
+    public double Eased => 1 - Math.Pow(1 - Math.Clamp(Progress, 0, 1), 3);
+}
+
+/// <summary>A running design's StackView transitions, by StackView.</summary>
+public interface IStackTransitions
+{
+    StackTransition? StackTransition(ItemId id);
+}
+
 /// <summary>ListModels whose rows code changed while the design runs (<c>fruits.append({...})</c>), by id.</summary>
 public interface ILiveModels
 {

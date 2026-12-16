@@ -10,7 +10,7 @@ namespace DesignStudio.Runtime;
 /// in the script engine, and what they write shows at once. The document is never changed;
 /// written values live here and win over the file's, breaking the property's binding as in Qt.
 /// </summary>
-public sealed partial class PlaySession : IValueOverrides, IClock
+public sealed partial class PlaySession : IValueOverrides, IClock, IStackTransitions
 {
     private static readonly HashSet<string> Clickable = ["MouseArea", "Button", "CheckBox", "Switch"];
 
@@ -109,7 +109,7 @@ public sealed partial class PlaySession : IValueOverrides, IClock
     public bool IsAnimating => _animations.Count > 0;
 
     /// <summary>Whether the view should keep advancing the clock: something moves or a Timer runs.</summary>
-    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running) || TimelinePlaying || AnimationsRunning || ImagesPlaying;
+    public bool NeedsClock => _animations.Count > 0 || _fling is not null || StacksMoving || _timers.Any(t => t.Running) || TimelinePlaying || AnimationsRunning || ImagesPlaying;
 
     /// <summary>Milliseconds since the design started.</summary>
     public double Clock => _clock;
@@ -134,6 +134,8 @@ public sealed partial class PlaySession : IValueOverrides, IClock
         }
         _clock = end;
         _animations.RemoveAll(a => a.Done(_clock));
+        StepFling(milliseconds);
+        StepStacks();
         StepTimeline();
         StepAnimations();
         Rebuild();
@@ -409,7 +411,7 @@ public sealed partial class PlaySession : IValueOverrides, IClock
         if (target is not { } id)
         {
             Focus = null;
-            return false;
+            return PressFlickable(x, y);
         }
         _pressed = id;
         _pressAt = (x, y);
@@ -477,6 +479,8 @@ public sealed partial class PlaySession : IValueOverrides, IClock
     /// <summary>The pointer moved: drags what was pressed, and updates hover.</summary>
     public void Move(double x, double y)
     {
+        if (MoveFlickable(x, y))
+            return;
         if (_pressed is { } id)
         {
             if (Document[id].TypeName == "MouseArea")
@@ -519,6 +523,8 @@ public sealed partial class PlaySession : IValueOverrides, IClock
             }
             return;
         }
+        if (ReleaseFlickable(x, y))
+            return;
         if (_pressed is not { } id)
             return;
         _pressed = null;

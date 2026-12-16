@@ -106,32 +106,59 @@ public sealed partial class PlaySession : ILiveModels
         return stack;
     }
 
-    private void ShowTop(ItemId id) => _written[(id, SceneLayout.StackTop)] = Stack(id).LastOrDefault() ?? "";
+    private readonly Dictionary<ItemId, (string From, double Start, bool Pop)> _stackMoves = [];
+
+    /// <summary>Shows the stack's top page, sliding from <paramref name="from"/> when there was one.</summary>
+    private void ShowTop(ItemId id, string? from = null, bool pop = false)
+    {
+        var top = Stack(id).LastOrDefault() ?? "";
+        _written[(id, SceneLayout.StackTop)] = top;
+        if (from is { Length: > 0 } && from != top)
+            _stackMoves[id] = (from, _clock, pop);
+        else
+            _stackMoves.Remove(id);
+    }
+
+    /// <summary>The page a StackView is sliding out and how far it has gone, while it moves.</summary>
+    public Scene.Eval.StackTransition? StackTransition(ItemId id) =>
+        _stackMoves.TryGetValue(id, out var move) && (_clock - move.Start) / Scene.Eval.StackTransition.DurationMs is var progress && progress < 1
+            ? new Scene.Eval.StackTransition(move.From, progress, move.Pop)
+            : null;
+
+    private bool StacksMoving => _stackMoves.Count > 0;
+
+    private void StepStacks() =>
+        _stackMoves.Keys.Where(id => StackTransition(id) is null).ToList().ForEach(id => _stackMoves.Remove(id));
+
+    private string? Top(ItemId id) => Stack(id).LastOrDefault();
 
     internal int StackDepth(ItemId id) => Stack(id).Count;
 
     internal void StackPush(ItemId id, string spec)
     {
+        var from = Top(id);
         Stack(id).Add(spec);
-        ShowTop(id);
+        ShowTop(id, from);
     }
 
     internal void StackReplace(ItemId id, string spec)
     {
+        var from = Top(id);
         var stack = Stack(id);
         if (stack.Count > 0)
             stack[^1] = spec;
         else
             stack.Add(spec);
-        ShowTop(id);
+        ShowTop(id, from);
     }
 
     internal void StackPop(ItemId id)
     {
+        var from = Top(id);
         var stack = Stack(id);
         if (stack.Count > 1)
             stack.RemoveAt(stack.Count - 1);
-        ShowTop(id);
+        ShowTop(id, from, pop: true);
     }
 
     internal void StackClear(ItemId id)

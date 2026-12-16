@@ -218,7 +218,24 @@ public sealed class SceneLayout
             "StackView" => Raw(id, StackTop) is string top ? top : Spec(id, "initialItem"),
             _ => null,
         };
-        if (spec is not { Length: > 0 } || LoadSource(spec) is not { } file)
+        var loaded = spec is { Length: > 0 } ? LoadPage(id, spec) : null;
+        _loaded[id] = loaded;
+        return loaded;
+    }
+
+    private readonly Dictionary<(ItemId, string), SceneLayout?> _pages = new();
+
+    /// <summary>A page a StackView showed before, such as the one a transition slides out, at the view's size.</summary>
+    public SceneLayout? LoadedPage(ItemId id, string spec)
+    {
+        if (!_pages.TryGetValue((id, spec), out var page))
+            _pages[(id, spec)] = page = Depth >= 4 ? null : LoadPage(id, spec);
+        return page;
+    }
+
+    private SceneLayout? LoadPage(ItemId id, string spec)
+    {
+        if (LoadSource(spec) is not { } file)
             return null;
         var size = Geometry(id);
         var values = new Dictionary<(ItemId, string), object?>();
@@ -231,7 +248,6 @@ public sealed class SceneLayout
         {
             Depth = Depth + 1, ParentSize = new Vec2(size.Width, size.Height), Outer = this,
         };
-        _loaded[id] = loaded;
         return loaded;
     }
 

@@ -99,8 +99,23 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             new Painter(inner, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         var clips = layout.Bool(id, "clip") || item.TypeName is "SwipeView" or "ScrollView" or "StackView";
         using var ___ = clips ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
-        // What a Loader or StackView loaded.
-        if (layout.Loaded(id) is { } loaded)
+        // What a Loader or StackView loaded; a StackView changing pages slides the old one out and the new one in.
+        if (layout.Overrides is IStackTransitions stacks && stacks.StackTransition(id) is { } move)
+        {
+            var p = move.Eased;
+            var direction = move.Pop ? -1 : 1;
+            if (layout.LoadedPage(id, move.From) is { } leaving)
+            {
+                using var _l = context.PushTransform(Matrix.CreateTranslation(-direction * bounds.Width * p, 0));
+                new Painter(leaving, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
+            }
+            if (layout.Loaded(id) is { } entering)
+            {
+                using var _e = context.PushTransform(Matrix.CreateTranslation(direction * bounds.Width * (1 - p), 0));
+                new Painter(entering, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
+            }
+        }
+        else if (layout.Loaded(id) is { } loaded)
             new Painter(loaded, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         // A view's delegates, one per model row.
         foreach (var (cell, row) in layout.ViewCells(id))
