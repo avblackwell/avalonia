@@ -55,6 +55,21 @@ public static class Modules
                 foreach (var sub in subs.Where(s => !Path.GetFileName(s).StartsWith('.') && !Path.GetFileName(s).StartsWith("build", StringComparison.Ordinal)))
                     stack.Push((sub, depth + 1));
             var qmldir = Path.Combine(folder, "qmldir");
+            // A CMake project's module has its qmldir made at build time: its qt_add_qml_module names it.
+            if (!File.Exists(qmldir) && Components.Read(Path.Combine(folder, "CMakeLists.txt")) is { } cmake
+                && CMakeModuleUri(cmake) is { } uri)
+            {
+                var files = CMakeQmlFiles(cmake).Select(f => Path.Combine(folder, f))
+                    .Concat(Directory.EnumerateFiles(folder, "*.qml").Order(StringComparer.Ordinal))
+                    .Where(File.Exists)
+                    .Select(f => (Type: Components.TypeNameOf(f), Path: f))
+                    .Where(f => Components.IsComponentName(f.Type))
+                    .DistinctBy(f => f.Type)
+                    .OrderBy(f => f.Type, StringComparer.Ordinal)
+                    .ToList();
+                output.Add(new QmlModule(uri, files, []));
+                continue;
+            }
             if (!File.Exists(qmldir) || Components.Read(qmldir) is not { } text || QmldirModule(text) is not { } module)
                 continue;
             List<(string, string)> Existing(IEnumerable<(string Type, string File)> entries) => entries
@@ -62,6 +77,44 @@ public static class Modules
             output.Add(new QmlModule(module, Existing(QmldirTypes(text)), Existing(QmldirSingletons(text))));
         }
         return output.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+    }
+
+    private static string? AddQmlModuleArgs(string text)
+    {
+        var call = text.IndexOf("add_qml_module(", StringComparison.Ordinal);
+        if (call < 0)
+            return null;
+        var args = text[call..];
+        var end = args.IndexOf(')');
+        return end < 0 ? args : args[..end];
+    }
+
+    private static IEnumerable<string> CMakeWords(string args) =>
+        args.Split((char[])[' ', '\t', '\r', '\n', '('], StringSplitOptions.RemoveEmptyEntries).Select(w => w.Trim('"'));
+
+    /// <summary>The <c>URI</c> of a <c>qt_add_qml_module(...)</c> (or <c>qt6_add_qml_module</c>) call in a
+    /// CMakeLists.txt, if it has one.</summary>
+    public static string? CMakeModuleUri(string text)
+    {
+        if (AddQmlModuleArgs(text) is not { } args)
+            return null;
+        var words = CMakeWords(args).Where(w => !w.StartsWith('#')).ToList();
+        var at = words.IndexOf("URI");
+        var uri = at >= 0 && at + 1 < words.Count ? words[at + 1] : "";
+        return uri.Length > 0 && !uri.Contains('$') ? uri : null;
+    }
+
+    /// <summary>The <c>.qml</c> files a <c>qt_add_qml_module(...)</c> call lists under <c>QML_FILES</c>, as paths from
+    /// its folder, such as <c>components/Navbar.ui.qml</c>.</summary>
+    public static List<string> CMakeQmlFiles(string text)
+    {
+        if (AddQmlModuleArgs(text) is not { } args)
+            return [];
+        return CMakeWords(args)
+            .SkipWhile(w => w != "QML_FILES").Skip(1)
+            .TakeWhile(w => !w.All(c => char.IsAsciiLetterUpper(c) || c == '_'))
+            .Where(w => w.EndsWith(".qml", StringComparison.Ordinal) && !w.Contains('$'))
+            .ToList();
     }
 
     /// <summary>The singletons the project's modules list, with their properties' source text. Read without running

@@ -75,7 +75,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   as `BigButton.qml`: an instance draws its file at its own size, with the values it sets and its
   `property` and `property alias` declarations as properties. Components that a project module's
   `qmldir` lists are there too once the file imports the module (`import Demo`), and the
-  module's singletons, such as `Constants.width`, can be read by any binding.
+  module's singletons, such as `Constants.width`, can be read by any binding. A CMake project's
+  modules (`qt_add_qml_module(... URI Controls QML_FILES ...)`) are found before they are built.
+  **File ▸ Generate Build Files** writes CMake files for `content` and each module in `imports`,
+  `App/main.cpp` and a PySide6 `Python/main.py`; the entry points are kept once written.
   **Edit ▸ Move to Component** puts the selected item and its children in a new file next to the
   open one (`card` becomes `Card.qml`) and leaves an instance with the item's id, position and
   state changes in its place; it refuses items whose ids code on the other side still uses.

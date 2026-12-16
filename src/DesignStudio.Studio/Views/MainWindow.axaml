@@ -51,6 +51,8 @@
         <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
         <MenuItem Header="Save _As…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
         <Separator />
+        <MenuItem Header="_Generate Build Files (CMake, Python)" Command="{Binding GenerateBuildFilesCommand}" />
+        <Separator />
         <MenuItem Header="E_xit" Click="OnExit" />
       </MenuItem>
       <MenuItem Header="_Edit">

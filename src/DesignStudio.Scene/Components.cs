@@ -201,15 +201,23 @@ public static partial class Components
     }
 
     /// <summary>The folder of the project <paramref name="dir"/> belongs to: the nearest of it and up to four
-    /// parents holding a <c>.qmlproject</c> file, or null.</summary>
+    /// parents holding a <c>.qmlproject</c> file, else the nearest whose CMakeLists.txt starts a CMake
+    /// <c>project(...)</c>, so modules in sibling folders are found; or null.</summary>
     public static string? ProjectRoot(string dir)
     {
-        var current = new DirectoryInfo(dir);
-        for (var i = 0; i < 5 && current is not null; i++, current = current.Parent)
+        var folders = new List<DirectoryInfo>();
+        for (var current = new DirectoryInfo(dir); folders.Count < 5 && current is not null; current = current.Parent)
+            folders.Add(current);
+        try
         {
-            if (current.Exists && current.EnumerateFiles("*.qmlproject").Any())
-                return current.FullName;
+            if (folders.FirstOrDefault(f => f.Exists && f.EnumerateFiles("*.qmlproject").Any()) is { } project)
+                return project.FullName;
+            return folders.FirstOrDefault(f => Read(Path.Combine(f.FullName, "CMakeLists.txt")) is { } text
+                && text.Split('\n').Any(l => l.TrimStart().StartsWith("project(", StringComparison.OrdinalIgnoreCase)))?.FullName;
         }
-        return null;
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }

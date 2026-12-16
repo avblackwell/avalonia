@@ -98,7 +98,9 @@ the rule that each layer below the UI has no UI dependency.
    (`Scene/Projects/DesignTokens.cs`), and so is importing Figma variables (`Scene/Projects/TokenImport.cs` for `token_import.rs`).
    Translations and the Translations view are done (`Scene/Projects/Translations.cs`).
    Clicks inside component instances in Play mode, with signals the component's root emits
-   reaching the instance's handlers (`Runtime/PlaySession.Instances.cs`), are done too. Still to port: CMake modules.
+   reaching the instance's handlers (`Runtime/PlaySession.Instances.cs`), are done too, and so are CMake modules (a `qt_add_qml_module` with no qmldir yet, and a CMake
+   `project()` folder as the project root; `Scene/Projects/Modules.cs`) and File > Generate Build Files
+   (`Scene/Projects/Handoff.cs` for `handoff.rs`): CMake files and C++ and Python entry points.
 7. **More types and styles**: Qt Quick Controls in the five styles are done
    (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their
