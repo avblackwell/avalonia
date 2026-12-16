@@ -76,8 +76,9 @@ the rule that each layer below the UI has no UI dependency.
    `Connections { target: ...; function onClicked() { ... } }` objects (`SignalConnections.cs`):
    read, written back as read or in Qt Design Studio's form when edited, listed for the selected
    item, added, edited (target, handlers) and removed, and run in Play mode when their target
-   signals. Still to port: the action builder (Call Function, Assign, Change State, conditions)
-   from `scene::logic` and `panels/connections.rs`.
+   signals. The action builder (`Scene/Logic.cs` for `scene::logic`, `Views/HandlerEditor.axaml`): Call
+   Function, Assign, Change State, Set Property and Print Message, with IF/AND/OR conditions and
+   ELSE, for handlers and Connections objects alike, is done too.
 5. **Play mode beyond clicks**: hover, Timers, press/move/release, drag targets, sliders,
    keys and focus, text input, popups (Popup, Dialog, Menu, Drawer, tool tips;
    `Scene/Popups.cs` for `scene/src/qml/popups.rs`), Behaviors (`Scene/Behaviors.cs`) and wheel

@@ -50,13 +50,34 @@ public sealed partial class EditorViewModel
         }
         foreach (var member in item.Preserved)
             if (HandlerMember().Match(member) is { Success: true } m)
-                Handlers.Add(new HandlerRowViewModel(m.Groups["name"].Value, m.Groups["body"].Value.Trim(), CommitHandler, RemoveHandler));
+                Handlers.Add(new HandlerRowViewModel(m.Groups["name"].Value, m.Groups["body"].Value.Trim(), CommitHandler, RemoveHandler, HandlerChoices()));
         foreach (var (prop, value) in item.Props)
             if (value is PropValue.Binding b && !prop.StartsWith("on", StringComparison.Ordinal))
                 Bindings.Add(new BindingRowViewModel(prop, b.Source, CommitBinding, RemoveBinding));
         foreach (var custom in item.Custom)
             CustomProperties.Add(new CustomPropertyRowViewModel(custom, CommitCustom, RemoveCustom));
         OnPropertyChanged(nameof(AvailableSignals));
+    }
+
+    /// <summary>What the action builder offers for the open file.</summary>
+    internal HandlerChoices HandlerChoices()
+    {
+        var doc = Document;
+        IReadOnlyList<string> Functions(string name) => doc.FindByName(name) is { } item
+            ? item.Preserved.Select(p => System.Text.RegularExpressions.Regex.Match(p, @"^function\s+(\w+)\s*\(")).Where(m => m.Success)
+                .Select(m => m.Groups[1].Value).ToList()
+            : [];
+        IReadOnlyList<string> Properties(string name)
+        {
+            if (doc.FindByName(name) is not { } item)
+                return [];
+            var props = (doc.Types.Get(item.TypeName)?.Props.Select(p => p.Name) ?? [])
+                .Concat(["x", "y", "width", "height", "visible", "opacity", "rotation", "scale", "enabled"])
+                .Concat(item.Custom.Select(c => c.Name)).Concat(item.Props.Keys.Where(k => !k.StartsWith("on", StringComparison.Ordinal)));
+            return props.Distinct().Order(StringComparer.Ordinal).ToList();
+        }
+        return new HandlerChoices(doc.AllItems().Select(i => i.Name).Where(n => n.Length > 0).ToList(),
+            doc.States.Select(st => st.Name).Prepend("").ToList(), Functions, Properties);
     }
 
     private List<string> PreservedWith(Item item, string signal, string? code)

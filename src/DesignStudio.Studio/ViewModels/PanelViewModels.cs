@@ -250,19 +250,310 @@ public sealed partial class TransitionBarViewModel(string label, double delay, d
 }
 
 /// <summary>A signal handler in the Connections view, such as <c>onClicked</c>, with its code.</summary>
-public sealed partial class HandlerRowViewModel(string signal, string code, Action<HandlerRowViewModel> commit, Action<HandlerRowViewModel> remove) : ObservableObject
+public sealed partial class HandlerRowViewModel : ObservableObject
 {
-    public string Signal { get; } = signal;
-    public string InitialCode { get; } = code;
+    private readonly Action<HandlerRowViewModel> _commit;
+    private readonly Action<HandlerRowViewModel> _remove;
+    private bool _building;
+
+    public HandlerRowViewModel(string signal, string code, Action<HandlerRowViewModel> commit, Action<HandlerRowViewModel> remove,
+        HandlerChoices? choices = null)
+    {
+        Signal = signal;
+        InitialCode = code;
+        _commit = commit;
+        _remove = remove;
+        Choices = choices ?? HandlerChoices.Empty;
+        Code = code;
+        // Code the builder can show opens in it.
+        IsVisual = Load(code);
+    }
+
+    public string Signal { get; }
+    public string InitialCode { get; }
+    public HandlerChoices Choices { get; }
 
     [ObservableProperty]
-    public partial string Code { get; set; } = code;
+    public partial string Code { get; set; }
+
+    /// <summary>Whether the action builder shows the handler, rather than its code.</summary>
+    [ObservableProperty]
+    public partial bool IsVisual { get; set; }
+
+    [ObservableProperty]
+    public partial string? BuilderError { get; private set; }
+
+    public ActionEditorViewModel? Action { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasElse))]
+    public partial ActionEditorViewModel? Otherwise { get; private set; }
+
+    public bool HasElse => Otherwise is not null;
+
+    public ObservableCollection<ConditionRowViewModel> Conditions { get; } = [];
+
+    public bool HasCondition => Conditions.Count > 0;
+
+    /// <summary>Marks the first comparison, which shows IF rather than AND or OR.</summary>
+    private void MarkFirst()
+    {
+        for (var i = 0; i < Conditions.Count; i++)
+            Conditions[i].IsFirst = i == 0;
+    }
+
+    /// <summary>Reads code into the builder; false when the builder cannot show it.</summary>
+    private bool Load(string code)
+    {
+        if (HandlerStatement.Parse(code) is not { } statement)
+            return false;
+        _building = true;
+        try
+        {
+            Action = Watch(ActionEditorViewModel.From(statement.Action, Choices));
+            Otherwise = statement.Otherwise is { } o ? Watch(ActionEditorViewModel.From(o, Choices)) : null;
+            Conditions.Clear();
+            foreach (var c in statement.Condition)
+                Conditions.Add(WatchCondition(new ConditionRowViewModel(c, RemoveCondition)));
+            MarkFirst();
+            OnPropertyChanged(nameof(Action));
+            OnPropertyChanged(nameof(HasCondition));
+        }
+        finally
+        {
+            _building = false;
+        }
+        return true;
+    }
+
+    private ActionEditorViewModel Watch(ActionEditorViewModel action)
+    {
+        action.Changed += (_, _) => Rebuild();
+        return action;
+    }
+
+    private ConditionRowViewModel WatchCondition(ConditionRowViewModel row)
+    {
+        row.Changed += (_, _) => Rebuild();
+        return row;
+    }
+
+    /// <summary>The builder's statement as code, into <see cref="Code"/>.</summary>
+    private void Rebuild()
+    {
+        if (_building || Action is null)
+            return;
+        var statement = new HandlerStatement(Conditions.Select(c => c.ToComparison()).ToList(), Action.ToAction(), Otherwise?.ToAction());
+        _building = true;
+        Code = statement.ToJs();
+        _building = false;
+    }
+
+    partial void OnIsVisualChanged(bool value)
+    {
+        if (!value || _building)
+            return;
+        BuilderError = null;
+        if (!Load(Code))
+        {
+            BuilderError = "The action builder shows one action, or one if with an else. Edit this handler as code.";
+            IsVisual = false;
+        }
+    }
 
     [RelayCommand]
-    private void Commit() => commit(this);
+    private void AddCondition()
+    {
+        if (Action is null)
+            return;
+        Conditions.Add(WatchCondition(new ConditionRowViewModel(new Comparison(true, Choices.ItemNames.FirstOrDefault() is { } n ? $"{n}.visible" : "true", Compare.Equal, "true"), RemoveCondition)));
+        MarkFirst();
+        OnPropertyChanged(nameof(HasCondition));
+        Rebuild();
+    }
+
+    private void RemoveCondition(ConditionRowViewModel row)
+    {
+        Conditions.Remove(row);
+        MarkFirst();
+        if (Conditions.Count == 0)
+            Otherwise = null;
+        OnPropertyChanged(nameof(HasCondition));
+        Rebuild();
+    }
 
     [RelayCommand]
-    private void Remove() => remove(this);
+    private void ToggleElse()
+    {
+        if (Action is null || Conditions.Count == 0)
+            return;
+        Otherwise = Otherwise is null ? Watch(ActionEditorViewModel.From(new HandlerAction.PrintMessage(""), Choices)) : null;
+        Rebuild();
+    }
+
+    [RelayCommand]
+    private void Commit() => _commit(this);
+
+    [RelayCommand]
+    private void Remove() => _remove(this);
+}
+
+/// <summary>What the action builder offers to pick: the file's ids, its states, and each item's functions and
+/// properties.</summary>
+public sealed record HandlerChoices(IReadOnlyList<string> ItemNames, IReadOnlyList<string> StateNames,
+    Func<string, IReadOnlyList<string>> FunctionsOf, Func<string, IReadOnlyList<string>> PropertiesOf)
+{
+    public static readonly HandlerChoices Empty = new([], [], _ => [], _ => []);
+}
+
+/// <summary>One action in the action builder: its kind and the fields that kind has.</summary>
+public sealed partial class ActionEditorViewModel : ObservableObject
+{
+    private bool _loading;
+
+    public ActionEditorViewModel(HandlerChoices choices) => Choices = choices;
+
+    public HandlerChoices Choices { get; }
+
+    public IReadOnlyList<string> Kinds => HandlerAction.Kinds;
+
+    public event EventHandler? Changed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCall), nameof(IsAssign), nameof(IsState), nameof(IsSet), nameof(IsPrint), nameof(HasTarget))]
+    public partial int Kind { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Functions), nameof(Properties))]
+    public partial string Target { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Function { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Property { get; set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SourceProperties))]
+    public partial string Source { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string SourceProperty { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string State { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Value { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Message { get; set; } = "";
+
+    public bool IsCall => Kind == 0;
+    public bool IsAssign => Kind == 1;
+    public bool IsState => Kind == 2;
+    public bool IsSet => Kind == 3;
+    public bool IsPrint => Kind == 4;
+    public bool HasTarget => !IsPrint;
+
+    public IReadOnlyList<string> Functions => Choices.FunctionsOf(Target);
+    public IReadOnlyList<string> Properties => Choices.PropertiesOf(Target);
+    public IReadOnlyList<string> SourceProperties => Choices.PropertiesOf(Source);
+
+    public static ActionEditorViewModel From(HandlerAction action, HandlerChoices choices)
+    {
+        var vm = new ActionEditorViewModel(choices) { _loading = true };
+        vm.Kind = action.Kind;
+        switch (action)
+        {
+            case HandlerAction.CallFunction c:
+                (vm.Target, vm.Function) = (c.Target, c.Function);
+                break;
+            case HandlerAction.Assign a:
+                (vm.Target, vm.Property, vm.Source, vm.SourceProperty) = (a.Target, a.Property, a.Source, a.SourceProperty);
+                break;
+            case HandlerAction.ChangeState s:
+                (vm.Target, vm.State) = (s.Target, s.State);
+                break;
+            case HandlerAction.SetProperty p:
+                (vm.Target, vm.Property, vm.Value) = (p.Target, p.Property, p.Value);
+                break;
+            case HandlerAction.PrintMessage m:
+                vm.Message = m.Message;
+                break;
+        }
+        vm._loading = false;
+        return vm;
+    }
+
+    public HandlerAction ToAction()
+    {
+        var target = Target.Trim().Length > 0 ? Target.Trim() : Choices.ItemNames.FirstOrDefault() ?? "root";
+        return Kind switch
+        {
+            0 => new HandlerAction.CallFunction(target, Function.Trim()),
+            1 => new HandlerAction.Assign(target, Property.Trim(), Source.Trim(), SourceProperty.Trim()),
+            2 => new HandlerAction.ChangeState(target, State),
+            3 => new HandlerAction.SetProperty(target, Property.Trim(), Value.Trim()),
+            _ => new HandlerAction.PrintMessage(Message),
+        };
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (!_loading && e.PropertyName is nameof(Kind) or nameof(Target) or nameof(Function) or nameof(Property) or nameof(Source)
+                or nameof(SourceProperty) or nameof(State) or nameof(Value) or nameof(Message))
+            Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+/// <summary>One comparison of an action's condition: <c>left === right</c>, joined to the one before with AND or OR.</summary>
+public sealed partial class ConditionRowViewModel : ObservableObject
+{
+    private readonly Action<ConditionRowViewModel> _remove;
+
+    public ConditionRowViewModel(Comparison comparison, Action<ConditionRowViewModel> remove)
+    {
+        _remove = remove;
+        Join = comparison.And ? 0 : 1;
+        Left = comparison.Left;
+        CompareIndex = (int)comparison.Compare;
+        Right = comparison.Right;
+    }
+
+    public static IReadOnlyList<string> Joins { get; } = ["AND", "OR"];
+    public static IReadOnlyList<string> Compares => Logic.CompareLabels;
+
+    public event EventHandler? Changed;
+
+    [ObservableProperty]
+    public partial int Join { get; set; }
+
+    /// <summary>The first comparison reads IF; later ones join with AND or OR.</summary>
+    [ObservableProperty]
+    public partial bool IsFirst { get; set; }
+
+    [ObservableProperty]
+    public partial string Left { get; set; }
+
+    [ObservableProperty]
+    public partial int CompareIndex { get; set; }
+
+    [ObservableProperty]
+    public partial string Right { get; set; }
+
+    public Comparison ToComparison() => new(Join == 0, Left.Trim(), (Compare)Math.Clamp(CompareIndex, 0, 3), Right.Trim());
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(Join) or nameof(Left) or nameof(CompareIndex) or nameof(Right))
+            Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private void Remove() => _remove(this);
 }
 
 /// <summary>A bound property in the Bindings tab.</summary>

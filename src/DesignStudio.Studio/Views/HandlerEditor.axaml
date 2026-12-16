@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DesignStudio.Studio.ViewModels"
+             x:Class="DesignStudio.Studio.Views.HandlerEditor"
+             x:DataType="vm:HandlerRowViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:ActionEditorViewModel">
+      <WrapPanel>
+        <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding Kind}" MinWidth="120" FontSize="12" Margin="0,0,4,2" />
+        <ComboBox ItemsSource="{Binding Choices.ItemNames}" SelectedItem="{Binding Target}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding HasTarget}" PlaceholderText="Target" ToolTip.Tip="The item it acts on" />
+        <ComboBox ItemsSource="{Binding Functions}" SelectedItem="{Binding Function}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding IsCall}" PlaceholderText="Function" />
+        <ComboBox ItemsSource="{Binding Properties}" SelectedItem="{Binding Property}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding IsSet}" PlaceholderText="Property" />
+        <ComboBox ItemsSource="{Binding Properties}" SelectedItem="{Binding Property}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding IsAssign}" PlaceholderText="Property" />
+        <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,4,2" IsVisible="{Binding IsAssign}" />
+        <ComboBox ItemsSource="{Binding Choices.ItemNames}" SelectedItem="{Binding Source}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding IsAssign}" PlaceholderText="Source" />
+        <ComboBox ItemsSource="{Binding SourceProperties}" SelectedItem="{Binding SourceProperty}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding IsAssign}" PlaceholderText="Property" />
+        <ComboBox ItemsSource="{Binding Choices.StateNames}" SelectedItem="{Binding State}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
+                  IsVisible="{Binding IsState}" PlaceholderText="State" />
+        <TextBox Text="{Binding Value}" MinWidth="80" FontSize="12" Margin="0,0,4,2" IsVisible="{Binding IsSet}" Watermark="Value" />
+        <TextBox Text="{Binding Message}" MinWidth="160" FontSize="12" Margin="0,0,4,2" IsVisible="{Binding IsPrint}" Watermark="Message" />
+      </WrapPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <StackPanel Spacing="2">
+    <StackPanel Orientation="Horizontal" Spacing="4">
+      <ToggleButton Classes="flat" Content="Action builder" IsChecked="{Binding IsVisual}" FontSize="11" Padding="6,1"
+                    ToolTip.Tip="Edit the handler as an action and a condition, or as code" />
+      <TextBlock Text="{Binding BuilderError}" Classes="dim" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </StackPanel>
+    <TextBox Classes="code" Text="{Binding Code}" FontSize="12" MinHeight="28" AcceptsReturn="True" IsVisible="{Binding !IsVisual}" />
+    <StackPanel Spacing="2" IsVisible="{Binding IsVisual}">
+      <ItemsControl ItemsSource="{Binding Conditions}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ConditionRowViewModel">
+            <WrapPanel>
+              <TextBlock Text="IF" Classes="dim" FontSize="11" Width="34" VerticalAlignment="Center" IsVisible="{Binding IsFirst}" />
+              <ComboBox ItemsSource="{x:Static vm:ConditionRowViewModel.Joins}" SelectedIndex="{Binding Join}" FontSize="12" Margin="0,0,4,2"
+                        IsVisible="{Binding !IsFirst}" />
+              <TextBox Text="{Binding Left}" MinWidth="110" FontSize="12" Margin="0,0,4,2" />
+              <ComboBox ItemsSource="{x:Static vm:ConditionRowViewModel.Compares}" SelectedIndex="{Binding CompareIndex}" FontSize="12" Margin="0,0,4,2" />
+              <TextBox Text="{Binding Right}" MinWidth="80" FontSize="12" Margin="0,0,4,2" />
+              <Button Classes="flat" Content="✕" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove the comparison" />
+            </WrapPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="DO" Classes="dim" FontSize="11" Width="34" VerticalAlignment="Center" IsVisible="{Binding HasCondition}" />
+        <ContentControl Content="{Binding Action}" />
+      </DockPanel>
+      <DockPanel IsVisible="{Binding HasElse}">
+        <TextBlock DockPanel.Dock="Left" Text="ELSE" Classes="dim" FontSize="11" Width="34" VerticalAlignment="Center" />
+        <ContentControl Content="{Binding Otherwise}" />
+      </DockPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button Classes="flat" Content="+ Condition" FontSize="11" Command="{Binding AddConditionCommand}" />
+        <Button Classes="flat" Content="Else" FontSize="11" Command="{Binding ToggleElseCommand}" IsVisible="{Binding HasCondition}"
+                ToolTip.Tip="Add or remove what runs when the condition does not hold" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

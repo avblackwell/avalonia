@@ -21,7 +21,7 @@ public sealed partial class EditorViewModel
                 continue;
             var target = connection.TargetItem(Document, holder) is { } t ? Document[t].TypeName : null;
             SignalConnectionRows.Add(new ConnectionRowViewModel(holder, connection, Document[holder].Name,
-                target is null ? [] : SignalsOf(target).ToList(), EditConnection));
+                target is null ? [] : SignalsOf(target).ToList(), EditConnection, HandlerChoices()));
         }
     }
 
@@ -56,7 +56,7 @@ public sealed partial class ConnectionRowViewModel : CommunityToolkit.Mvvm.Compo
     private readonly Action<ItemId, Connection, Connection?, string> _edit;
 
     public ConnectionRowViewModel(ItemId holder, Connection connection, string holderName, IReadOnlyList<string> signals,
-        Action<ItemId, Connection, Connection?, string> edit)
+        Action<ItemId, Connection, Connection?, string> edit, HandlerChoices? choices = null)
     {
         _holder = holder;
         _connection = connection;
@@ -66,7 +66,7 @@ public sealed partial class ConnectionRowViewModel : CommunityToolkit.Mvvm.Compo
         Signals = signals.Where(s => !s.Contains('.') && connection.Handlers.All(h => h.Signal != s)).ToList();
         Handlers = connection.Handlers.Select((h, i) => new HandlerRowViewModel(h.Signal, h.Body,
             row => Replace(i, h with { Body = row.Code.Trim() }, $"Edit {h.Signal}"),
-            _ => Replace(i, null, $"Remove {h.Signal}"))).ToList();
+            _ => Replace(i, null, $"Remove {h.Signal}"), choices)).ToList();
     }
 
     public string HolderName { get; }

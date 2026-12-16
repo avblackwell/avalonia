@@ -68,7 +68,12 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom
   properties, each editable as one undo step, and the `Connections { target: ... }` objects
   that listen to it: + Connection adds one, and its target and handlers can be edited. Play
-  mode runs them when their target signals.
+  mode runs them when their target signals. The action builder shows a handler as an action
+  (Call Function, Assign, Change State, Set Property, Print Message) picked from the file's ids,
+  functions, properties and states, with an optional IF of comparisons joined by AND/OR and an
+  ELSE; code it cannot show stays code.
+
+  ![The action builder in the Connections view](docs/screenshots/studio-actions.png)
 - **Transitions**: each transition between states, with a bar per animation on a time ruler.
   + Transition adds one that animates every property the states change, as Qt Design Studio
   does; pick its from and to states, make it reversible, and set each bar's delay, duration and
