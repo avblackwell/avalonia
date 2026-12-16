@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Draws Qt Quick designs with Avalonia, with no Qt: the SceneView control that both the
+       Design Player and the editor's canvas use (the `player` crate). -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DesignStudio.Scene/DesignStudio.Scene.csproj" />
+    <ProjectReference Include="../DesignStudio.Runtime/DesignStudio.Runtime.csproj" />
+  </ItemGroup>
+</Project>

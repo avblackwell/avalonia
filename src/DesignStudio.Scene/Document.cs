@@ -56,6 +56,21 @@ public sealed class Item
         return copy;
     }
 
+    /// <summary>A copy under another id, with parent and child links mapped through <paramref name="map"/>.</summary>
+    internal Item WithId(ItemId id, IReadOnlyDictionary<ItemId, ItemId> map)
+    {
+        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName };
+        copy.Parent = Parent is { } p ? map.GetValueOrDefault(p, p) : null;
+        copy.Children.AddRange(Children.Select(c => map.GetValueOrDefault(c, c)));
+        foreach (var (k, v) in Props)
+            copy.Props[k] = v;
+        foreach (var (k, v) in SourceText)
+            copy.SourceText[k] = v;
+        copy.Custom.AddRange(Custom);
+        copy.Preserved.AddRange(Preserved);
+        return copy;
+    }
+
     internal bool ContentEquals(Item other) =>
         Id == other.Id && TypeName == other.TypeName && Name == other.Name && Parent == other.Parent
         && Editor == other.Editor && Children.SequenceEqual(other.Children)

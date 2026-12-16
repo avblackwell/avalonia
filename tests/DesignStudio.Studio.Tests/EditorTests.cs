@@ -1,0 +1,140 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using DesignStudio.Scene;
+using DesignStudio.Studio.Controls;
+using DesignStudio.Studio.ViewModels;
+using DesignStudio.Studio.Views;
+
+namespace DesignStudio.Studio.Tests;
+
+public class EditorTests
+{
+    private static string Example => Path.Combine(AppContext.BaseDirectory, "examples", "dashboard", "dashboard.qml");
+
+    /// <summary>Where screenshots go: $SCREENSHOT_DIR, else the test output folder.</summary>
+    private static string ScreenshotPath(string name) =>
+        Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, name);
+
+    private static (MainWindow Window, EditorViewModel Editor) Open(string? path = null)
+    {
+        var editor = new EditorViewModel();
+        if (path is not null)
+            editor.OpenPath(path);
+        var window = new MainWindow { DataContext = editor, Width = 1400, Height = 860 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, editor);
+    }
+
+    [AvaloniaFact]
+    public void TheEditorOpensTheDashboardAndDrawsIt()
+    {
+        var (window, editor) = Open(Example);
+        Assert.Equal("Opened dashboard.qml", editor.Status);
+        Assert.Equal("root", editor.Tree.Single().Name);
+        editor.Select([editor.Document.FindByName("header")!.Id]);
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(ScreenshotPath("studio-dashboard.png"));
+#pragma warning restore CS0618
+    }
+
+    [AvaloniaFact]
+    public void AddingAnItemIsOneUndoStepAndImportsItsModule()
+    {
+        var (_, editor) = Open();
+        var before = editor.Document.Count;
+        editor.AddItem("RowLayout");
+        Assert.Equal(before + 1, editor.Document.Count);
+        Assert.Contains("import QtQuick.Layouts", editor.Document.Header);
+        Assert.Equal("rowLayout", editor.SelectionText.Split(' ')[0]);
+        editor.UndoCommand.Execute(null);
+        Assert.Equal(before, editor.Document.Count);
+        Assert.DoesNotContain("QtQuick.Layouts", editor.Document.Header);
+    }
+
+    [AvaloniaFact]
+    public void TypingAPropertyValueSetsItOrBindsIt()
+    {
+        var (_, editor) = Open();
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        var width = editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "width");
+        width.Commit("240");
+        Assert.Equal(new PropValue.Number(240), editor.Document.BaseValue(card, "width"));
+        width = editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "width");
+        width.Commit("parent.width / 2");
+        Assert.Equal(new PropValue.Binding("parent.width / 2"), editor.Document.BaseValue(card, "width"));
+        Assert.Contains("width: parent.width / 2", editor.CodeText);
+    }
+
+    [AvaloniaFact]
+    public void EditingInAStateStoresAnOverride()
+    {
+        var (_, editor) = Open();
+        editor.AddStateCommand.Execute(null);
+        var state = editor.CurrentState!.Value;
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "color").Commit("#ff0000");
+        Assert.Equal(new PropValue.Color(Rgba.Rgb(0xff0000)), editor.Document.Value(card, "color", state));
+        Assert.Equal(new PropValue.Color(Rgba.Rgb(0xffffff)), editor.Document.Value(card, "color"));
+        Assert.Contains("PropertyChanges", editor.CodeText);
+    }
+
+    [AvaloniaFact]
+    public void CodeEditsApplyOnceTheyParse()
+    {
+        var (_, editor) = Open();
+        editor.ApplyCode(editor.CodeText.Replace("width: 180", "width: (180"));
+        Assert.NotNull(editor.CodeError);
+        Assert.Equal(new PropValue.Number(180), editor.Document.BaseValue(editor.Document.FindByName("card")!.Id, "width"));
+        editor.ApplyCode(editor.CodeText.Replace("width: 180", "width: 300"));
+        Assert.Null(editor.CodeError);
+        Assert.Equal(new PropValue.Number(300), editor.Document.BaseValue(editor.Document.FindByName("card")!.Id, "width"));
+        editor.UndoCommand.Execute(null);
+        Assert.Equal(new PropValue.Number(180), editor.Document.BaseValue(editor.Document.FindByName("card")!.Id, "width"));
+    }
+
+    [AvaloniaFact]
+    public void DraggingOnTheCanvasMovesTheItem()
+    {
+        var (window, editor) = Open();
+        editor.Zoom = 1;
+        Dispatcher.UIThread.RunJobs();
+        var canvas = window.FindControl<DesignCanvas>("Canvas")!;
+        var card = editor.Document.FindByName("card")!.Id;
+        var origin = canvas.TranslatePoint(new Avalonia.Point(0, 0), window)!.Value;
+        // The card's label sits at (40, 96); press beside it, inside the card.
+        var start = origin + new Avalonia.Point(150, 180);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Avalonia.Point(30, 20));
+        window.MouseUp(start + new Avalonia.Point(30, 20), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal([card], editor.Selection);
+        Assert.Equal(new PropValue.Number(54), editor.Document.BaseValue(card, "x"));
+        Assert.Equal(new PropValue.Number(100), editor.Document.BaseValue(card, "y"));
+        editor.UndoCommand.Execute(null);
+        Assert.Equal(new PropValue.Number(24), editor.Document.BaseValue(card, "x"));
+    }
+
+    [AvaloniaFact]
+    public void SavingWritesQmlAndClearsDirty()
+    {
+        var (_, editor) = Open();
+        editor.AddItem("Rectangle");
+        Assert.StartsWith("● ", editor.Title);
+        var path = Path.Combine(Path.GetTempPath(), $"studio-{Guid.NewGuid():N}.qml");
+        editor.WriteTo(path);
+        Assert.DoesNotContain("●", editor.Title);
+        Assert.Contains("id: rectangle", File.ReadAllText(path));
+        File.Delete(path);
+    }
+}

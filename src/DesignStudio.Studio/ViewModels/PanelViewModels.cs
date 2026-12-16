@@ -1,0 +1,126 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Avalonia.Media;
+using DesignStudio.Scene;
+
+namespace DesignStudio.Studio.ViewModels;
+
+/// <summary>One row of the Navigator: an item and its children.</summary>
+public sealed partial class NavigatorNode(ItemId id) : ObservableObject
+{
+    public ItemId Id { get; } = id;
+
+    [ObservableProperty]
+    public partial string Name { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string TypeName { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsHidden { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsLocked { get; set; }
+
+    public ObservableCollection<NavigatorNode> Children { get; } = [];
+
+    public string Glyph => TypeName switch
+    {
+        "Rectangle" => "▭",
+        "Text" or "Label" => "T",
+        "Image" => "▣",
+        "Row" or "RowLayout" => "⇹",
+        "Column" or "ColumnLayout" => "⇳",
+        "Button" => "◙",
+        "MouseArea" => "☝",
+        _ => "◇",
+    };
+
+    partial void OnTypeNameChanged(string value) => OnPropertyChanged(nameof(Glyph));
+}
+
+/// <summary>A type in the Components library.</summary>
+public sealed record ComponentEntry(string TypeName, string Module);
+
+public sealed record ComponentGroup(string Name, IReadOnlyList<ComponentEntry> Components);
+
+/// <summary>A section of the Properties view.</summary>
+public sealed record PropertyGroupViewModel(string Name, IReadOnlyList<PropertyRowViewModel> Rows);
+
+/// <summary>One property in the Properties view. Typing a value and pressing Enter commits it;
+/// text that does not parse as a value of the property's kind becomes a binding.</summary>
+public sealed partial class PropertyRowViewModel : ObservableObject
+{
+    private readonly Action<PropertyRowViewModel, string> _commit;
+    private readonly Action<PropertyRowViewModel> _reset;
+
+    public PropertyRowViewModel(string name, string label, PropKind? kind, string text, bool isSet, bool isBinding,
+        Action<PropertyRowViewModel, string> commit, Action<PropertyRowViewModel> reset)
+    {
+        Name = name;
+        Label = label;
+        Kind = kind;
+        Text = text;
+        IsSet = isSet;
+        IsBinding = isBinding;
+        _commit = commit;
+        _reset = reset;
+        Choices = kind is PropKind.EnumKind e ? e.Names : [];
+    }
+
+    public string Name { get; }
+    public string Label { get; }
+    public PropKind? Kind { get; }
+    public bool IsSet { get; }
+    public bool IsBinding { get; }
+    public IReadOnlyList<string> Choices { get; }
+
+    [ObservableProperty]
+    public partial string Text { get; set; }
+
+    public bool IsBool => Kind is PropKind.BoolKind && !IsBinding;
+    public bool IsEnum => Kind is PropKind.EnumKind && !IsBinding;
+    public bool IsColor => Kind is PropKind.ColorKind;
+    public bool IsText => !IsBool && !IsEnum;
+
+    /// <summary>The swatch for color properties.</summary>
+    public IBrush Swatch => IsColor && Rgba.Parse(Text) is { } c ? new SolidColorBrush(Player.Painter.ToColor(c)) : Brushes.Transparent;
+
+    public bool Checked
+    {
+        get => Text == "true";
+        set => Commit(value ? "true" : "false");
+    }
+
+    public string? Choice
+    {
+        get => Choices.Contains(Text) ? Text : null;
+        set
+        {
+            if (value is not null && value != Text)
+                Commit(value);
+        }
+    }
+
+    [RelayCommand]
+    public void Commit(string? text) => _commit(this, text ?? Text);
+
+    [RelayCommand]
+    private void Reset() => _reset(this);
+}
+
+/// <summary>A state card: the base state or a named state.</summary>
+public sealed partial class StateChipViewModel(StateId? id, string name, bool isDefault) : ObservableObject
+{
+    public StateId? Id { get; } = id;
+    public string Name { get; } = name;
+    public bool IsBase => Id is null;
+    public bool IsDefault { get; } = isDefault;
+
+    [ObservableProperty]
+    public partial bool IsCurrent { get; set; }
+}

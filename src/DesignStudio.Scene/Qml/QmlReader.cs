@@ -26,6 +26,7 @@ public static partial class QmlReader
             throw new QmlLoadException($"the root type {rootType} is not one the editor knows");
         var root = reader.ReadObject(file.Root, null);
         reader.AssignNames();
+        root = reader.UseStableIds(root);
         var (states, defaultState) = reader.ResolveStates(root);
         var content = new DocumentContent(reader.Items, root.Id, states, defaultState, file.Header, file.Footer);
         return SceneDocument.FromContent(content, types);
@@ -177,7 +178,10 @@ public static partial class QmlReader
         /// <summary>Gives every item without an id a unique made-up one.</summary>
         public void AssignNames()
         {
-            var used = Items.Where(i => i.Name.Length > 0).Select(i => i.Name).ToHashSet();
+            var used = new HashSet<string>();
+            foreach (var named in Items.Where(i => i.Name.Length > 0))
+                if (!used.Add(named.Name))
+                    throw new QmlLoadException($"the id {named.Name} is used twice");
             foreach (var item in Items.Where(i => i.Name.Length == 0))
             {
                 var prefix = char.ToLowerInvariant(item.TypeName[0]) + item.TypeName[1..];
@@ -188,6 +192,17 @@ public static partial class QmlReader
                 item.Name = name;
                 item.ImplicitName = true;
             }
+        }
+
+        /// <summary>Gives each item the id its name derives, so a file always loads with the same ids
+        /// and the selection survives editing the code.</summary>
+        public Item UseStableIds(Item root)
+        {
+            var map = Items.ToDictionary(i => i.Id, i => ItemId.FromQmlId(i.Name));
+            var remapped = Items.Select(i => i.WithId(map[i.Id], map)).ToList();
+            Items.Clear();
+            Items.AddRange(remapped);
+            return Items.First(i => i.Id == map[root.Id]);
         }
 
         /// <summary>Reads the root's states, or keeps them as text if they use more than the editor models.</summary>

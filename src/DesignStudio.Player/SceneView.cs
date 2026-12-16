@@ -1,0 +1,138 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using DesignStudio.Runtime;
+using DesignStudio.Scene;
+using DesignStudio.Scene.Eval;
+
+namespace DesignStudio.Player;
+
+/// <summary>Shows a scene document as Qt Quick would draw it, scaled by <see cref="Zoom"/>.</summary>
+public class SceneView : Control
+{
+    public static readonly StyledProperty<SceneDocument?> DocumentProperty =
+        AvaloniaProperty.Register<SceneView, SceneDocument?>(nameof(Document));
+
+    public static readonly StyledProperty<StateId?> StateProperty =
+        AvaloniaProperty.Register<SceneView, StateId?>(nameof(State));
+
+    public static readonly StyledProperty<double> ZoomProperty =
+        AvaloniaProperty.Register<SceneView, double>(nameof(Zoom), 1.0);
+
+    public static readonly StyledProperty<string?> BaseDirectoryProperty =
+        AvaloniaProperty.Register<SceneView, string?>(nameof(BaseDirectory));
+
+    private SceneLayout? _layout;
+    private SceneDocument? _subscribed;
+
+    static SceneView()
+    {
+        AffectsMeasure<SceneView>(DocumentProperty, StateProperty, ZoomProperty);
+        AffectsRender<SceneView>(DocumentProperty, StateProperty, ZoomProperty);
+    }
+
+    public SceneView()
+    {
+        ClipToBounds = true;
+    }
+
+    public SceneDocument? Document
+    {
+        get => GetValue(DocumentProperty);
+        set => SetValue(DocumentProperty, value);
+    }
+
+    /// <summary>The state shown. Null is the document's default state.</summary>
+    public StateId? State
+    {
+        get => GetValue(StateProperty);
+        set => SetValue(StateProperty, value);
+    }
+
+    /// <summary>Whether a null <see cref="State"/> shows the document's default state (the player)
+    /// rather than the base state (the editor).</summary>
+    public bool NullStateIsDefault { get; set; } = true;
+
+    public double Zoom
+    {
+        get => GetValue(ZoomProperty);
+        set => SetValue(ZoomProperty, value);
+    }
+
+    /// <summary>The folder image paths are relative to.</summary>
+    public string? BaseDirectory
+    {
+        get => GetValue(BaseDirectoryProperty);
+        set => SetValue(BaseDirectoryProperty, value);
+    }
+
+    public ScriptRuntime Runtime { get; } = new();
+    public ImageCache Images { get; } = new();
+
+    /// <summary>The current layout: values and geometry as shown.</summary>
+    public SceneLayout? Layout
+    {
+        get
+        {
+            if (_layout is null && Document is { } doc)
+            {
+                Images.BaseDirectory = BaseDirectory ?? Environment.CurrentDirectory;
+                _layout = new SceneLayout(doc, State ?? (NullStateIsDefault ? doc.DefaultState : null), Runtime, new AvaloniaMetrics(Images));
+                LayoutChanged?.Invoke(this, EventArgs.Empty);
+            }
+            return _layout;
+        }
+    }
+
+    /// <summary>Raised when a new layout is built, after a document change.</summary>
+    public event EventHandler? LayoutChanged;
+
+    /// <summary>Forgets the layout so the next draw evaluates everything again.</summary>
+    public void Refresh()
+    {
+        _layout = null;
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == DocumentProperty)
+        {
+            if (_subscribed is not null)
+                _subscribed.Changed -= OnDocumentChanged;
+            _subscribed = Document;
+            if (_subscribed is not null)
+                _subscribed.Changed += OnDocumentChanged;
+        }
+        if (change.Property == BaseDirectoryProperty)
+            Images.Clear();
+        if (change.Property == DocumentProperty || change.Property == StateProperty || change.Property == BaseDirectoryProperty)
+            Refresh();
+    }
+
+    private void OnDocumentChanged(object? sender, EventArgs e) => Refresh();
+
+    /// <summary>The scene's size at 100%.</summary>
+    public Size SceneSize => Layout is { } l ? new Size(l.Geometry(l.Document.RootId).Width, l.Geometry(l.Document.RootId).Height) : default;
+
+    protected override Size MeasureOverride(Size availableSize) => SceneSize * Zoom;
+
+    public override void Render(DrawingContext context)
+    {
+        if (Layout is not { } layout)
+            return;
+        using var _ = context.PushTransform(Matrix.CreateScale(Zoom, Zoom));
+        new Painter(layout, Images).Draw(context);
+        RenderOverlay(context, layout);
+    }
+
+    /// <summary>Draws on top of the scene, in scene coordinates. The editor draws its selection here.</summary>
+    protected virtual void RenderOverlay(DrawingContext context, SceneLayout layout)
+    {
+    }
+
+    /// <summary>Converts a point in this control to scene coordinates.</summary>
+    public Point ToScene(Point point) => new(point.X / Zoom, point.Y / Zoom);
+}

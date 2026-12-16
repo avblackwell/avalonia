@@ -2,9 +2,13 @@
   <Folder Name="/src/">
     <Project Path="src/DesignStudio.Scene/DesignStudio.Scene.csproj" />
     <Project Path="src/DesignStudio.Runtime/DesignStudio.Runtime.csproj" />
+    <Project Path="src/DesignStudio.Player/DesignStudio.Player.csproj" />
+    <Project Path="src/DesignStudio.Player.App/DesignStudio.Player.App.csproj" />
+    <Project Path="src/DesignStudio.Studio/DesignStudio.Studio.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DesignStudio.Scene.Tests/DesignStudio.Scene.Tests.csproj" />
     <Project Path="tests/DesignStudio.Runtime.Tests/DesignStudio.Runtime.Tests.csproj" />
+    <Project Path="tests/DesignStudio.Studio.Tests/DesignStudio.Studio.Tests.csproj" />
   </Folder>
 </Solution>
