@@ -98,6 +98,17 @@ public static class Views
         return null;
     }
 
+    /// <summary>The id a view's <c>model</c> names, such as <c>fruits</c> in <c>model: fruits</c>.</summary>
+    public static string? ModelName(Item view) =>
+        view.Props.GetValueOrDefault("model") is PropValue.Binding { Source: var source }
+        && source.Trim() is var name && name.Length > 0 && name.All(c => char.IsLetterOrDigit(c) || c == '_')
+            ? name : null;
+
+    /// <summary>Every <c>ListModel { id: ... }</c> the file keeps as text, by id, with its elements.</summary>
+    public static IEnumerable<(string Name, List<ListElement> Elements)> NamedListModels(SceneDocument doc) =>
+        KeptObjects(doc).Where(o => o.Object.TypeName == "ListModel" && IdOf(o.Object) is not null)
+            .Select(o => (IdOf(o.Object)!, Elements(o.Object)));
+
     /// <summary>A role's value from its source when it is a plain literal: a number, string or bool.</summary>
     public static object? Literal(string source)
     {

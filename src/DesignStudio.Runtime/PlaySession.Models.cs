@@ -1,0 +1,112 @@
+using DesignStudio.Scene;
+using DesignStudio.Scene.Eval;
+
+namespace DesignStudio.Runtime;
+
+/// <summary>ListModels code changes while the design runs: <c>append</c>, <c>insert</c>, <c>remove</c>, <c>clear</c>,
+/// <c>set</c>, <c>setProperty</c>, <c>move</c>, <c>get</c> and <c>count</c> on a <c>ListModel { id: ... }</c>.
+/// Views that name the model show its rows as they are now.</summary>
+public sealed partial class PlaySession : ILiveModels
+{
+    private readonly Dictionary<string, List<ListElement>> _modelSources = [];
+    private readonly Dictionary<string, List<Dictionary<string, object?>>> _liveModels = [];
+
+    public IReadOnlyList<IReadOnlyDictionary<string, object?>>? Rows(string name) =>
+        _liveModels.TryGetValue(name, out var rows) ? rows : null;
+
+    private void DefineModels()
+    {
+        foreach (var (name, elements) in Views.NamedListModels(Document))
+        {
+            if (!_modelSources.TryAdd(name, elements))
+                continue;
+            var model = name;
+            Runtime.DefineHostObject(model,
+                prop => prop == "count" ? (double)ModelRows(model).Count : null,
+                (_, _) => { },
+                new Dictionary<string, Action>(),
+                new Dictionary<string, Func<object?[], object?>>
+                {
+                    ["append"] = args => { foreach (var row in RowsOf(args.ElementAtOrDefault(0))) ModelRows(model).Add(row); return null; },
+                    ["insert"] = args =>
+                    {
+                        var rows = ModelRows(model);
+                        var at = Math.Clamp(Index(args, 0), 0, rows.Count);
+                        rows.InsertRange(at, RowsOf(args.ElementAtOrDefault(1)));
+                        return null;
+                    },
+                    ["remove"] = args =>
+                    {
+                        var rows = ModelRows(model);
+                        var at = Index(args, 0);
+                        var count = args.Length > 1 ? Index(args, 1) : 1;
+                        if (at >= 0 && at < rows.Count)
+                            rows.RemoveRange(at, Math.Clamp(count, 0, rows.Count - at));
+                        return null;
+                    },
+                    ["clear"] = _ => { ModelRows(model).Clear(); return null; },
+                    ["get"] = args => ModelRows(model).ElementAtOrDefault(Index(args, 0)) is { } row ? new Dictionary<string, object?>(row) : null,
+                    ["set"] = args =>
+                    {
+                        var rows = ModelRows(model);
+                        var at = Index(args, 0);
+                        if (args.ElementAtOrDefault(1) is Dictionary<string, object?> values)
+                        {
+                            if (at == rows.Count)
+                                rows.Add(new Dictionary<string, object?>(values));
+                            else if (at >= 0 && at < rows.Count)
+                                foreach (var (k, v) in values)
+                                    rows[at][k] = v;
+                        }
+                        return null;
+                    },
+                    ["setProperty"] = args =>
+                    {
+                        var rows = ModelRows(model);
+                        var at = Index(args, 0);
+                        if (at >= 0 && at < rows.Count && args.ElementAtOrDefault(1) is string role)
+                            rows[at][role] = args.ElementAtOrDefault(2);
+                        return null;
+                    },
+                    ["move"] = args =>
+                    {
+                        var rows = ModelRows(model);
+                        var (from, to, n) = (Index(args, 0), Index(args, 1), args.Length > 2 ? Index(args, 2) : 1);
+                        if (from >= 0 && to >= 0 && n > 0 && from + n <= rows.Count && to + n <= rows.Count)
+                        {
+                            var moved = rows.GetRange(from, n);
+                            rows.RemoveRange(from, n);
+                            rows.InsertRange(to, moved);
+                        }
+                        return null;
+                    },
+                });
+        }
+    }
+
+    private static int Index(object?[] args, int i) => args.ElementAtOrDefault(i) is double d ? (int)d : -1;
+
+    /// <summary>The rows an <c>append</c> or <c>insert</c> argument holds: one object, or an array of them.</summary>
+    private static IEnumerable<Dictionary<string, object?>> RowsOf(object? value) => value switch
+    {
+        Dictionary<string, object?> row => [new Dictionary<string, object?>(row)],
+        IEnumerable<object?> list when value is not string => list.OfType<Dictionary<string, object?>>().Select(r => new Dictionary<string, object?>(r)),
+        _ => [],
+    };
+
+    /// <summary>A model's rows, read from its elements the first time code touches it.</summary>
+    private List<Dictionary<string, object?>> ModelRows(string name)
+    {
+        if (_liveModels.TryGetValue(name, out var rows))
+            return rows;
+        rows = _modelSources[name].Select(element =>
+        {
+            var row = new Dictionary<string, object?>();
+            foreach (var (role, source) in element.Roles)
+                row[role] = Views.Literal(source) ?? (Layout is null ? null : Runtime.Evaluate(Layout, Document.RootId, source));
+            return row;
+        }).ToList();
+        _liveModels[name] = rows;
+        return rows;
+    }
+}

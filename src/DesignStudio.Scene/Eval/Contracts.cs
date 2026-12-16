@@ -48,6 +48,13 @@ public interface IValueOverrides
     bool TryGet(ItemId id, string prop, out object? value);
 }
 
+/// <summary>ListModels whose rows code changed while the design runs (<c>fruits.append({...})</c>), by id.</summary>
+public interface ILiveModels
+{
+    /// <summary>The model's rows now, or null when code has not changed it.</summary>
+    IReadOnlyList<IReadOnlyDictionary<string, object?>>? Rows(string name);
+}
+
 /// <summary>A fixed set of values, such as those an instance passes to its component's file.</summary>
 public sealed class FixedValues(IReadOnlyDictionary<(ItemId, string), object?> values) : IValueOverrides
 {

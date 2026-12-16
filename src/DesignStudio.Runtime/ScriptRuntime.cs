@@ -138,8 +138,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
     private readonly HashSet<string> _boundNames = [];
 
     /// <summary>Names an object kept as code, such as a timeline, whose members the session reads and writes.</summary>
-    public void DefineHostObject(string name, Func<string, object?> get, Action<string, object?> set, IReadOnlyDictionary<string, Action> methods) =>
-        _engine.SetValue(name, new HostObject(_engine, get, set, methods));
+    public void DefineHostObject(string name, Func<string, object?> get, Action<string, object?> set, IReadOnlyDictionary<string, Action> methods,
+        IReadOnlyDictionary<string, Func<object?[], object?>>? functions = null) =>
+        _engine.SetValue(name, new HostObject(_engine, get, set, methods, functions, ToJsDeep));
 
     /// <summary>Sets a global such as <c>mouse</c> or <c>event</c> that a handler reads, as a plain object.</summary>
     public void SetEventGlobal(string name, IReadOnlyDictionary<string, object?> values) => _engine.SetValue(name, ToJsDeep(values));
@@ -270,6 +271,14 @@ public sealed class ScriptRuntime : IBindingEvaluator
             return null;
         if (value is ItemObject item)
             return item.Id;
+        // An object such as `{ name: "Kiwi" }` passed to a model's append(): its fields.
+        if (value is JsObject plain)
+        {
+            var map = new Dictionary<string, object?>();
+            foreach (var key in plain.GetOwnPropertyKeys(Jint.Runtime.Types.String))
+                map[key.AsString()] = FromJs(plain.Get(key));
+            return map;
+        }
         // A model such as ["Red", "Green"]: its entries.
         if (value.IsArray())
         {

@@ -43,6 +43,7 @@ public sealed partial class PlaySession : IValueOverrides
         Runtime.Session = this;
         StartTimeline();
         DefineAnimations();
+        DefineModels();
         Layout = BuildLayout();
         foreach (var item in Document.AllItems())
             RunHandler(item.Id, "Component.onCompleted");

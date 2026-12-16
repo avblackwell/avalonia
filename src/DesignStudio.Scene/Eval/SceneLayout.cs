@@ -89,7 +89,9 @@ public sealed class SceneLayout
         if (file is null)
             return cells;
         var model = Views.ListModel(Document, item) is null ? Get(id, "model") : null;
-        var rows = Views.Rows(Document, item, source => Bindings?.Evaluate(this, id, source), model);
+        var rows = Overrides is ILiveModels live && Views.ModelName(item) is { } modelName && live.Rows(modelName) is { } changed
+            ? changed.Take(Views.RowLimit).Select((r, i) => new Dictionary<string, object?>(r) { ["index"] = (double)i }).ToList()
+            : Views.Rows(Document, item, source => Bindings?.Evaluate(this, id, source), model);
         var viewSize = item.TypeName == "Repeater" ? (Vec2?)null : new Vec2(Geometry(id).Width, Geometry(id).Height);
         var delegates = rows.Select(row =>
         {
