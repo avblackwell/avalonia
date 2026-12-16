@@ -598,6 +598,82 @@
                   </ListBox>
                 </DockPanel>
               </Tool>
+              <Tool Id="Translations" Title="Translations" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="6,4" Orientation="Horizontal">
+                    <TextBlock Text="Preview" VerticalAlignment="Center" Classes="dim" Margin="0,0,6,0" />
+                    <ComboBox FontSize="12" MinWidth="120" ItemsSource="{Binding PreviewChoices}" SelectedItem="{Binding PreviewLanguage}"
+                              ToolTip.Tip="The language the canvas shows" Margin="0,0,12,0" />
+                    <TextBox Classes="prop" Width="90" PlaceholderText="fi, pt_BR" Text="{Binding NewLanguage}" IsEnabled="{Binding HasTokenRoot}">
+                      <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding AddLanguageCommand}" />
+                      </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Classes="flat" Content="＋ Language" Command="{Binding AddLanguageCommand}" IsEnabled="{Binding HasTokenRoot}" Margin="0,0,12,0" />
+                    <Button Classes="flat" Content="Test" Command="{Binding TestTranslationsCommand}"
+                            ToolTip.Tip="Outline each string: green fine, red missing, orange too wide" />
+                    <Button Classes="flat" Content="Clear" Command="{Binding ClearTranslationTestCommand}" />
+                    <Button Classes="flat" Content="Import…" Command="{Binding ImportTranslationsAskCommand}" IsEnabled="{Binding HasTokenRoot}" />
+                    <Button Classes="flat" Content="Export…" Command="{Binding ExportTranslationsAskCommand}" />
+                    <Button Classes="flat" Content="Write .ts" Command="{Binding GenerateTsCommand}" ToolTip.Tip="Qt Linguist files in i18n/" />
+                    <Button Classes="flat" Content="Write .qm" Command="{Binding GenerateQmCommand}" ToolTip.Tip="Compiled translations the app loads, in i18n/" />
+                    <CheckBox Content="Wrap new text in qsTr()" IsChecked="{Binding WrapTextForTranslation}" Margin="12,0,0,0" FontSize="12" />
+                  </WrapPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8,0,8,4" Classes="dim" Text="{Binding TranslationTestSummary}"
+                             IsVisible="{Binding TranslationTestSummary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock DockPanel.Dock="Top" Margin="8,4" Classes="dim" IsVisible="{Binding !HasTokenRoot}"
+                             Text="Save the file in a project folder to keep translations." />
+                  <!-- Language names across, over the translation columns. -->
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,2">
+                    <TextBlock Width="246" Text="Text" Classes="dim" Margin="2,0" />
+                    <ItemsControl ItemsSource="{Binding TranslationLanguages}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <DockPanel Width="180" Margin="2,0">
+                            <Button DockPanel.Dock="Right" Classes="flat" Content="✕" ToolTip.Tip="Remove the language and its translations"
+                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).RemoveLanguageCommand}" CommandParameter="{Binding}" />
+                            <TextBlock Text="{Binding}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          </DockPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8,4" Classes="dim" IsVisible="{Binding !TranslationRows.Count}"
+                             Text="No text in this file is marked for translation with qsTr()." />
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding TranslationRows}" Margin="6,0,6,8">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TranslationRowViewModel">
+                          <StackPanel Orientation="Horizontal" Margin="0,1">
+                            <Border Width="4" Margin="0,2,4,2" CornerRadius="2" Background="{Binding ResultBrush}" ToolTip.Tip="{Binding ResultText}" />
+                            <Button Classes="flat" Width="238" Margin="2,0" HorizontalContentAlignment="Left" Command="{Binding SelectItemCommand}"
+                                    ToolTip.Tip="{Binding Where}">
+                              <StackPanel>
+                                <TextBlock Text="{Binding Key}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Where}" Classes="dim" FontSize="10" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding Cells}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TranslationCellViewModel">
+                                  <TextBox Width="180" Margin="2,0" Classes="prop" VerticalAlignment="Center"
+                                           Text="{Binding Text, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Language}" />
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </Tool>
               <Tool Id="DesignTokens" Title="Design Tokens" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
                   <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4" Spacing="6">

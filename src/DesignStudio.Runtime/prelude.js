@@ -1,7 +1,14 @@
 // QML's helpers that bindings commonly use. Colors are passed as "#aarrggbb" strings.
 "use strict";
-var qsTr = function (text) { return String(text); };
-var qsTrId = function (id) { return String(id); };
+// The previewed language's translations, by source text or id; the editor sets them.
+var __translations = {};
+var __translate = function (key) {
+    var t = Object.prototype.hasOwnProperty.call(__translations, key) ? __translations[key] : undefined;
+    return t === undefined ? String(key) : t;
+};
+var qsTr = function (text) { return __translate(text); };
+var qsTrId = function (id) { return __translate(id); };
+var qsTranslate = function (context, text) { return __translate(text); };
 var QT_TR_NOOP = function (text) { return text; };
 
 Object.defineProperty(String.prototype, "arg", {

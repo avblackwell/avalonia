@@ -40,10 +40,16 @@ public sealed class DesignCanvas : SceneView
         set
         {
             if (_editor is not null)
+            {
                 _editor.SelectionChanged -= OnSelectionChanged;
+                _editor.TranslationResultsChanged -= OnSelectionChanged;
+            }
             _editor = value;
             if (_editor is not null)
+            {
                 _editor.SelectionChanged += OnSelectionChanged;
+                _editor.TranslationResultsChanged += OnSelectionChanged;
+            }
             InvalidateVisual();
         }
     }
@@ -68,6 +74,10 @@ public sealed class DesignCanvas : SceneView
         if (_editor is null || Session is not null)
             return;
         var thin = 1 / Zoom;
+        // The last translation test: green fine, red missing, orange too wide.
+        foreach (var ((id, _), result) in _editor.TranslationResults)
+            if (layout.Document.Contains(id))
+                context.DrawRectangle(null, new Pen(EditorViewModel.ResultBrush(result), thin * 2), ToAvalonia(layout.SceneRect(id)).Inflate(thin * 2));
         if (_hover is { } hover && layout.Document.Contains(hover) && !_editor.Selection.Contains(hover))
             context.DrawRectangle(null, new Pen(HoverBrush, thin), ToAvalonia(layout.SceneRect(hover)));
         foreach (var id in _editor.Selection.Where(layout.Document.Contains))

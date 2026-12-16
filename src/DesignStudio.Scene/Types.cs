@@ -75,6 +75,7 @@ public sealed class TypeRegistry
         copy.Singletons = Singletons;
         copy.Placeholders = Placeholders;
         copy.Tokens = Tokens;
+        copy.Translation = Translation;
         return copy;
     }
 
@@ -86,6 +87,10 @@ public sealed class TypeRegistry
 
     /// <summary>The project's design tokens in their active modes, by path such as <c>Brand.colors.primary</c>.</summary>
     public IReadOnlyDictionary<string, PropValue> Tokens { get; set; } = new Dictionary<string, PropValue>();
+
+    /// <summary>The previewed language's translations, by <c>qsTr</c> source text or <c>qsTrId</c> id; empty shows the
+    /// source text.</summary>
+    public IReadOnlyDictionary<string, string> Translation { get; set; } = new Dictionary<string, string>();
 
     /// <summary>Registers a project component: its type and the QML text it is read from.</summary>
     public void RegisterComponent(TypeInfo info, string text, string? path = null)

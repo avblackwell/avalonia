@@ -116,6 +116,9 @@ public sealed partial class PropertyRowViewModel : ObservableObject
     [RelayCommand]
     public void Commit(string? text) => _commit(this, text ?? Text);
 
+    /// <summary>Whether the text is marked for translation, <c>qsTr("...")</c>; it shows as the text itself.</summary>
+    public bool IsTranslated { get; init; }
+
     /// <summary>The design tokens this property can bind to, by path.</summary>
     public IReadOnlyList<string> Tokens { get; init; } = [];
 

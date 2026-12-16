@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DesignStudio.Runtime;
 using DesignStudio.Scene;
+using DesignStudio.Scene.Projects;
 using DesignStudio.Scene.Qml;
 
 namespace DesignStudio.Studio.ViewModels;
@@ -27,6 +28,12 @@ public interface IFileDialogs
 
     /// <summary>Opens the easing curve editor on <paramref name="easing"/>; the curve chosen, or null if cancelled.</summary>
     Task<string?> EditEasingAsync(string easing, string title);
+
+    /// <summary>Asks for a JSON file to read, such as translations to import; null if cancelled.</summary>
+    Task<string?> OpenJsonAsync(string title) => Task.FromResult<string?>(null);
+
+    /// <summary>Asks where to write a JSON file; null if cancelled.</summary>
+    Task<string?> SaveJsonAsync(string title, string suggestedName) => Task.FromResult<string?>(null);
 }
 
 /// <summary>
@@ -190,6 +197,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshAssets();
         RefreshControlStyle();
         LoadTokens();
+        LoadTranslations();
         RefreshAll();
     }
 
@@ -365,6 +373,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshTransitions();
         RefreshTimelines();
         RefreshIssues();
+        RefreshTranslations();
         if (!_applyingCode)
         {
             CodeText = QmlWriter.Write(Document);
@@ -521,11 +530,17 @@ public sealed partial class EditorViewModel : ObservableObject
         var value = Document.Value(item.Id, prop, CurrentState);
         var isSet = CurrentState is { } s ? Document.StateValue(item.Id, prop, s) is not null : Document.BaseValue(item.Id, prop) is not null;
         var text = value?.Display() ?? "";
+        // Text marked for translation shows as the text itself, and stays marked when changed.
+        var translated = kind is PropKind.StringKind && value is PropValue.Binding { Source: var source }
+            && Translations.ParseTranslatable(source) is (var key, false) && Translations.Wrap(key) == source.Trim();
+        if (translated)
+            text = Translations.ParseTranslatable(((PropValue.Binding)value!).Source)!.Value.Key;
         // Where anchors, a layout or a binding decide geometry, show where the item actually is.
         if (prop is "x" or "y" or "width" or "height" && (!isSet || value is PropValue.Binding) && LayoutProvider?.Invoke() is { } layout && Document.Contains(item.Id))
             text = value is PropValue.Binding ? text : PropValue.FormatNumber(Math.Round(layout.Number(item.Id, prop), 2));
-        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding, CommitValue, ResetValue)
+        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding && !translated, CommitValue, ResetValue)
         {
+            IsTranslated = translated,
             Tokens = TokensFor(kind),
             BindToken = BindToToken,
             Resolved = kind is PropKind.ColorKind && value is PropValue.Binding && Document.Contains(item.Id) && LayoutProvider?.Invoke() is { } shown
@@ -548,6 +563,14 @@ public sealed partial class EditorViewModel : ObservableObject
             return;
         var trimmed = text.Trim();
         PropValue? value = row.Kind is { } kind ? kind.Parse(trimmed) : null;
+        // Text people read is saved wrapped in qsTr(), so it can be translated; typed qsTr(...) is kept as written.
+        if (row.Kind is PropKind.StringKind)
+        {
+            if (trimmed.StartsWith("qsTr", StringComparison.Ordinal))
+                value = new PropValue.Binding(trimmed);
+            else if (text.Length > 0 && Translations.IsDisplayText(row.Name) && (WrapTextForTranslation || row.IsTranslated))
+                value = new PropValue.Binding(Translations.Wrap(text));
+        }
         if (value is null)
         {
             if (trimmed.Length == 0)

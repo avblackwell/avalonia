@@ -57,6 +57,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `Generated/DesignSystem` folder as `tokens.json` plus a generated QML singleton per collection
   and a `qmldir`, so the app binds to `Brand.colors.primary` and switches with `currentTheme`. The
   canvas shows the active mode; a property's ⋯ menu binds it to a token and imports the module.
+- **Translations**: the project's languages and a table of the file's `qsTr` / `qsTrId` strings with a
+  field per language, kept in `i18n/translations.json` in Qt Design Studio's JSON format. Preview
+  any language on the canvas, import and export JSON, write Qt Linguist `.ts` and compiled `.qm`
+  files, and **Test** the file: each string is outlined green, red (missing) or orange (too wide),
+  with a JSON report. Text typed into `text`, `title` and the like is saved as `qsTr("...")`.
 - **Assets**: the images, fonts and other files of the project, with thumbnails and a filter.
   ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
   `Image` at its pixel size.

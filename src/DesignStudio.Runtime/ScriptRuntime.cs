@@ -112,6 +112,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
             return;
         DefineSingletons(doc.Types.Singletons, doc.Types.Placeholders);
         DefineTokens(doc.Types.Tokens);
+        DefineTranslation(doc.Types.Translation);
         foreach (var name in _boundNames)
             _engine.Global.Delete(name);
         _boundNames.Clear();
@@ -245,6 +246,19 @@ public sealed class ScriptRuntime : IBindingEvaluator
     }
 
     private IReadOnlyDictionary<string, PropValue>? _tokens;
+    private IReadOnlyDictionary<string, string>? _translation;
+
+    /// <summary>What <c>qsTr</c> returns for each source text while a language is previewed.</summary>
+    private void DefineTranslation(IReadOnlyDictionary<string, string> translation)
+    {
+        if (ReferenceEquals(translation, _translation))
+            return;
+        _translation = translation;
+        var obj = new JsObject(_engine);
+        foreach (var (key, text) in translation)
+            obj.Set(key, text);
+        _engine.SetValue("__translations", obj);
+    }
 
     /// <summary>Makes design tokens globals: <c>Brand.colors.primary</c> reads the active mode's value. They win
     /// over the generated singletons, whose values switch on a theme the editor does not run.</summary>

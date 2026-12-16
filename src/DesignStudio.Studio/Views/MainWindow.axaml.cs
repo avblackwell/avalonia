@@ -137,6 +137,26 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
+    private static readonly FilePickerFileType Json = new("JSON") { Patterns = ["*.json"] };
+
+    public async Task<string?> OpenJsonAsync(string title)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, FileTypeFilter = [Json] });
+        return files is [var file, ..] ? file.TryGetLocalPath() : null;
+    }
+
+    public async Task<string?> SaveJsonAsync(string title, string suggestedName)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "json",
+            FileTypeChoices = [Json],
+        });
+        return file?.TryGetLocalPath();
+    }
+
     public async Task<string?> SaveAsync(string suggestedName)
     {
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
