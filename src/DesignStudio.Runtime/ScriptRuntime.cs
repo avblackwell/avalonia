@@ -111,6 +111,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
         if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision && ReferenceEquals(layout.Outer, _namesOuter))
             return;
         DefineSingletons(doc.Types.Singletons, doc.Types.Placeholders);
+        DefineTokens(doc.Types.Tokens);
         foreach (var name in _boundNames)
             _engine.Global.Delete(name);
         _boundNames.Clear();
@@ -205,6 +206,8 @@ public sealed class ScriptRuntime : IBindingEvaluator
                 _engine.Global.Delete(m.Name);
         _projectSingletons = projectSingletons;
         _placeholders = placeholders;
+        // Tokens are defined again after, over any generated singleton of the same name.
+        _tokens = null;
         // Placeholder objects from dummydata/ read like singletons; a project singleton wins.
         IReadOnlyList<DesignStudio.Scene.Projects.Singleton> singletons =
             [.. projectSingletons, .. placeholders.Objects.Where(o => projectSingletons.All(s => s.Name != o.Name))];
@@ -238,6 +241,38 @@ public sealed class ScriptRuntime : IBindingEvaluator
                     }
                 }
             }
+        }
+    }
+
+    private IReadOnlyDictionary<string, PropValue>? _tokens;
+
+    /// <summary>Makes design tokens globals: <c>Brand.colors.primary</c> reads the active mode's value. They win
+    /// over the generated singletons, whose values switch on a theme the editor does not run.</summary>
+    private void DefineTokens(IReadOnlyDictionary<string, PropValue> tokens)
+    {
+        if (ReferenceEquals(tokens, _tokens))
+            return;
+        if (_tokens is { } old)
+            foreach (var name in old.Keys.Select(k => k.Split('.')[0]).Distinct())
+                _engine.Global.Delete(name);
+        _tokens = tokens;
+        foreach (var collection in tokens.GroupBy(t => t.Key.Split('.')[0]))
+        {
+            var holder = new JsObject(_engine);
+            foreach (var category in collection.GroupBy(t => t.Key.Split('.')[1]))
+            {
+                var group = new JsObject(_engine);
+                foreach (var (path, value) in category)
+                    group.Set(path.Split('.')[2], ToJs(value switch
+                    {
+                        PropValue.Color c => c.Value.ToHex(),
+                        PropValue.Number n => n.Value,
+                        PropValue.Bool b => b.Value,
+                        _ => value.Display(),
+                    }));
+                holder.Set(category.Key, group);
+            }
+            _engine.SetValue(collection.Key, holder);
         }
     }
 

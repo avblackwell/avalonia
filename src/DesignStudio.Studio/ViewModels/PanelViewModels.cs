@@ -91,7 +91,11 @@ public sealed partial class PropertyRowViewModel : ObservableObject
     public bool IsText => !IsBool && !IsEnum;
 
     /// <summary>The swatch for color properties.</summary>
-    public IBrush Swatch => IsColor && Rgba.Parse(Text) is { } c ? new SolidColorBrush(Player.Painter.ToColor(c)) : Brushes.Transparent;
+    public IBrush Swatch => IsColor && (Rgba.Parse(Text) ?? (IsBinding && Text == InitialText ? Resolved : null)) is { } c
+        ? new SolidColorBrush(Player.Painter.ToColor(c)) : Brushes.Transparent;
+
+    /// <summary>For a bound color, the color the binding gives, as the canvas shows it.</summary>
+    public Rgba? Resolved { get; init; }
 
     public bool Checked
     {
@@ -111,6 +115,17 @@ public sealed partial class PropertyRowViewModel : ObservableObject
 
     [RelayCommand]
     public void Commit(string? text) => _commit(this, text ?? Text);
+
+    /// <summary>The design tokens this property can bind to, by path.</summary>
+    public IReadOnlyList<string> Tokens { get; init; } = [];
+
+    public bool HasTokens => Tokens.Count > 0;
+
+    public Action<PropertyRowViewModel, string>? BindToken { get; init; }
+
+    /// <summary>Binds the property to a design token, as Qt Design Studio's Bind to Design Token.</summary>
+    [RelayCommand]
+    private void BindTo(string path) => BindToken?.Invoke(this, path);
 
     [RelayCommand]
     private void Reset() => _reset(this);

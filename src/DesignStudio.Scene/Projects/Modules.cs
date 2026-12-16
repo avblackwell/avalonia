@@ -119,6 +119,7 @@ public static class Modules
         var modules = ProjectModules(dir);
         types.Singletons = ProjectSingletons(modules);
         types.Placeholders = PlaceholderData.For(full);
+        types.Tokens = DesignTokens.LoadOrEmpty(Components.ProjectRoot(dir)).Resolve();
         string header;
         try
         {

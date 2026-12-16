@@ -18,7 +18,7 @@ public sealed record WorkspaceLayout(IReadOnlyDictionary<string, DockGroup> Grou
     public static readonly IReadOnlyList<string> AllViews =
     [
         "Navigator", "Components", "Assets", "Canvas2D", "Code", "Output", "States", "Transitions", "Timeline",
-        "Curves", "Connections", "Issues", "Properties",
+        "Curves", "Connections", "Issues", "DesignTokens", "Properties",
     ];
 
     public static WorkspaceLayout Preset(string name)
@@ -31,7 +31,7 @@ public sealed record WorkspaceLayout(IReadOnlyDictionary<string, DockGroup> Grou
                 ["NavigatorDock"] = G(1, null, "Navigator", "Components", "Assets"),
                 ["LibraryDock"] = G(0, null),
                 ["ViewsDock"] = G(0.55, "Canvas2D", "Canvas2D", "Code", "Output"),
-                ["StatesDock"] = G(0.45, "Timeline", "Timeline", "Curves", "Transitions", "States", "Connections", "Issues"),
+                ["StatesDock"] = G(0.45, "Timeline", "Timeline", "Curves", "Transitions", "States", "Connections", "Issues", "DesignTokens"),
                 ["PropertiesDock"] = G(1, null, "Properties"),
             },
             "Code" => new()
@@ -39,14 +39,14 @@ public sealed record WorkspaceLayout(IReadOnlyDictionary<string, DockGroup> Grou
                 ["NavigatorDock"] = G(0.5, null, "Navigator"),
                 ["LibraryDock"] = G(0.5, null, "Components", "Assets"),
                 ["ViewsDock"] = G(0.72, "Code", "Canvas2D", "Code"),
-                ["StatesDock"] = G(0.28, "Issues", "Issues", "Output", "Connections", "States", "Transitions", "Timeline", "Curves"),
+                ["StatesDock"] = G(0.28, "Issues", "Issues", "Output", "Connections", "States", "Transitions", "Timeline", "Curves", "DesignTokens"),
                 ["PropertiesDock"] = G(1, null, "Properties"),
             },
             "Basic" => new()
             {
                 ["NavigatorDock"] = G(1, null, "Navigator", "Components", "Assets"),
                 ["LibraryDock"] = G(0, null),
-                ["ViewsDock"] = G(1, "Canvas2D", "Canvas2D", "Code", "Output", "States", "Transitions", "Timeline", "Curves", "Connections", "Issues"),
+                ["ViewsDock"] = G(1, "Canvas2D", "Canvas2D", "Code", "Output", "States", "Transitions", "Timeline", "Curves", "Connections", "Issues", "DesignTokens"),
                 ["StatesDock"] = G(0, null),
                 ["PropertiesDock"] = G(1, null, "Properties"),
             },
@@ -55,7 +55,7 @@ public sealed record WorkspaceLayout(IReadOnlyDictionary<string, DockGroup> Grou
                 ["NavigatorDock"] = G(0.5, null, "Navigator"),
                 ["LibraryDock"] = G(0.5, null, "Components", "Assets"),
                 ["ViewsDock"] = G(0.7, "Canvas2D", "Canvas2D", "Code", "Output"),
-                ["StatesDock"] = G(0.3, "States", "States", "Transitions", "Timeline", "Curves", "Connections", "Issues"),
+                ["StatesDock"] = G(0.3, "States", "States", "Transitions", "Timeline", "Curves", "Connections", "Issues", "DesignTokens"),
                 ["PropertiesDock"] = G(1, null, "Properties"),
             },
         };

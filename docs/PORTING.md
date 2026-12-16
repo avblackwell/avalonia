@@ -91,9 +91,9 @@ the rule that each layer below the UI has no UI dependency.
    (`Scene/Projects`, `Scene/Components.cs`). The Welcome page and recent projects are
    done too, and so are Move to Component, Go into Component and Extract Component
    (`Scene/ComponentExtraction.cs`). Placeholder data from `dummydata/` is done (`Scene/Projects/Placeholders.cs`), except
-   simulated data that runs timers. Still to port: CMake modules, clicks inside instances in Play mode, design
-   tokens and translations (`welcome.rs`, `components.rs`, `design_tokens.rs`,
-   `translations.rs`, `placeholder.rs`).
+   simulated data that runs timers. Design tokens and the Design Tokens view are done
+   (`Scene/Projects/DesignTokens.cs`), except importing Figma variables (`token_import.rs`).
+   Still to port: CMake modules, clicks inside instances in Play mode, translations (`translations.rs`).
 7. **More types and styles**: Qt Quick Controls in the five styles are done
    (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their

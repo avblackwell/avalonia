@@ -74,6 +74,7 @@ public sealed class TypeRegistry
             copy._sources[name] = source;
         copy.Singletons = Singletons;
         copy.Placeholders = Placeholders;
+        copy.Tokens = Tokens;
         return copy;
     }
 
@@ -82,6 +83,9 @@ public sealed class TypeRegistry
 
     /// <summary>The placeholder data from the project's <c>dummydata</c> folders that the file sees.</summary>
     public Projects.PlaceholderData Placeholders { get; set; } = Projects.PlaceholderData.Empty;
+
+    /// <summary>The project's design tokens in their active modes, by path such as <c>Brand.colors.primary</c>.</summary>
+    public IReadOnlyDictionary<string, PropValue> Tokens { get; set; } = new Dictionary<string, PropValue>();
 
     /// <summary>Registers a project component: its type and the QML text it is read from.</summary>
     public void RegisterComponent(TypeInfo info, string text, string? path = null)

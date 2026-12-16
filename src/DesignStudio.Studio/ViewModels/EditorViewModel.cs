@@ -189,6 +189,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshComponents();
         RefreshAssets();
         RefreshControlStyle();
+        LoadTokens();
         RefreshAll();
     }
 
@@ -523,7 +524,13 @@ public sealed partial class EditorViewModel : ObservableObject
         // Where anchors, a layout or a binding decide geometry, show where the item actually is.
         if (prop is "x" or "y" or "width" or "height" && (!isSet || value is PropValue.Binding) && LayoutProvider?.Invoke() is { } layout && Document.Contains(item.Id))
             text = value is PropValue.Binding ? text : PropValue.FormatNumber(Math.Round(layout.Number(item.Id, prop), 2));
-        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding, CommitValue, ResetValue);
+        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding, CommitValue, ResetValue)
+        {
+            Tokens = TokensFor(kind),
+            BindToken = BindToToken,
+            Resolved = kind is PropKind.ColorKind && value is PropValue.Binding && Document.Contains(item.Id) && LayoutProvider?.Invoke() is { } shown
+                ? shown.Color(item.Id, prop) : null,
+        };
     }
 
     private void CommitName(PropertyRowViewModel row, string text)

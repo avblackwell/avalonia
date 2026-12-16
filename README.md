@@ -52,6 +52,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   project root stands in for the backend: a ListModel there fills any view whose `model` names it
   (and Play mode can change it), any other object is a global such as `profile.owner`, and
   `dummydata/context/<file>.qml` gives the root a `parent` to fill. See `examples/placeholder`.
+- **Design Tokens**: collections of color, number, string and flag tokens with a value per mode
+  (Light, Dark, ...), where a value may name another token. They are saved at once to the project's
+  `Generated/DesignSystem` folder as `tokens.json` plus a generated QML singleton per collection
+  and a `qmldir`, so the app binds to `Brand.colors.primary` and switches with `currentTheme`. The
+  canvas shows the active mode; a property's ⋯ menu binds it to a token and imports the module.
 - **Assets**: the images, fonts and other files of the project, with thumbnails and a filter.
   ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
   `Image` at its pixel size.

@@ -303,6 +303,10 @@ public sealed partial class SceneDocument
         return doc;
     }
 
+    /// <summary>Tells views the file shows differently though it did not change, as when its project's design
+    /// tokens change.</summary>
+    public void NotifyOutsideChange() => Touch();
+
     private void Touch()
     {
         Revision++;
