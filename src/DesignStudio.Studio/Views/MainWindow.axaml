@@ -182,7 +182,7 @@
                   <DockPanel DockPanel.Dock="Top" Margin="6,4">
                     <Button DockPanel.Dock="Right" Classes="flat" Content="↻" ToolTip.Tip="Scan the folder again" Command="{Binding RefreshAssetsCommand}" />
                     <Button DockPanel.Dock="Right" Classes="flat" Content="＋" ToolTip.Tip="Add files to the project" Command="{Binding ImportAssetsCommand}" />
-                    <TextBox Text="{Binding AssetFilter}" Watermark="Filter" Classes="prop" />
+                    <TextBox Text="{Binding AssetFilter}" PlaceholderText="Filter" Classes="prop" />
                   </DockPanel>
                   <ListBox ItemsSource="{Binding Assets}" Background="Transparent">
                     <ListBox.ItemTemplate>

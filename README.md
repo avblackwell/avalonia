@@ -99,6 +99,14 @@ dotnet test DesignStudio.slnx
 The editor tests run headless and save `studio-dashboard.png` to `$SCREENSHOT_DIR` (or the
 test output folder). Set `AVALONIA_TELEMETRY_OPTOUT=1` to turn off Avalonia's build telemetry.
 
+Packages: Actions > Package > Run workflow builds self-contained `design-studio` and
+`design-player` apps for Windows, macOS and Linux (x64 and Arm64) as artifacts; pushing a tag
+such as `v0.1.0` also drafts a GitHub release with them. Locally:
+
+```sh
+dotnet publish src/DesignStudio.Studio -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true
+```
+
 ## Conventions
 
 - Central package versions in `Directory.Packages.props`, shared settings in
