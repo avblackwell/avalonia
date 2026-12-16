@@ -47,3 +47,9 @@ public interface IValueOverrides
 {
     bool TryGet(ItemId id, string prop, out object? value);
 }
+
+/// <summary>A fixed set of values, such as those an instance passes to its component's file.</summary>
+public sealed class FixedValues(IReadOnlyDictionary<(ItemId, string), object?> values) : IValueOverrides
+{
+    public bool TryGet(ItemId id, string prop, out object? value) => values.TryGetValue((id, prop), out value);
+}

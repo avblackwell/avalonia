@@ -9,7 +9,7 @@ namespace DesignStudio.Scene.Eval;
 /// </summary>
 public sealed class SceneLayout
 {
-    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout"];
+    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout", "SwipeView"];
     private static readonly HashSet<string> GeometryProps = ["x", "y", "width", "height"];
 
     private readonly Dictionary<(ItemId, string), object?> _values = new();
@@ -41,6 +41,48 @@ public sealed class SceneLayout
     private bool HasOwn(ItemId id, string prop) =>
         Document.StateValue(id, prop, State) is not null || Document.BaseValue(id, prop) is not null
         || (Overrides?.TryGet(id, prop, out _) ?? false);
+
+    // ---- Component instances ----
+
+    private readonly Dictionary<ItemId, SceneLayout?> _instances = new();
+
+    /// <summary>How many component files deep this layout is; instances stop at four, so a component that
+    /// holds itself ends.</summary>
+    public int Depth { get; private init; }
+
+    /// <summary>The layout of a project component instance's file as the instance shows it: at the instance's
+    /// size, with the values the instance sets. Null for an item that is not an instance.</summary>
+    public SceneLayout? Instance(ItemId id)
+    {
+        if (_instances.TryGetValue(id, out var cached))
+            return cached;
+        _instances[id] = null;
+        var item = Document[id];
+        if (Depth >= 4 || Document.Types.Source(item.TypeName) is not { } source
+            || source.Document(Document.Types) is not { } file || Document.Types.Get(item.TypeName) is not { } type)
+            return null;
+        var root = file.RootId;
+        var size = Geometry(id);
+        var values = new Dictionary<(ItemId, string), object?>
+        {
+            [(root, "width")] = size.Width,
+            [(root, "height")] = size.Height,
+        };
+        foreach (var spec in type.Props)
+        {
+            if (GeometryProps.Contains(spec.Name) || spec.Name is "z" || spec.Name.StartsWith("anchors.", StringComparison.Ordinal)
+                || spec.Name.StartsWith("Layout.", StringComparison.Ordinal) || !HasOwn(id, spec.Name))
+                continue;
+            var value = Get(id, spec.Name);
+            if (Components.AliasTarget(file, spec.Name) is var (target, prop))
+                values[(target, prop)] = value;
+            else
+                values[(root, spec.Name)] = value;
+        }
+        var layout = new SceneLayout(file, null, Bindings, Metrics, new FixedValues(values)) { Depth = Depth + 1 };
+        _instances[id] = layout;
+        return layout;
+    }
 
     /// <summary>Problems found while evaluating, such as a binding that failed. For the Issues view.</summary>
     public List<string> Problems { get; } = [];
@@ -411,9 +453,14 @@ public sealed class SceneLayout
                 return new Vec2(200, 40);
             case "ProgressBar":
                 return new Vec2(200, 6);
+            case "PageIndicator":
+                return new Vec2(Math.Max(0, Number(id, "count")) * 20, 20);
             case "Row" or "RowLayout" or "Column" or "ColumnLayout" or "Flow" or "Grid":
                 return ContentSize(id);
             default:
+                // A project component is as big as its file's root.
+                if (Document.Types.IsComponent(item.TypeName) && Document.Types.Get(item.TypeName) is { } type)
+                    return new Vec2(type.Prop("width")?.Default.AsDouble() ?? 0, type.Prop("height")?.Default.AsDouble() ?? 0);
                 return default;
         }
     }
@@ -494,6 +541,20 @@ public sealed class SceneLayout
                     var s = sizes[i];
                     _placedByParent[children[i]] = horizontal ? new Rect(pos, 0, s.X, s.Y) : new Rect(0, pos, s.X, s.Y);
                     pos += (horizontal ? s.X : s.Y) + spacing;
+                }
+                break;
+            }
+            case "SwipeView":
+            {
+                // Pages side by side, each the view's size, scrolled to the current one.
+                var vertical = Text(parentId, "orientation") == "Qt.Vertical";
+                var current = Number(parentId, "currentIndex");
+                for (var i = 0; i < children.Count; i++)
+                {
+                    var offset = i - current;
+                    _placedByParent[children[i]] = vertical
+                        ? new Rect(0, offset * bounds.Height, bounds.Width, bounds.Height)
+                        : new Rect(offset * bounds.Width, 0, bounds.Width, bounds.Height);
                 }
                 break;
             }

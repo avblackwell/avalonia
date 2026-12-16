@@ -14,6 +14,7 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
     private static readonly Color ControlAccent = Color.Parse("#21be2b");
     private static readonly Color ControlBorder = Color.Parse("#bdbdbd");
     private static readonly Color ControlText = Color.Parse("#26282a");
+    private static readonly Color PaneFace = Color.Parse("#ffffff");
 
     /// <summary>Whether items the editor hides (◉ in the Navigator) are skipped.</summary>
     public bool HonorEditorFlags { get; init; } = true;
@@ -55,7 +56,11 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         using var __ = opacity < 1 ? context.PushOpacity(opacity) : default(DrawingContext.PushedState?);
         var bounds = new Avalonia.Rect(0, 0, Math.Max(0, rect.Width), Math.Max(0, rect.Height));
         DrawContent(context, item, bounds);
-        using var ___ = layout.Bool(id, "clip") ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
+        // A project component's instance shows its file, at the instance's size.
+        if (layout.Instance(id) is { } inner)
+            new Painter(inner, images) { HonorEditorFlags = false }.Draw(context);
+        var clips = layout.Bool(id, "clip") || item.TypeName is "SwipeView" or "ScrollView" or "StackView";
+        using var ___ = clips ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
         foreach (var child in layout.OrderedChildren(id))
             DrawItem(context, child);
     }
@@ -82,6 +87,26 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             case "Window" or "ApplicationWindow":
                 context.DrawRectangle(Brush(id, "color"), null, bounds);
                 break;
+            case "Pane" or "Page":
+                context.DrawRectangle(new SolidColorBrush(PaneFace), null, bounds);
+                break;
+            case "Frame":
+                context.DrawRectangle(new SolidColorBrush(PaneFace), new Pen(new SolidColorBrush(ControlBorder), 1), bounds.Deflate(0.5), 2, 2);
+                break;
+            case "ToolBar":
+                context.DrawRectangle(new SolidColorBrush(ControlFace), null, bounds);
+                break;
+            case "PageIndicator":
+            {
+                var count = (int)Math.Max(0, layout.Number(id, "count"));
+                var current = (int)layout.Number(id, "currentIndex");
+                for (var i = 0; i < count; i++)
+                {
+                    var brush = new SolidColorBrush(ControlText, i == current ? 0.95 : 0.35);
+                    context.DrawEllipse(brush, null, new Point(10 + i * 20, bounds.Height / 2), 4, 4);
+                }
+                break;
+            }
             case "Text" or "Label":
                 DrawText(context, id, layout.Text(id, "text"), bounds, Brush(id, "color") ?? Brushes.Black);
                 break;

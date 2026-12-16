@@ -23,6 +23,34 @@ public sealed record TypeInfo(
     public IEnumerable<string> Groups() => Props.Select(p => p.Group).Distinct();
 }
 
+/// <summary>The QML a project component is read from. Its document is read once, on first use.</summary>
+public sealed class ComponentSource(string text, string? path)
+{
+    private SceneDocument? _document;
+    private bool _read;
+
+    public string Text { get; } = text;
+    public string? Path { get; } = path;
+
+    /// <summary>The component's file as a document, with the types it was registered with; null if it does not read.</summary>
+    public SceneDocument? Document(TypeRegistry types)
+    {
+        if (!_read)
+        {
+            _read = true;
+            try
+            {
+                _document = Qml.QmlReader.Load(Text, types);
+            }
+            catch (Exception e) when (e is Qml.QmlSyntaxException or Qml.QmlLoadException)
+            {
+                _document = null;
+            }
+        }
+        return _document;
+    }
+}
+
 /// <summary>The item types the editor knows.</summary>
 public sealed class TypeRegistry
 {
@@ -31,10 +59,33 @@ public sealed class TypeRegistry
     public const string QtQuickControls = "QtQuick.Controls";
 
     private readonly List<TypeInfo> _types = [];
+    private readonly Dictionary<string, ComponentSource> _sources = new();
 
     public static TypeRegistry Builtin { get; } = CreateBuiltin();
 
     public IReadOnlyList<TypeInfo> Types => _types;
+
+    /// <summary>A copy that can take more types without changing this one.</summary>
+    public TypeRegistry Clone()
+    {
+        var copy = new TypeRegistry();
+        copy._types.AddRange(_types);
+        foreach (var (name, source) in _sources)
+            copy._sources[name] = source;
+        return copy;
+    }
+
+    /// <summary>Registers a project component: its type and the QML text it is read from.</summary>
+    public void RegisterComponent(TypeInfo info, string text, string? path = null)
+    {
+        Register(info);
+        _sources[info.Name] = new ComponentSource(text, path);
+    }
+
+    /// <summary>The file a project component is read from, or null for a built-in type.</summary>
+    public ComponentSource? Source(string name) => _sources.GetValueOrDefault(name);
+
+    public bool IsComponent(string name) => _sources.ContainsKey(name);
 
     public TypeInfo? Get(string name) => _types.FirstOrDefault(t => t.Name == name);
 
@@ -150,6 +201,21 @@ public sealed class TypeRegistry
             S("Progress Bar", "from", "From", PropKind.Number, N(0)),
             S("Progress Bar", "to", "To", PropKind.Number, N(1)),
             S("Progress Bar", "value", "Value", PropKind.Number, N(0)));
+
+        // Containers of Qt Quick Controls, as the New Project presets use them.
+        Add("Pane", QtQuickControls, "Containers", container: true);
+        Add("Frame", QtQuickControls, "Containers", container: true);
+        Add("Page", QtQuickControls, "Containers", container: true,
+            S("Page", "title", "Title", PropKind.String, Str("")));
+        Add("ToolBar", QtQuickControls, "Containers", container: true);
+        Add("ScrollView", QtQuickControls, "Containers", container: true);
+        Add("StackView", QtQuickControls, "Containers", container: true);
+        Add("SwipeView", QtQuickControls, "Containers", container: true,
+            S("Swipe View", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)),
+            S("Swipe View", "orientation", "Orientation", PropKind.Enum("Qt.Horizontal", "Qt.Vertical"), E("Qt.Horizontal")));
+        Add("PageIndicator", QtQuickControls, "Controls", container: false,
+            S("Page Indicator", "count", "Count", PropKind.Int, new PropValue.Int(0)),
+            S("Page Indicator", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)));
         return registry;
     }
 }

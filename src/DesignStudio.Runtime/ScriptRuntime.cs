@@ -59,6 +59,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
         finally
         {
             Layout = previous;
+            // A component's file evaluated inside another binding names its own items: name the outer ones again.
+            if (previous is not null)
+                BindNames(previous.Document);
         }
     }
 
@@ -74,6 +77,8 @@ public sealed class ScriptRuntime : IBindingEvaluator
         finally
         {
             Layout = previous;
+            if (previous is not null)
+                BindNames(previous.Document);
         }
     }
 

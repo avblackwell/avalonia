@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="DesignStudio.Scene.Tests" />
+    <EmbeddedResource Include="Projects/ControlTemplates/*.qml" LogicalName="ControlTemplates/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
