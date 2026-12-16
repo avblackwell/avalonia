@@ -1,3 +1,4 @@
+using Avalonia.Input.Platform;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -138,6 +139,15 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
     }
 
     private static readonly FilePickerFileType Json = new("JSON") { Patterns = ["*.json"] };
+
+    public async Task SetClipboardTextAsync(string text)
+    {
+        if (Clipboard is { } clipboard)
+            await clipboard.SetTextAsync(text);
+    }
+
+    public async Task<string?> GetClipboardTextAsync() =>
+        Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() : null;
 
     public async Task<string?> OpenJsonAsync(string title)
     {

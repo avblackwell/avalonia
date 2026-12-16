@@ -81,7 +81,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   Controls are drawn in the project's
   style (Basic, Fusion, Material, Universal or Imagine), set with View > Controls Style and kept
   in `qtquickcontrols2.conf` as Qt does. Click to select (Shift or Ctrl adds), drag to move,
-  drag a marker to resize, Escape cancels, Ctrl with the wheel zooms.
+  drag a marker to resize, Escape cancels, Ctrl with the wheel zooms. Arrows nudge the selection
+  (Shift for 10 px); Cut, Copy, Paste, Duplicate (Ctrl+D) and Select All work on items, which go
+  on the clipboard as QML, so they paste into other files, code editors or Qt Design Studio.
 
   ![examples/controls/gallery.qml in the Material style](docs/screenshots/controls-material.png)
 - **Properties**: generated from each type's description; geometry that anchors or a layout

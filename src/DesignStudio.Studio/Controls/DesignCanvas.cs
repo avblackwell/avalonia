@@ -218,6 +218,14 @@ public sealed class DesignCanvas : SceneView
             FinishDrag(commit: false);
             e.Handled = true;
         }
+        // Arrows nudge the selection a pixel, ten with Shift.
+        if (_editor is not null && Session is null && !_dragging && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        {
+            var step = (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 10 : 1;
+            var (dx, dy) = e.Key switch { Key.Left => (-step, 0), Key.Right => (step, 0), Key.Up => (0, -step), _ => (0, step) };
+            _editor.Nudge(dx, dy);
+            e.Handled = true;
+        }
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)

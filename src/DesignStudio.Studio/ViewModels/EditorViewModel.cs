@@ -29,6 +29,12 @@ public interface IFileDialogs
     /// <summary>Opens the easing curve editor on <paramref name="easing"/>; the curve chosen, or null if cancelled.</summary>
     Task<string?> EditEasingAsync(string easing, string title);
 
+    /// <summary>Puts text on the system clipboard.</summary>
+    Task SetClipboardTextAsync(string text) => Task.CompletedTask;
+
+    /// <summary>The system clipboard's text, or null.</summary>
+    Task<string?> GetClipboardTextAsync() => Task.FromResult<string?>(null);
+
     /// <summary>Asks for a JSON file to read, such as translations to import; null if cancelled.</summary>
     Task<string?> OpenJsonAsync(string title) => Task.FromResult<string?>(null);
 
@@ -640,10 +646,8 @@ public sealed partial class EditorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private void Delete()
     {
-        var removable = Selection.Where(id => id != Document.RootId)
-            // Removing a parent removes its children: skip those.
-            .Where(id => !Selection.Any(other => other != id && Document.IsAncestorOrSelf(other, id)))
-            .ToList();
+        // Removing a parent removes its children: skip those.
+        var removable = Fragments.Copyable(Document, Selection);
         if (removable.Count == 0)
             return;
         var parent = Document[removable[0]].Parent;
