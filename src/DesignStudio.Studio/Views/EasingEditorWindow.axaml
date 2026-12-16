@@ -34,7 +34,7 @@
         </ItemsControl>
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="Save" Command="{Binding SaveToLibraryCommand}" Margin="4,0,0,0" />
-          <TextBox Text="{Binding SaveName}" Watermark="Name" />
+          <TextBox Text="{Binding SaveName}" PlaceholderText="Name" />
         </DockPanel>
       </StackPanel>
       <ListBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" />

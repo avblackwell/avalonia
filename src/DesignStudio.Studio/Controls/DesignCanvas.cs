@@ -82,6 +82,16 @@ public sealed class DesignCanvas : SceneView
             context.DrawRectangle(null, new Pen(HoverBrush, thin), ToAvalonia(layout.SceneRect(hover)));
         foreach (var id in _editor.Selection.Where(layout.Document.Contains))
             context.DrawRectangle(null, new Pen(SelectionBrush, thin * 1.5), ToAvalonia(layout.SceneRect(id)));
+        // A selected PathView shows the path its delegates follow.
+        if (_editor.Selection is [var view] && layout.Document.Get(view) is { TypeName: "PathView" } pathView)
+        {
+            var box = layout.SceneRect(view);
+            var path = ViewPath.Of(pathView) ?? ViewPath.Ellipse(box.Width, box.Height);
+            var points = path.Polyline();
+            var pen = new Pen(SelectionBrush, thin, new DashStyle([4, 3], 0));
+            for (var i = 1; i < points.Count; i++)
+                context.DrawLine(pen, new Point(box.X + points[i - 1].X, box.Y + points[i - 1].Y), new Point(box.X + points[i].X, box.Y + points[i].Y));
+        }
         if (_editor.Selection is [var single] && single != layout.Document.RootId && layout.Document.Contains(single))
         {
             foreach (var handle in Handles(layout.SceneRect(single)))

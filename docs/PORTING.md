@@ -99,8 +99,9 @@ the rule that each layer below the UI has no UI dependency.
    (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their
    models and delegates (`Scene/Views.cs`), Flickable, and popups kept as code until opened
-   (`Scene/Popups.cs`). Still to port: logic helpers, PathView, the list model editor,
-   flicking by drag, TextEdit, AnimatedImage, BorderImage.
+   (`Scene/Popups.cs`). PathView with its `path` (`Scene/ViewPath.cs`), TextInput, TextEdit,
+   AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too. Still to port:
+   logic helpers, the list model editor, flicking by drag, dragging PathView path points.
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
    Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,

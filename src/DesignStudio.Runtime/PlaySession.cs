@@ -10,7 +10,7 @@ namespace DesignStudio.Runtime;
 /// in the script engine, and what they write shows at once. The document is never changed;
 /// written values live here and win over the file's, breaking the property's binding as in Qt.
 /// </summary>
-public sealed partial class PlaySession : IValueOverrides
+public sealed partial class PlaySession : IValueOverrides, IClock
 {
     private static readonly HashSet<string> Clickable = ["MouseArea", "Button", "CheckBox", "Switch"];
 
@@ -109,7 +109,13 @@ public sealed partial class PlaySession : IValueOverrides
     public bool IsAnimating => _animations.Count > 0;
 
     /// <summary>Whether the view should keep advancing the clock: something moves or a Timer runs.</summary>
-    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running) || TimelinePlaying || AnimationsRunning;
+    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running) || TimelinePlaying || AnimationsRunning || ImagesPlaying;
+
+    /// <summary>Milliseconds since the design started.</summary>
+    public double Clock => _clock;
+
+    /// <summary>Whether an AnimatedImage plays, so the clock should run for it.</summary>
+    private bool ImagesPlaying => Document.AllItems().Any(i => i.TypeName == "AnimatedImage" && Layout.Bool(i.Id, "playing", true) && !Layout.Bool(i.Id, "paused"));
 
     /// <summary>Moves the design's clock on by <paramref name="milliseconds"/>.</summary>
     public void Advance(double milliseconds)

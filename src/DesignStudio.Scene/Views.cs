@@ -16,7 +16,7 @@ public static class Views
     /// <summary>The most rows a view shows in the editor.</summary>
     public const int RowLimit = 200;
 
-    public static bool IsView(string type) => type is "ListView" or "GridView" or "Repeater";
+    public static bool IsView(string type) => type is "ListView" or "GridView" or "Repeater" or "PathView";
 
     /// <summary>The object text after <c>name:</c> in a kept member such as <c>delegate: Rectangle { ... }</c>.</summary>
     private static string? Member(Item item, string name) => item.Preserved

@@ -100,9 +100,13 @@ public sealed class SceneLayout
             ? changed.Take(Views.RowLimit).Select((r, i) => new Dictionary<string, object?>(r) { ["index"] = (double)i }).ToList()
             : Views.Rows(Document, item, source => Bindings?.Evaluate(this, id, source), model);
         var viewSize = item.TypeName == "Repeater" ? (Vec2?)null : new Vec2(Geometry(id).Width, Geometry(id).Height);
-        var delegates = rows.Select(row =>
+        var currentIndex = item.TypeName == "Repeater" ? -1 : (int)Number(id, "currentIndex");
+        var delegates = rows.Select((row, index) =>
         {
             var globals = new Dictionary<string, object?>(row) { ["model"] = row };
+            // The view's attached properties, such as ListView.isCurrentItem.
+            if (item.TypeName != "Repeater")
+                globals[item.TypeName] = new Dictionary<string, object?> { ["isCurrentItem"] = index == currentIndex };
             return new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1, Globals = globals, ParentSize = viewSize, Outer = this };
         }).ToList();
         var sizes = delegates.Select(d => d.Geometry(file.RootId)).Select(r => new Vec2(r.Width, r.Height)).ToList();
@@ -132,6 +136,17 @@ public sealed class SceneLayout
                     var (x, y) = topToBottom ? (major * cw, minor * ch) : (minor * cw, major * ch);
                     cells.Add((new Rect(x, y, sizes[i].X, sizes[i].Y), delegates[i]));
                 }
+                break;
+            }
+            case "PathView":
+            {
+                // Each delegate's center sits on the path, evenly spread, the current one at the start.
+                var box = Geometry(id);
+                var path = ViewPath.Of(item) ?? ViewPath.Ellipse(box.Width, box.Height);
+                var offset = Number(id, "offset") - Number(id, "currentIndex");
+                var at = path.ItemPositions(delegates.Count, offset);
+                for (var i = 0; i < delegates.Count; i++)
+                    cells.Add((new Rect(at[i].X - sizes[i].X / 2, at[i].Y - sizes[i].Y / 2, sizes[i].X, sizes[i].Y), delegates[i]));
                 break;
             }
             default:
@@ -697,12 +712,14 @@ public sealed class SceneLayout
         var item = Document[id];
         switch (item.TypeName)
         {
-            case "Text" or "Label":
+            case "Text" or "Label" or "TextInput" or "TextEdit":
             {
                 var wrap = Text(id, "wrapMode") is not ("" or "NoWrap") ? width : null;
-                return Metrics.MeasureText(Text(id, "text"), Style(id), wrap);
+                // An empty input is still a line high, so there is somewhere to type.
+                var text = Text(id, "text");
+                return Metrics.MeasureText(text.Length == 0 && item.TypeName is "TextInput" or "TextEdit" ? " " : text, Style(id), wrap);
             }
-            case "Image":
+            case "Image" or "AnimatedImage" or "BorderImage":
                 return Metrics.ImageSize(Text(id, "source")) ?? default;
             case "PageIndicator":
                 return new Vec2(Math.Max(0, Number(id, "count")) * 20, 20);

@@ -22,8 +22,8 @@
                   IsVisible="{Binding IsAssign}" PlaceholderText="Property" />
         <ComboBox ItemsSource="{Binding Choices.StateNames}" SelectedItem="{Binding State}" MinWidth="100" FontSize="12" Margin="0,0,4,2"
                   IsVisible="{Binding IsState}" PlaceholderText="State" />
-        <TextBox Text="{Binding Value}" MinWidth="80" FontSize="12" Margin="0,0,4,2" IsVisible="{Binding IsSet}" Watermark="Value" />
-        <TextBox Text="{Binding Message}" MinWidth="160" FontSize="12" Margin="0,0,4,2" IsVisible="{Binding IsPrint}" Watermark="Message" />
+        <TextBox Text="{Binding Value}" MinWidth="80" FontSize="12" Margin="0,0,4,2" IsVisible="{Binding IsSet}" PlaceholderText="Value" />
+        <TextBox Text="{Binding Message}" MinWidth="160" FontSize="12" Margin="0,0,4,2" IsVisible="{Binding IsPrint}" PlaceholderText="Message" />
       </WrapPanel>
     </DataTemplate>
   </UserControl.DataTemplates>

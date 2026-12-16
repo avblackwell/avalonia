@@ -207,11 +207,30 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             case "Window" or "ApplicationWindow":
                 context.DrawRectangle(Brush(id, "color"), null, bounds);
                 break;
-            case "Text" or "Label":
+            case "Text" or "Label" or "TextEdit":
                 DrawText(context, id, layout.Text(id, "text"), bounds, Brush(id, "color") ?? Brushes.Black);
                 break;
+            case "TextInput":
+            {
+                var text = layout.Text(id, "text");
+                text = layout.Text(id, "echoMode") switch
+                {
+                    "TextInput.Password" or "TextInput.PasswordEchoOnEdit" => new string('•', text.Length),
+                    "TextInput.NoEcho" => "",
+                    _ => text,
+                };
+                DrawText(context, id, text, bounds, Brush(id, "color") ?? Brushes.Black);
+                break;
+            }
             case "Image":
                 DrawImage(context, id, bounds);
+                break;
+            case "AnimatedImage":
+                if (images.Frames(layout.Text(id, "source")) is { Count: > 0 } frames)
+                    DrawImage(context, id, bounds, frames[AnimatedFrame(id, frames)].Bitmap);
+                break;
+            case "BorderImage":
+                DrawBorderImage(context, id, bounds);
                 break;
         }
     }
@@ -240,9 +259,64 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         context.DrawText(formatted, new Point(0, y));
     }
 
-    private void DrawImage(DrawingContext context, ItemId id, Avalonia.Rect bounds)
+    /// <summary>The frame an AnimatedImage shows: while a running design plays it, the one its clock has reached at
+    /// its speed; otherwise its <c>currentFrame</c>.</summary>
+    private int AnimatedFrame(ItemId id, IReadOnlyList<(Avalonia.Media.Imaging.Bitmap Bitmap, int DelayMs)> frames)
+    {
+        if (layout.Overrides is IClock { } clock && layout.Bool(id, "playing", true) && !layout.Bool(id, "paused"))
+        {
+            var total = frames.Sum(f => f.DelayMs);
+            var at = total > 0 ? clock.Clock * Math.Max(0, layout.Number(id, "speed", 1)) % total : 0;
+            for (var i = 0; i < frames.Count; i++)
+            {
+                if (at < frames[i].DelayMs)
+                    return i;
+                at -= frames[i].DelayMs;
+            }
+            return frames.Count - 1;
+        }
+        return Math.Clamp((int)layout.Number(id, "currentFrame"), 0, frames.Count - 1);
+    }
+
+    /// <summary>A BorderImage: the corners as they are, the edges stretched or tiled along, the middle filled.</summary>
+    private void DrawBorderImage(DrawingContext context, ItemId id, Avalonia.Rect bounds)
     {
         if (images.Get(layout.Text(id, "source")) is not { } bitmap || bounds.Width <= 0 || bounds.Height <= 0)
+            return;
+        var size = bitmap.Size;
+        var (l, r) = (Math.Clamp(layout.Number(id, "border.left"), 0, size.Width), Math.Clamp(layout.Number(id, "border.right"), 0, size.Width));
+        var (t, b) = (Math.Clamp(layout.Number(id, "border.top"), 0, size.Height), Math.Clamp(layout.Number(id, "border.bottom"), 0, size.Height));
+        // Borders wider than the item shrink to fit, as in Qt.
+        var sx = l + r > bounds.Width && l + r > 0 ? bounds.Width / (l + r) : 1;
+        var sy = t + b > bounds.Height && t + b > 0 ? bounds.Height / (t + b) : 1;
+        double[] srcX = [0, l, size.Width - r, size.Width], srcY = [0, t, size.Height - b, size.Height];
+        double[] dstX = [0, l * sx, bounds.Width - r * sx, bounds.Width], dstY = [0, t * sy, bounds.Height - b * sy, bounds.Height];
+        var tileH = layout.Text(id, "horizontalTileMode");
+        var tileV = layout.Text(id, "verticalTileMode");
+        for (var row = 0; row < 3; row++)
+        {
+            for (var col = 0; col < 3; col++)
+            {
+                var source = new Avalonia.Rect(srcX[col], srcY[row], srcX[col + 1] - srcX[col], srcY[row + 1] - srcY[row]);
+                var dest = new Avalonia.Rect(dstX[col], dstY[row], dstX[col + 1] - dstX[col], dstY[row + 1] - dstY[row]);
+                if (source.Width <= 0 || source.Height <= 0 || dest.Width <= 0 || dest.Height <= 0)
+                    continue;
+                // Edges and the middle repeat along their length when asked; corners never do.
+                var repeatX = col == 1 && tileH is "BorderImage.Repeat" or "BorderImage.Round";
+                var repeatY = row == 1 && tileV is "BorderImage.Repeat" or "BorderImage.Round";
+                var stepW = repeatX ? (tileH == "BorderImage.Round" ? dest.Width / Math.Max(1, Math.Round(dest.Width / source.Width)) : source.Width) : dest.Width;
+                var stepH = repeatY ? (tileV == "BorderImage.Round" ? dest.Height / Math.Max(1, Math.Round(dest.Height / source.Height)) : source.Height) : dest.Height;
+                using (context.PushClip(dest))
+                    for (var y = dest.Y; y < dest.Bottom - 0.01; y += stepH)
+                        for (var x = dest.X; x < dest.Right - 0.01; x += stepW)
+                            context.DrawImage(bitmap, source, new Avalonia.Rect(x, y, stepW, stepH));
+            }
+        }
+    }
+
+    private void DrawImage(DrawingContext context, ItemId id, Avalonia.Rect bounds, Avalonia.Media.Imaging.Bitmap? frame = null)
+    {
+        if ((frame ?? images.Get(layout.Text(id, "source"))) is not { } bitmap || bounds.Width <= 0 || bounds.Height <= 0)
             return;
         var source = new Avalonia.Rect(bitmap.Size);
         var dest = bounds;

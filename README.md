@@ -73,7 +73,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   shapes (Rectangle with per-corner radii and bevels, Border, Ellipse, Triangle, Pie, Arc, Group,
   Flipable) with fills, gradients, dashed strokes, joins and caps. ListView, GridView and
   Repeater show a delegate per row of their model (a `ListModel` written inline or named by id,
-  an array or a count), with the row's roles, `index`, `modelData` and `model.*` in scope.
+  an array or a count), with the row's roles, `index`, `modelData` and `model.*` in scope;
+  PathView lays them along its `path` of lines and curves (shown dashed when selected).
+  AnimatedImage plays GIFs in Play mode, BorderImage keeps its corners while it stretches or
+  tiles the rest, and TextInput (with password echo) and TextEdit draw and take typing. See
+  `examples/media/media.qml`.
   Controls are drawn in the project's
   style (Basic, Fusion, Material, Universal or Imagine), set with View > Controls Style and kept
   in `qtquickcontrols2.conf` as Qt does. Click to select (Shift or Ctrl adds), drag to move,

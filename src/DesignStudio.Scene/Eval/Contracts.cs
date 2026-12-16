@@ -48,6 +48,13 @@ public interface IValueOverrides
     bool TryGet(ItemId id, string prop, out object? value);
 }
 
+/// <summary>A running design's clock, in milliseconds since it started, for what moves by time alone, such as an
+/// AnimatedImage.</summary>
+public interface IClock
+{
+    double Clock { get; }
+}
+
 /// <summary>ListModels whose rows code changed while the design runs (<c>fruits.append({...})</c>), by id.</summary>
 public interface ILiveModels
 {

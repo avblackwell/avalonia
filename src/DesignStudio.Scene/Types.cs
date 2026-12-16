@@ -173,6 +173,29 @@ public sealed class TypeRegistry
             S("Image", "source", "Source", PropKind.Url, new PropValue.Url("")),
             S("Image", "fillMode", "Fill mode", PropKind.Enum("Stretch", "PreserveAspectFit",
                 "PreserveAspectCrop", "Tile", "Pad"), E("Stretch")));
+        var fillMode = PropKind.Enum("Stretch", "PreserveAspectFit", "PreserveAspectCrop", "Tile", "Pad");
+        Add("AnimatedImage", QtQuick, "Basic", container: false,
+            S("Animated Image", "source", "Source", PropKind.Url, new PropValue.Url("")),
+            S("Animated Image", "fillMode", "Fill mode", fillMode, E("Stretch")),
+            S("Animated Image", "playing", "Playing", PropKind.Bool, B(true)),
+            S("Animated Image", "paused", "Paused", PropKind.Bool, B(false)),
+            S("Animated Image", "speed", "Speed", PropKind.Number, N(1)),
+            S("Animated Image", "currentFrame", "Current frame", PropKind.Int, new PropValue.Int(0)));
+        var tile = PropKind.Enum("BorderImage.Stretch", "BorderImage.Repeat", "BorderImage.Round");
+        Add("BorderImage", QtQuick, "Basic", container: false,
+            S("Border Image", "source", "Source", PropKind.Url, new PropValue.Url("")),
+            S("Border Image", "border.left", "Border left", PropKind.Int, new PropValue.Int(0)),
+            S("Border Image", "border.right", "Border right", PropKind.Int, new PropValue.Int(0)),
+            S("Border Image", "border.top", "Border top", PropKind.Int, new PropValue.Int(0)),
+            S("Border Image", "border.bottom", "Border bottom", PropKind.Int, new PropValue.Int(0)),
+            S("Border Image", "horizontalTileMode", "Tile mode H", tile, E("BorderImage.Stretch")),
+            S("Border Image", "verticalTileMode", "Tile mode V", tile, E("BorderImage.Stretch")));
+        Add("TextInput", QtQuick, "Basic", container: false, [.. TextProps("Text Input", "Text Input"),
+            S("Text Input", "readOnly", "Read only", PropKind.Bool, B(false)),
+            S("Text Input", "echoMode", "Echo mode", PropKind.Enum("TextInput.Normal", "TextInput.Password", "TextInput.NoEcho", "TextInput.PasswordEchoOnEdit"), E("TextInput.Normal")),
+            S("Text Input", "maximumLength", "Maximum length", PropKind.Int, new PropValue.Int(32767))]);
+        Add("TextEdit", QtQuick, "Basic", container: false, [.. TextProps("Text Edit", "Text Edit"),
+            S("Text Edit", "readOnly", "Read only", PropKind.Bool, B(false))]);
         Add("MouseArea", QtQuick, "Basic", container: true,
             S("Mouse Area", "enabled", "Enabled", PropKind.Bool, B(true)),
             S("Mouse Area", "hoverEnabled", "Hover enabled", PropKind.Bool, B(false)));
@@ -290,6 +313,9 @@ public sealed class TypeRegistry
             S("View", "flow", "Flow", PropKind.Enum("GridView.FlowLeftToRight", "GridView.FlowTopToBottom"), E("GridView.FlowLeftToRight")),
             S("View", "clip", "Clip", PropKind.Bool, B(false)));
         Add("Repeater", QtQuick, "Views", container: false, model);
+        Add("PathView", QtQuick, "Views", container: false, model, current,
+            S("View", "offset", "Offset", PropKind.Number, N(0)),
+            S("View", "interactive", "Interactive", PropKind.Bool, B(true)));
         Add("Loader", QtQuick, "Views", container: false,
             S("Loader", "source", "Source", PropKind.Url, new PropValue.Url("")),
             S("Loader", "active", "Active", PropKind.Bool, B(true)));

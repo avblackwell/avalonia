@@ -50,6 +50,8 @@ internal sealed class ItemObject : ObjectInstance
             return true;
         if (StackMembers.Contains(name) && item.TypeName == "StackView")
             return true;
+        if (ViewMembers.Contains(name) && Views.IsView(item.TypeName))
+            return true;
         if (name is "containsMouse" or "hovered" or "pressed" && item.TypeName is "MouseArea" or "Button" or "CheckBox" or "Switch" or "Slider" or "TextField" or "MenuItem")
             return true;
         if (name is "parent" or "children" or "visibleChildren" or "objectName" or "implicitWidth" or "implicitHeight"
@@ -62,6 +64,27 @@ internal sealed class ItemObject : ObjectInstance
     }
 
     private static readonly HashSet<string> StackMembers = ["push", "pop", "replace", "clear", "depth", "empty"];
+
+    private static readonly HashSet<string> ViewMembers = ["count", "incrementCurrentIndex", "decrementCurrentIndex"];
+
+    /// <summary>A view's <c>count</c>, and the methods that move its current item, wrapping as a PathView does.</summary>
+    private JsValue ViewMember(SceneLayout layout, string name)
+    {
+        var count = layout.ViewCells(Id).Count;
+        if (name == "count")
+            return count;
+        return new Jint.Runtime.Interop.ClrFunction(Engine, name, (_, _) =>
+        {
+            if (Session is { } session && count > 0)
+            {
+                var current = (int)layout.Number(Id, "currentIndex") + (name == "incrementCurrentIndex" ? 1 : -1);
+                var wraps = layout.Document[Id].TypeName == "PathView";
+                current = wraps ? ((current % count) + count) % count : Math.Clamp(current, 0, count - 1);
+                session.Write(Id, "currentIndex", (double)current);
+            }
+            return JsValue.Undefined;
+        });
+    }
 
     private JsValue StackMember(PlaySession session, string name)
     {
@@ -157,6 +180,8 @@ internal sealed class ItemObject : ObjectInstance
             return PopupMethod(running, name);
         if (Session is { } stacking && item.TypeName == "StackView" && StackMembers.Contains(name))
             return StackMember(stacking, name);
+        if (Views.IsView(item.TypeName) && ViewMembers.Contains(name))
+            return ViewMember(layout, name);
         switch (name)
         {
             case "state":
