@@ -4,6 +4,7 @@
         xmlns:c="using:DesignStudio.Studio.Controls"
         xmlns:v="using:DesignStudio.Studio.Views"
         xmlns:proj="using:DesignStudio.Scene.Projects"
+        xmlns:ev="using:DesignStudio.Scene.Eval"
         x:Class="DesignStudio.Studio.Views.MainWindow"
         x:Name="Root"
         x:DataType="vm:EditorViewModel"
@@ -116,6 +117,9 @@
         <Button Classes="flat" Content="✕ Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <Button Classes="flat" Content="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Run the design on the canvas (F5)" />
+        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <ToggleButton Classes="flat" Content="⌗ Snap" IsChecked="{Binding Snapping}"
+                      ToolTip.Tip="Snap to the parent and siblings while moving and resizing (hold Ctrl to skip)" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <Button Classes="flat" Content="−" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" />
         <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
@@ -771,7 +775,7 @@
           <ToolDock Id="PropertiesDock" Alignment="Right" Proportion="0.24">
             <Tool Id="Properties" Title="Properties" CanClose="False">
               <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select an item to see its properties."
+                <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select one item to see its properties."
                            IsVisible="{Binding !PropertyGroups.Count}" />
                 <ScrollViewer>
                   <StackPanel>
@@ -835,6 +839,50 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <!-- Align and distribute: for two or more items. -->
+                  <Expander Header="Align" IsExpanded="True" HorizontalAlignment="Stretch" Margin="6,0,10,4" Padding="8,4"
+                            IsVisible="{Binding CanArrange}">
+                    <StackPanel Spacing="4">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="Align to" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <ComboBox FontSize="12" MinWidth="120" ItemsSource="{x:Static vm:EditorViewModel.AlignTargets}" SelectedItem="{Binding AlignTarget}"
+                                  ToolTip.Tip="Line up with the selection's bounds, the root item, or the first selected item" />
+                      </StackPanel>
+                      <WrapPanel>
+                        <TextBlock Text="Align" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <Button Classes="flat" Content="Left" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Left}" ToolTip.Tip="Align left edges" />
+                        <Button Classes="flat" Content="Center" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.HorizontalCenter}" ToolTip.Tip="Align horizontal centers" />
+                        <Button Classes="flat" Content="Right" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Right}" ToolTip.Tip="Align right edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Width="90" />
+                        <Button Classes="flat" Content="Top" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Top}" ToolTip.Tip="Align top edges" />
+                        <Button Classes="flat" Content="Middle" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.VerticalCenter}" ToolTip.Tip="Align vertical centers" />
+                        <Button Classes="flat" Content="Bottom" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Bottom}" ToolTip.Tip="Align bottom edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Text="Distribute" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <Button Classes="flat" Content="Left" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Left}" ToolTip.Tip="Space evenly: left edges" />
+                        <Button Classes="flat" Content="Center" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.HorizontalCenter}" ToolTip.Tip="Space evenly: horizontal centers" />
+                        <Button Classes="flat" Content="Right" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Right}" ToolTip.Tip="Space evenly: right edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Width="90" />
+                        <Button Classes="flat" Content="Top" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Top}" ToolTip.Tip="Space evenly: top edges" />
+                        <Button Classes="flat" Content="Middle" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.VerticalCenter}" ToolTip.Tip="Space evenly: vertical centers" />
+                        <Button Classes="flat" Content="Bottom" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Bottom}" ToolTip.Tip="Space evenly: bottom edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Text="Spacing" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <Button Classes="flat" Content="Across" Command="{Binding DistributeSpacingCommand}" CommandParameter="Horizontal"
+                                ToolTip.Tip="Equal gaps between the items, left to right" />
+                        <Button Classes="flat" Content="Down" Command="{Binding DistributeSpacingCommand}" CommandParameter="Vertical"
+                                ToolTip.Tip="Equal gaps between the items, top to bottom" />
+                        <TextBox Classes="prop" Width="60" Margin="4,0,0,0" Text="{Binding DistributeGap}" PlaceholderText="even"
+                                 ToolTip.Tip="The gap to leave; empty shares the space evenly" />
+                      </WrapPanel>
+                    </StackPanel>
+                  </Expander>
                   <!-- Gradient: for Rectangles and shapes with a fill. -->
                   <Expander Header="Gradient" IsExpanded="True" HorizontalAlignment="Stretch" Margin="6,0,10,8" Padding="8,4"
                             IsVisible="{Binding GradientEditor, Converter={x:Static ObjectConverters.IsNotNull}}">

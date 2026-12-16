@@ -577,6 +577,11 @@ public sealed class SceneLayout
         return new Rect(x, y, width, height);
     }
 
+    /// <summary>Whether anchors, a positioner or a layout place the item along an axis, so moving it there by
+    /// setting x or y would do nothing.</summary>
+    public bool PlacedOnAxis(ItemId id, bool horizontal) =>
+        Document[id].Parent is not { } parent || Positioners.Contains(Document[parent].TypeName) || Anchored(id, horizontal);
+
     private bool Anchored(ItemId id, bool horizontal)
     {
         bool Has(string a) => Document.Value(id, $"anchors.{a}", State) is not null;

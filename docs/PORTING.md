@@ -104,7 +104,10 @@ the rule that each layer below the UI has no UI dependency.
    logic helpers, the list model editor, flicking by drag, dragging PathView path points.
    The editor's clipboard (`Scene/Fragments.cs`), the color picker (Avalonia's `ColorView`) and
    the gradient editor (`Scene/Gradients.cs`, `Controls/GradientBar.cs` for
-   `gradient_editor.rs`) are done.
+   `gradient_editor.rs`) are done, and so are snapping (`Scene/Snapping.cs` for `snap.rs`) and
+   align and distribute (`Scene/Eval/Arrange.cs`, from `layout_commands.rs`). Still to port:
+   the rotation handle, snapping with anchors, the anchors editor and the snapping gaps in
+   Preferences.
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
    Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,

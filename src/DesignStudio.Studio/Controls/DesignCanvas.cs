@@ -10,8 +10,11 @@ namespace DesignStudio.Studio.Controls;
 
 /// <summary>
 /// The 2D design surface: the scene as Qt shows it, with the selection drawn on top. Click to
-/// select (Shift or Ctrl adds), drag to move, drag a marker to resize, Escape cancels a drag,
-/// Ctrl with the wheel zooms.
+/// select (Shift or Ctrl adds), drag to move, drag a marker to resize (Shift keeps the aspect
+/// ratio, Alt resizes around the center), Escape cancels a drag, Ctrl with the wheel zooms.
+/// Moving and resizing snap to the parent's edges, padding and center and to the siblings'
+/// edges, centers and spacing, unless Snap is off or Ctrl is held; the lines snapped to show
+/// while dragging.
 /// </summary>
 public sealed class DesignCanvas : SceneView
 {
@@ -26,6 +29,13 @@ public sealed class DesignCanvas : SceneView
     private bool _moved;
     private List<(ItemId Id, Scene.Rect Start)> _dragItems = [];
     private ItemId? _hover;
+    private static readonly IBrush GuideBrush = new SolidColorBrush(Color.Parse("#e0459b"));
+    /// <summary>The dragged items' bounds in scene coordinates, the lines they snap to, and the parent's origin.</summary>
+    private Scene.Rect _dragBounds;
+    private SnapTargets? _targets;
+    private Point _parentOrigin;
+    /// <summary>The lines the drag snapped to, drawn while dragging: true for a vertical line at x.</summary>
+    private readonly List<(bool Vertical, double At)> _guides = [];
 
     public DesignCanvas()
     {
@@ -92,6 +102,13 @@ public sealed class DesignCanvas : SceneView
             for (var i = 1; i < points.Count; i++)
                 context.DrawLine(pen, new Point(box.X + points[i - 1].X, box.Y + points[i - 1].Y), new Point(box.X + points[i].X, box.Y + points[i].Y));
         }
+        if (_dragging && _guides.Count > 0)
+        {
+            var root = layout.SceneRect(layout.Document.RootId);
+            var pen = new Pen(GuideBrush, thin);
+            foreach (var (vertical, at) in _guides)
+                context.DrawLine(pen, vertical ? new Point(at, root.Y) : new Point(root.X, at), vertical ? new Point(at, root.Bottom) : new Point(root.Right, at));
+        }
         if (_editor.Selection is [var single] && single != layout.Document.RootId && layout.Document.Contains(single))
         {
             foreach (var handle in Handles(layout.SceneRect(single)))
@@ -137,6 +154,7 @@ public sealed class DesignCanvas : SceneView
         if (movable.Count == 0)
             return;
         _dragItems = movable.Select(id => (id, layout.Geometry(id))).ToList();
+        PrepareSnapping(layout, movable);
         _dragging = true;
         _moved = false;
         e.Pointer.Capture(this);
@@ -164,20 +182,43 @@ public sealed class DesignCanvas : SceneView
             return;
         _moved = true;
         var changes = new List<(ItemId, string, double)>();
+        var threshold = _editor.Snapping && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 && _targets is not null
+            ? Scene.Snapping.ThresholdPx / Zoom : -1;
+        _guides.Clear();
         if (_handle >= 0)
         {
             var (id, r) = _dragItems[0];
-            double x = r.X, y = r.Y, w = r.Width, h = r.Height;
-            if (_handle is 0 or 6 or 7) { x += Math.Min(dx, w - 1); w = Math.Max(1, w - dx); }
-            if (_handle is 2 or 3 or 4) w = Math.Max(1, w + dx);
-            if (_handle is 0 or 1 or 2) { y += Math.Min(dy, h - 1); h = Math.Max(1, h - dy); }
-            if (_handle is 4 or 5 or 6) h = Math.Max(1, h + dy);
-            changes.AddRange([(id, "x", x), (id, "y", y), (id, "width", w), (id, "height", h)]);
+            var targets = _targets;
+            var origin = _parentOrigin;
+            var rect = Scene.Snapping.Resize(r, ResizeHandle.All[_handle], Math.Round(dx), Math.Round(dy),
+                fromCenter: (e.KeyModifiers & KeyModifiers.Alt) != 0, keepAspect: (e.KeyModifiers & KeyModifiers.Shift) != 0,
+                (horizontal, v) =>
+                {
+                    if (threshold < 0 || targets is null)
+                        return v;
+                    var at = (horizontal ? origin.X : origin.Y) + v;
+                    if (Scene.Snapping.Nearest([at], horizontal ? targets.Xs : targets.Ys, threshold) is not { } hit)
+                        return v;
+                    _guides.Add((horizontal, hit.Line));
+                    return v + hit.Offset;
+                });
+            changes.AddRange([(id, "width", rect.Width), (id, "height", rect.Height)]);
+            if (rect.X != r.X)
+                changes.Add((id, "x", rect.X));
+            if (rect.Y != r.Y)
+                changes.Add((id, "y", rect.Y));
         }
         else
         {
+            var (sdx, sdy, hx, hy) = _targets is { } targets
+                ? Scene.Snapping.Move(_dragBounds, Math.Round(dx), Math.Round(dy), targets, threshold)
+                : (dx, dy, null, null);
+            if (hx is { } gx)
+                _guides.Add((true, gx.Line));
+            if (hy is { } gy)
+                _guides.Add((false, gy.Line));
             foreach (var (id, r) in _dragItems)
-                changes.AddRange([(id, "x", r.X + dx), (id, "y", r.Y + dy)]);
+                changes.AddRange([(id, "x", r.X + sdx), (id, "y", r.Y + sdy)]);
         }
         _editor.UpdateGesture(changes);
     }
@@ -202,11 +243,32 @@ public sealed class DesignCanvas : SceneView
         InvalidateVisual();
     }
 
+    /// <summary>The lines a drag of <paramref name="ids"/> snaps to: their parent's and the other children's.</summary>
+    private void PrepareSnapping(SceneLayout layout, IReadOnlyList<ItemId> ids)
+    {
+        _targets = null;
+        _guides.Clear();
+        var doc = layout.Document;
+        if (doc[ids[0]].Parent is not { } parent || ids.Any(id => doc[id].Parent != parent))
+            return;
+        var rects = ids.Select(layout.SceneRect).ToList();
+        var left = rects.Min(r => r.X);
+        var top = rects.Min(r => r.Y);
+        _dragBounds = new Scene.Rect(left, top, rects.Max(r => r.Right) - left, rects.Max(r => r.Bottom) - top);
+        var parentRect = layout.SceneRect(parent);
+        _parentOrigin = new Point(parentRect.X, parentRect.Y);
+        var siblings = doc[parent].Children
+            .Where(c => !ids.Contains(c) && layout.IsVisual(doc[c]) && layout.IsShown(c))
+            .Select(layout.SceneRect).ToList();
+        _targets = new SnapTargets(parentRect, siblings, _editor?.SnapPadding ?? Scene.Snapping.DefaultGap, _editor?.SnapSpacing ?? Scene.Snapping.DefaultGap);
+    }
+
     private void FinishDrag(bool commit)
     {
         if (!_dragging)
             return;
         _dragging = false;
+        _guides.Clear();
         _editor?.EndGesture(commit && _moved);
     }
 

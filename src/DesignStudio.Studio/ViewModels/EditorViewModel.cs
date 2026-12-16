@@ -389,6 +389,7 @@ public sealed partial class EditorViewModel : ObservableObject
         }
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(CanArrange));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
@@ -409,6 +410,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshProperties();
         RefreshKeyable();
         OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(CanArrange));
         DeleteCommand.NotifyCanExecuteChanged();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
