@@ -83,6 +83,12 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   with `onFinished` ends. Try `examples/timeline/intro.qml`.
 
   ![The Timeline view with examples/timeline/intro.qml](docs/screenshots/studio-timeline.png)
+- **Curves**: the current timeline's number properties as curves, frames across and values up.
+  Pick the curves shown and lock ones you don't want to change; drag a keyframe to another frame
+  and value, drag the handles of the spline into the selected keyframe, make it Linear or a
+  Spline, double-click a curve to add a keyframe, and Delete removes one.
+
+  ![The Curves view with examples/timeline/intro.qml](docs/screenshots/studio-curves.png)
 - **Easing curve editor**: ∿ beside a keyframe's or a transition bar's easing opens it. Pick one of
   Qt's named curves, or edit a Bezier curve: drag its points and handles, double-click to add a
   point, type the numbers of `easing.bezierCurve`, preview it at a duration, and save curves to a

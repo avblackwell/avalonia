@@ -68,8 +68,9 @@ the rule that each layer below the UI has no UI dependency.
    (`EasingEditorViewModel`, `Controls/EasingGraph.cs` for `easing_editor.rs`): presets, multi-segment
    Bezier curves with draggable points and handles, text, preview and a saved-curve library, for
    keyframes and transition bars (written as `easing.bezierCurve`). Dragging keyframes to
-   other frames and transition bars and their ends is done too. Still to port: the Curves view
-   (`panels/curves.rs`).
+   other frames and transition bars and their ends is done too, and so is the Curves view
+   (`EditorViewModel.Curves.cs`, `Controls/CurvesGraph.cs` for `panels/curves.rs`): shown and
+   locked curves, dragging keyframes and spline handles, Linear/Spline, adding and deleting.
 4. **Connections.** Done: a Connections view with the selected item's signal handlers (add,
    edit, remove), bindings and custom properties (`property real speed: 1.5`), and
    `Connections { target: ...; function onClicked() { ... } }` objects (`SignalConnections.cs`):

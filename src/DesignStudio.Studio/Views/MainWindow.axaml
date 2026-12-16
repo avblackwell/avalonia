@@ -423,6 +423,41 @@
                   </ScrollViewer>
                 </DockPanel>
               </Tool>
+              <Tool Id="Curves" Title="Curves" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="8,4,8,0">
+                    <ComboBox ItemsSource="{Binding TimelineNames}" SelectedItem="{Binding CurrentTimeline}" MinWidth="120" PlaceholderText="No timeline" Margin="0,0,8,4" />
+                    <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,0,4" IsVisible="{Binding HasSelectedKeyframe}">
+                      <TextBlock Text="{Binding SelectedKeyframe.Tip, FallbackValue=''}" Classes="dim" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <Button Classes="flat" Content="Linear" Command="{Binding LinearIntoKeyframeCommand}" ToolTip.Tip="A straight line into the selected keyframe" />
+                      <Button Classes="flat" Content="Spline" Command="{Binding SplineIntoKeyframeCommand}" ToolTip.Tip="An ease into the selected keyframe, with handles to drag" />
+                      <Button Classes="flat" Content="∿ Curve" Command="{Binding EditKeyframeCurveCommand}" ToolTip.Tip="Edit the easing curve into the selected keyframe" />
+                      <Button Classes="flat" Content="✕ Keyframe" Command="{Binding DeleteCurveKeyframeCommand}" ToolTip.Tip="Delete the selected keyframe" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !HasTimeline}"
+                             Text="No timelines. Add one in the Timeline view and key number properties to see their curves here." />
+                  <ScrollViewer DockPanel.Dock="Left" Width="180" Margin="8,0,0,8" IsVisible="{Binding HasTimeline}">
+                    <ItemsControl ItemsSource="{Binding CurveTracks}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CurveTrackViewModel">
+                          <DockPanel Margin="0,1">
+                            <ToggleButton DockPanel.Dock="Right" Classes="flat" Content="🔒" FontSize="11" Padding="4,0"
+                                          IsChecked="{Binding IsLocked}" ToolTip.Tip="Lock the curve against edits" />
+                            <CheckBox IsChecked="{Binding IsShown}" ToolTip.Tip="Show the curve">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                            </CheckBox>
+                          </DockPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <c:CurvesGraph Margin="8,0,8,8" IsVisible="{Binding HasTimeline}" />
+                </DockPanel>
+              </Tool>
               <Tool Id="Connections" Title="Connections" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
                   <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select one item to see what it does."

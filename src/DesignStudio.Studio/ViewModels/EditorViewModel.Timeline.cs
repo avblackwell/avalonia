@@ -85,7 +85,11 @@ public sealed partial class EditorViewModel
 
     partial void OnCurrentTimelineChanged(string? value) => RefreshTracks();
 
-    partial void OnCurrentFrameChanged(double value) => RefreshPropertiesSoon();
+    partial void OnCurrentFrameChanged(double value)
+    {
+        RefreshPropertiesSoon();
+        CurvesChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     partial void OnSelectedKeyframeChanged(KeyframeViewModel? value)
     {
@@ -93,6 +97,7 @@ public sealed partial class EditorViewModel
             key.IsSelected = key == value;
         if (value is not null)
             CurrentFrame = value.Frame;
+        CurvesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void RefreshTimelines()
@@ -133,6 +138,7 @@ public sealed partial class EditorViewModel
                 .FirstOrDefault(k => (k.Track.Target, k.Track.Property) == (selected.Target, selected.Property) && Timelines.SameFrame(k.Frame, selected.Frame));
         }
         OnPropertyChanged(nameof(CanvasTimeline));
+        RefreshCurves();
     }
 
     private void RefreshKeyable()
