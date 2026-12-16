@@ -1,0 +1,71 @@
+# Porting the GPUI editor to Avalonia
+
+The Rust editor ([avblackwell/gpui](https://github.com/avblackwell/gpui)) has four crates and
+about 86,000 lines. This repository ports it in the same shape, a layer at a time, keeping
+the rule that each layer below the UI has no UI dependency.
+
+## How the pieces map
+
+| Rust | C# | Notes |
+| --- | --- | --- |
+| `scene::SceneDocument`, `Item`, `State` | `DesignStudio.Scene.SceneDocument`, `Item`, `State` | A flat arena keyed by `ItemId`. Ids loaded from a file derive from QML ids with the same UUID v5 namespace as the Rust code. |
+| `scene::Op`, `Applied`, `Transaction` | `Op` records, `SceneDocument.Apply` / `ApplyAll` | Each op returns its inverse; `ApplyAll` is all or nothing. |
+| `scene::History`, `Gesture` | `History<TMeta>`, `Gesture<TMeta>` | Same coalescing window (500 ms) and saved-position tracking. |
+| `scene::qml::syntax` | `Qml/Syntax.cs` (`QmlParser`) | A line-for-line port of the structural parser: JavaScript is kept as text. |
+| `scene::qml::read` / `write` | `QmlReader` / `QmlWriter` | See "Saving" below. |
+| `scene::TypeRegistry` | `TypeRegistry` | Types as data; the Properties view is generated from them. |
+| `scene::eval` (expr, layout) | `Eval/SceneLayout` + `DesignStudio.Runtime` | Bindings are evaluated by Jint instead of a hand-written evaluator, so any JavaScript works. |
+| `runtime` (Boa) | `DesignStudio.Runtime` (Jint) | `ScriptRuntime` for bindings, `PlaySession` for Play mode. `prelude.js` holds QML's helpers. |
+| `player` (render, paint) | `DesignStudio.Player` (`SceneView`, `Painter`) | Avalonia `DrawingContext` instead of GPUI's painter. |
+| `studio` (workspace, panels) | `DesignStudio.Studio` | MVVM: `EditorViewModel` holds the document and history; views bind to it. |
+
+## Done
+
+- Scene model, ops with inverses, undo/redo with coalescing and gestures, save point / dirty.
+- QML parser (header, objects, members, groups, arrays, comments, strings, templates, regexes),
+  reader (ids, literals by property kind, groups, custom properties, root states with
+  `PropertyChanges`, `extend`, `when` and the default state) and writer.
+- Layout: anchors (fill, centerIn, edges, centers, margins, offsets), Row, Column, Flow, Grid,
+  RowLayout, ColumnLayout (fill and preferred sizes), implicit sizes of text, images and controls.
+- Bindings in Jint with every item reachable by id, the file's root in scope, binding loops and
+  errors reported instead of thrown.
+- Drawing: Rectangle (radius, border, gradients), Text and Label (font, wrap, alignment), Image
+  (fill modes), Window, and the Basic style's Button, CheckBox, Switch, Slider, ProgressBar and
+  TextField; opacity, rotation, clip, z order.
+- Editor: Navigator, Components, 2D canvas (select, move, resize, hover, zoom), Properties,
+  Code (two-way), States, Output, Play mode, menus and shortcuts, open and save.
+- Design Player app.
+
+## Next, in order
+
+1. **Format-preserving save.** The Rust writer keeps each member's original text, order and
+   comments, and only rewrites the lines an edit touches. The C# writer keeps unchanged values'
+   text but writes every object one member per line and puts children after other members.
+   Port `qml/write.rs`'s `QmlSource` layout tracking.
+2. **Docking and workspaces.** The Rust editor docks every view in tab groups with saved
+   workspaces (Design, Animation, Code, Basic). Use [Dock.Avalonia](https://github.com/wieslawsoltes/Dock)
+   (12.x supports Avalonia 12) and port `dock/workspaces.rs`'s JSON format.
+3. **Transitions, Timeline and Curves** (`scene::transition`, `scene::timeline`, `runtime::animate`,
+   `panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
+4. **Connections, Bindings and custom Properties views** (`scene::logic`, `panels/connections.rs`).
+5. **Play mode beyond clicks**: hover, drag targets, the wheel, keys and focus, Timers, animations
+   and Behaviors, text input, ListModel and views' delegates, Loader, StackView, popups
+   (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
+6. **Projects**: Welcome page, New Project presets, `.qmlproject`, project components and modules,
+   Assets view, placeholder data, design tokens, translations (`welcome.rs`, `templates.rs`,
+   `assets.rs`, `design_tokens.rs`, `translations.rs`, `placeholder.rs`).
+7. **More types and styles**: the rest of Qt Quick Controls and their Fusion, Material,
+   Universal and Imagine looks (`controls_paint.rs`), Studio Components shapes
+   (`studio_shapes.rs`, `shape_paint.rs`), logic helpers, list views.
+8. **Issues view, QML debugger, Performance view, packaging** (`diagnostics.rs`, `debugger/`,
+   `profiler.rs`, `.github/workflows/package.yml` → `dotnet publish` per platform).
+
+## Decisions
+
+- **.NET 10 and Avalonia 12.2.** Avalonia 12 targets .NET 10 and compiles bindings by default.
+- **Jint instead of a port of Boa.** Jint is a mature JavaScript interpreter for .NET; with it,
+  bindings get full JavaScript, so `scene::eval::expr` did not need porting.
+- **Fluent2 theme, dark by default**, as the Avalonia 12 templates use.
+- **Unknown members are kept as text on their item** (`Item.Preserved`), which is simpler than
+  the Rust editor's source map but loses their position relative to child items. Format-preserving
+  save (step 1 above) replaces this.

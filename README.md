@@ -1,0 +1,70 @@
+# Design Studio (Avalonia)
+
+A Qt Design Studio-style editor for Qt Quick designs, built with .NET 10 and
+[Avalonia UI](https://avaloniaui.net) 12. It is a port of the GPUI editor in
+[avblackwell/gpui](https://github.com/avblackwell/gpui): the same document model, the same
+QML files, and the same idea that designs run and draw **without Qt installed**.
+
+![The editor with the dashboard example open](docs/screenshots/studio.png)
+
+## Projects
+
+| Project | Rust crate | What it is |
+| --- | --- | --- |
+| `src/DesignStudio.Scene` | `scene` | The document model: items, typed properties, states, reversible ops, undo history, the QML parser, reader and writer, and layout (anchors, positioners, layouts). No UI dependency. |
+| `src/DesignStudio.Runtime` | `runtime` | Runs a design's JavaScript in [Jint](https://github.com/sebastienros/jint): bindings, handlers, functions, states' `when`, and QML's helpers (`qsTr`, `"%1".arg()`, `Qt.lighter`, ...). No UI dependency. |
+| `src/DesignStudio.Player` | `player` | `SceneView`, an Avalonia control that draws a design as Qt Quick shows it, and runs it when given a `PlaySession`. |
+| `src/DesignStudio.Player.App` | `player` (bin) | `design-player`: opens a `.qml` file in its own window and runs it. |
+| `src/DesignStudio.Studio` | `studio` | `design-studio`: the editor. |
+| `tests/*` | `tests/` | xUnit v3 tests, including headless Avalonia tests that drive the editor and save a screenshot. |
+
+## What works
+
+- **Open and save QML** (`.qml`, `.ui.qml`). Values you do not change are written back with the
+  text they were read with; everything the editor does not model (handlers, functions,
+  `Timer`s, gradients, comments inside unknown objects) is kept and written back.
+- **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas.
+- **Components**: the built-in types grouped like Qt Design Studio (Basic, Controls, Positioner,
+  Layout). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
+- **2D canvas**: drawn as Qt would show it, with bindings evaluated, anchors, Row / Column /
+  Flow / Grid, RowLayout / ColumnLayout, gradients, images, text and basic controls. Click to
+  select (Shift or Ctrl adds), drag to move, drag a marker to resize, Escape cancels, Ctrl with
+  the wheel zooms.
+- **Properties**: generated from each type's description. Type a value and press Enter;
+  anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets.
+- **States**: a chip per state; edits made with a state selected are stored as that state's
+  `PropertyChanges`. ☆ marks the state the design starts in.
+- **Code**: the scene as QML, kept in step both ways. Typed code applies once it parses, as one
+  undo step; a syntax error names its line and the design stays as it was.
+- **Play** (F5): runs the design on the canvas. Clicks go to its MouseAreas, buttons and check
+  boxes; `onClicked`, functions and `Component.onCompleted` run; values code writes break their
+  bindings, as in Qt; states follow their `when` and `state = "..."`. The file never changes.
+  `console.log` goes to the Output view.
+- **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
+  and a drag is one step.
+
+See [docs/PORTING.md](docs/PORTING.md) for how the Rust code maps onto this one and what is
+still to port.
+
+## Build and run
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```sh
+dotnet build DesignStudio.slnx
+dotnet run --project src/DesignStudio.Studio -- examples/dashboard/dashboard.qml
+dotnet run --project src/DesignStudio.Player.App -- examples/dashboard/dashboard.qml
+dotnet test DesignStudio.slnx
+```
+
+The editor tests run headless and save `studio-dashboard.png` to `$SCREENSHOT_DIR` (or the
+test output folder). Set `AVALONIA_TELEMETRY_OPTOUT=1` to turn off Avalonia's build telemetry.
+
+## Conventions
+
+- Central package versions in `Directory.Packages.props`, shared settings in
+  `Directory.Build.props` (nullable on, warnings are errors), as Avalonia 12's own repository does.
+- The document changes only through `Op`s, each of which returns its inverse; `History`
+  records them, so every feature gets undo for free.
+- The view models use [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)
+  source generators; views use compiled bindings (`x:DataType`).
