@@ -72,8 +72,12 @@ public sealed class TypeRegistry
         copy._types.AddRange(_types);
         foreach (var (name, source) in _sources)
             copy._sources[name] = source;
+        copy.Singletons = Singletons;
         return copy;
     }
+
+    /// <summary>The project's singletons, such as <c>Constants</c>, which bindings read as globals.</summary>
+    public IReadOnlyList<Projects.Singleton> Singletons { get; set; } = [];
 
     /// <summary>Registers a project component: its type and the QML text it is read from.</summary>
     public void RegisterComponent(TypeInfo info, string text, string? path = null)

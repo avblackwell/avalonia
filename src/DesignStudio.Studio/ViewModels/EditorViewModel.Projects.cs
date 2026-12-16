@@ -11,15 +11,9 @@ public sealed partial class EditorViewModel
 {
     private List<Asset> _allAssets = [];
 
-    /// <summary>The types a file at <paramref name="path"/> can use: the built-in ones and the components in its folder.</summary>
-    public static TypeRegistry TypesFor(string path)
-    {
-        var full = Path.GetFullPath(path);
-        var stem = Path.GetFileNameWithoutExtension(full);
-        if (stem.EndsWith(".ui", StringComparison.Ordinal))
-            stem = stem[..^3];
-        return Scene.Components.ProjectTypes(Path.GetDirectoryName(full), TypeRegistry.Builtin, skip: stem);
-    }
+    /// <summary>The types a file at <paramref name="path"/> can use: the built-in ones, the components in its folder and
+    /// the project modules it imports, with the project's singletons.</summary>
+    public static TypeRegistry TypesFor(string path) => Modules.FileTypes(path, TypeRegistry.Builtin);
 
     /// <summary>The folder the Assets view lists: the project's, else the open file's.</summary>
     public string? AssetRoot => BaseDirectory is { } dir ? Scene.Components.ProjectRoot(dir) ?? dir : null;

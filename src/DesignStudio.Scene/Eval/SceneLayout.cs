@@ -45,6 +45,7 @@ public sealed class SceneLayout
     // ---- Component instances ----
 
     private readonly Dictionary<ItemId, SceneLayout?> _instances = new();
+    private readonly Dictionary<string, Vec2> _componentSizes = new();
 
     /// <summary>How many component files deep this layout is; instances stop at four, so a component that
     /// holds itself ends.</summary>
@@ -459,8 +460,15 @@ public sealed class SceneLayout
                 return ContentSize(id);
             default:
                 // A project component is as big as its file's root.
-                if (Document.Types.IsComponent(item.TypeName) && Document.Types.Get(item.TypeName) is { } type)
-                    return new Vec2(type.Prop("width")?.Default.AsDouble() ?? 0, type.Prop("height")?.Default.AsDouble() ?? 0);
+                if (Document.Types.Source(item.TypeName) is { } source && Depth < 4 && source.Document(Document.Types) is { } file)
+                {
+                    if (!_componentSizes.TryGetValue(item.TypeName, out var size))
+                    {
+                        var r = new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1 }.Geometry(file.RootId);
+                        _componentSizes[item.TypeName] = size = new Vec2(r.Width, r.Height);
+                    }
+                    return size;
+                }
                 return default;
         }
     }

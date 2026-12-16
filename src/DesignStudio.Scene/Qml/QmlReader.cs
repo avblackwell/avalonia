@@ -12,7 +12,7 @@ public sealed class QmlLoadException(string message) : Exception(message);
 public static partial class QmlReader
 {
     [GeneratedRegex(@"^(?:(?<ro>readonly)\s+)?(?:(?:default|required)\s+)?property\s+(?<type>[\w.<>]+)\s+(?<name>\w+)\s*(?::\s*(?<value>[\s\S]*))?$")]
-    private static partial Regex PropertyDeclaration();
+    internal static partial Regex PropertyDeclaration();
 
     /// <exception cref="QmlSyntaxException">The text does not parse.</exception>
     /// <exception cref="QmlLoadException">It parses but its root is not an editable type.</exception>

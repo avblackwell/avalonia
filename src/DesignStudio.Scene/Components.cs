@@ -23,7 +23,7 @@ public static class Components
         name.Length > 0 && char.IsAsciiLetterUpper(name[0]) && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
     /// <summary>The type component <paramref name="name"/> defined by <paramref name="file"/> has.</summary>
-    public static TypeInfo ComponentType(string name, SceneDocument file)
+    public static TypeInfo ComponentType(string name, SceneDocument file, string module = "")
     {
         var root = file.Root;
         var baseType = file.Types.Get(root.TypeName) ?? file.Types.Get("Item")!;
@@ -69,7 +69,7 @@ public static class Components
             props.Add(new PropSpec(custom.Name, custom.Name, "Component", kind, def));
         }
         // Items dropped on an instance go next to it, as with controls.
-        return new TypeInfo(name, "", Container: false, Visual: baseType.Visual, Group, props);
+        return new TypeInfo(name, module, Container: false, Visual: baseType.Visual, Group, props);
     }
 
     private static PropValue Default(PropKind kind) => kind switch
@@ -122,23 +122,44 @@ public static class Components
         var types = baseTypes.Clone();
         if (dir is null || !Directory.Exists(dir))
             return types;
-        var pending = new List<(string Name, string Text, string Path)>();
+        var pending = new List<PendingComponent>();
         foreach (var path in Directory.EnumerateFiles(dir, "*.qml").Order(StringComparer.Ordinal))
         {
-            var stem = Path.GetFileNameWithoutExtension(path);
-            if (stem.EndsWith(".ui", StringComparison.Ordinal))
-                stem = stem[..^3];
+            var stem = TypeNameOf(path);
             if (!IsComponentName(stem) || baseTypes.Get(stem) is not null || stem == skip || pending.Any(p => p.Name == stem))
                 continue;
-            try
-            {
-                pending.Add((stem, File.ReadAllText(path), path));
-            }
-            catch (IOException)
-            {
-            }
+            if (Read(path) is { } text)
+                pending.Add(new PendingComponent(stem, text, path, ""));
         }
-        // Each pass reads the files whose types are now known; stop when a pass reads none.
+        ReadComponents(types, pending);
+        return types;
+    }
+
+    /// <summary>The type a file defines: its name without <c>.qml</c> or <c>.ui.qml</c>.</summary>
+    public static string TypeNameOf(string path)
+    {
+        var stem = Path.GetFileNameWithoutExtension(path);
+        return stem.EndsWith(".ui", StringComparison.Ordinal) ? stem[..^3] : stem;
+    }
+
+    internal static string? Read(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    internal sealed record PendingComponent(string Name, string Text, string Path, string Module);
+
+    /// <summary>Registers components. Each pass reads the files whose types are now known; files that use each
+    /// other read together, and files that do not read are left out.</summary>
+    internal static void ReadComponents(TypeRegistry types, List<PendingComponent> pending)
+    {
         while (pending.Count > 0)
         {
             var before = pending.Count;
@@ -158,12 +179,11 @@ public static class Components
                 {
                     continue;
                 }
-                types.RegisterComponent(ComponentType(entry.Name, file), entry.Text, entry.Path);
+                types.RegisterComponent(ComponentType(entry.Name, file, entry.Module), entry.Text, entry.Path);
             }
             if (pending.Count == before)
                 break;
         }
-        return types;
     }
 
     /// <summary>Whether QML <paramref name="text"/> makes an object of type <paramref name="name"/>.</summary>

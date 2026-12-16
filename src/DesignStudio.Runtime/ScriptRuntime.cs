@@ -101,6 +101,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
     {
         if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision)
             return;
+        DefineSingletons(doc.Types.Singletons);
         if (_namesFor is { } old)
             foreach (var item in old.AllItems())
                 _engine.Global.Delete(item.Name);
@@ -108,6 +109,41 @@ public sealed class ScriptRuntime : IBindingEvaluator
             _engine.SetValue(item.Name, ObjectFor(item.Id));
         _namesFor = doc;
         _namesRevision = doc.Revision;
+    }
+
+    private IReadOnlyList<DesignStudio.Scene.Projects.Singleton>? _singletons;
+
+    /// <summary>Makes the project's singletons, such as <c>Constants</c>, globals. Each property is evaluated in the
+    /// singleton's scope; twice, so one singleton can read another.</summary>
+    private void DefineSingletons(IReadOnlyList<DesignStudio.Scene.Projects.Singleton> singletons)
+    {
+        if (ReferenceEquals(singletons, _singletons))
+            return;
+        if (_singletons is { } old)
+            foreach (var s in old)
+                _engine.Global.Delete(s.Name);
+        _singletons = singletons;
+        foreach (var singleton in singletons)
+            _engine.SetValue(singleton.Name, new JsObject(_engine));
+        for (var pass = 0; pass < 2; pass++)
+        {
+            foreach (var singleton in singletons)
+            {
+                var target = _engine.Global.Get(singleton.Name);
+                foreach (var (prop, source) in singleton.Properties)
+                {
+                    try
+                    {
+                        var fn = _engine.Evaluate($"(function (__s) {{ with (__s) {{ return ({source}\n); }} }})").AsFunctionInstance();
+                        target.AsObject().Set(prop, _engine.Call(fn, JsValue.Undefined, [target]));
+                    }
+                    catch (Exception e) when (e is not OutOfMemoryException)
+                    {
+                        // Left unset: bindings that read it fail as they would for any unknown value.
+                    }
+                }
+            }
+        }
     }
 
     private Function Compile(string source)

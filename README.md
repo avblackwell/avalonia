@@ -37,7 +37,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   Layout, Containers). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
   **My Components** lists the `.qml` files of the open file's folder whose names are types, such
   as `BigButton.qml`: an instance draws its file at its own size, with the values it sets and its
-  `property` and `property alias` declarations as properties.
+  `property` and `property alias` declarations as properties. Components that a project module's
+  `qmldir` lists are there too once the file imports the module (`import Demo`), and the
+  module's singletons, such as `Constants.width`, can be read by any binding.
 - **Assets**: the images, fonts and other files of the project, with thumbnails and a filter.
   ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
   `Image` at its pixel size.
