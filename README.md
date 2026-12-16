@@ -35,6 +35,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   drag tabs to regroup, split or float views.
 - **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
   (saved in the file's Designer block, as Qt Design Studio does).
+- **Logic helpers** (Components > Logic Helpers): And, Or and Not Operator, Min Max, Range and
+  String Mapper, and Bidirectional Binding from `QtQuick.Studio.LogicHelper`. They are not drawn;
+  their outputs (`output`, `outOfRange`, `text`...) follow their inputs, so bindings such as
+  `visible: both.output` work on the canvas and in Play mode, and Connections offers their
+  `onOutputChanged` signals.
 - **Effects**: Qt Quick's `MultiEffect` (`QtQuick.Effects`, in Components under Effects) is a
   known type whose properties show in Properties. The canvas draws an approximation: the source
   item (even when hidden, as Qt does) with a soft shadow, a blur, colorization and brightness;

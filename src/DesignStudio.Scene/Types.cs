@@ -201,6 +201,9 @@ public sealed class TypeRegistry
             S("Mouse Area", "enabled", "Enabled", PropKind.Bool, B(true)),
             S("Mouse Area", "hoverEnabled", "Hover enabled", PropKind.Bool, B(false)));
 
+        foreach (var helper in LogicHelpers.TypeInfos())
+            registry.Register(helper);
+
         // Qt Quick's MultiEffect (QtQuick.Effects): the canvas draws an approximation of its shadow, blur and color
         // effects; its source and mask, which name items, show under Other.
         Add("MultiEffect", Effects, "Effects", container: false,

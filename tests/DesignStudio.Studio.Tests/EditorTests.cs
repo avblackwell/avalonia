@@ -126,6 +126,18 @@ public class EditorTests
     }
 
     [AvaloniaFact]
+    public void AddingALogicHelperImportsItsModule()
+    {
+        var (_, editor) = Open();
+        editor.AddItem("AndOperator");
+        Assert.Contains("import QtQuick.Studio.LogicHelper", editor.Document.Header);
+        Assert.Contains("AndOperator {", editor.CodeText);
+        var helper = editor.Selection.Single();
+        Assert.DoesNotContain(editor.Document[helper].Props.Keys, k => k is "x" or "y" or "width" or "height");
+        Assert.Contains("onOutputChanged", editor.AvailableSignals);
+    }
+
+    [AvaloniaFact]
     public void SavingWritesQmlAndClearsDirty()
     {
         var (_, editor) = Open();

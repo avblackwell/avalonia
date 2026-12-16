@@ -387,6 +387,9 @@ public sealed class SceneLayout
         var key = (id, prop);
         if (_values.TryGetValue(key, out var cached))
             return cached;
+        // A logic helper's outputs follow its inputs.
+        if (Document.Get(id) is { } helper && LogicHelpers.IsOutput(helper.TypeName, prop))
+            return LogicHelpers.Compute(helper.TypeName, prop, input => Raw(id, input));
         if (!_evaluating.Add(key))
             return null; // A binding loop: Qt reports it and leaves the value unset.
         try

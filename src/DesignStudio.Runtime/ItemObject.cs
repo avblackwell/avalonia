@@ -46,6 +46,8 @@ internal sealed class ItemObject : ObjectInstance
             return true;
         if (name == "state" && Id == layout.Document.RootId)
             return true;
+        if (LogicHelpers.IsOutput(item.TypeName, name))
+            return true;
         if (PopupMethods.Contains(name) && Popups.IsPopup(item.TypeName))
             return true;
         if (StackMembers.Contains(name) && item.TypeName == "StackView")
@@ -212,7 +214,8 @@ internal sealed class ItemObject : ObjectInstance
         // A group such as `font` or `anchors`: an object of its sub-properties.
         var prefix = name + ".";
         var type = layout.Document.Types.Get(item.TypeName);
-        var isLeaf = type?.Prop(name) is not null || item.Props.ContainsKey(name) || item.Custom.Any(c => c.Name == name);
+        var isLeaf = type?.Prop(name) is not null || item.Props.ContainsKey(name) || item.Custom.Any(c => c.Name == name)
+            || LogicHelpers.IsOutput(item.TypeName, name);
         if (!isLeaf)
         {
             var group = new JsObject(Engine);

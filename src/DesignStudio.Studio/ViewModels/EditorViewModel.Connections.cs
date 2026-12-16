@@ -33,7 +33,9 @@ public sealed partial class EditorViewModel
             "Slider" => ["onMoved", "onValueChanged"],
             _ => [],
         };
-        return own.Concat(["Component.onCompleted", "onWidthChanged", "onHeightChanged", "onVisibleChanged"]);
+        // A logic helper's outputs change as its inputs do.
+        var outputs = Scene.LogicHelpers.Outputs(type).Select(o => $"on{char.ToUpperInvariant(o[0])}{o[1..]}Changed");
+        return own.Concat(outputs).Concat(["Component.onCompleted", "onWidthChanged", "onHeightChanged", "onVisibleChanged"]);
     }
 
     private void RefreshConnections()
@@ -73,6 +75,7 @@ public sealed partial class EditorViewModel
                 return [];
             var props = (doc.Types.Get(item.TypeName)?.Props.Select(p => p.Name) ?? [])
                 .Concat(["x", "y", "width", "height", "visible", "opacity", "rotation", "scale", "enabled"])
+                .Concat(Scene.LogicHelpers.Outputs(item.TypeName))
                 .Concat(item.Custom.Select(c => c.Name)).Concat(item.Props.Keys.Where(k => !k.StartsWith("on", StringComparison.Ordinal)));
             return props.Distinct().Order(StringComparer.Ordinal).ToList();
         }

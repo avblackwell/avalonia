@@ -101,7 +101,8 @@ the rule that each layer below the UI has no UI dependency.
    models and delegates (`Scene/Views.cs`), Flickable, and popups kept as code until opened
    (`Scene/Popups.cs`). PathView with its `path` (`Scene/ViewPath.cs`), TextInput, TextEdit,
    AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too. Still to port:
-   logic helpers, the list model editor, flicking by drag, dragging PathView path points.
+   flicking by drag, dragging PathView path points. Logic helpers are done
+   (`Scene/LogicHelpers.cs`, `logic_helper.rs`), and so is the list model editor.
    The editor's clipboard (`Scene/Fragments.cs`), the color picker (Avalonia's `ColorView`) and
    the gradient editor (`Scene/Gradients.cs`, `Controls/GradientBar.cs` for
    `gradient_editor.rs`) are done, and so are snapping (`Scene/Snapping.cs` for `snap.rs`) and
