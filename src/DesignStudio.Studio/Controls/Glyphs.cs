@@ -10,4 +10,5 @@ public static class Glyphs
     public static readonly IValueConverter Lock = new FuncValueConverter<bool, string>(locked => locked ? "■" : "□");
     public static readonly IValueConverter SetWeight = new FuncValueConverter<bool, FontWeight>(set => set ? FontWeight.SemiBold : FontWeight.Normal);
     public static readonly IValueConverter BindingHint = new FuncValueConverter<bool, string>(bound => bound ? "expression" : "");
+    public static readonly IValueConverter ColorBrush = new FuncValueConverter<Color, IBrush>(color => new SolidColorBrush(color));
 }

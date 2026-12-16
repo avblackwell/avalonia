@@ -102,6 +102,9 @@ the rule that each layer below the UI has no UI dependency.
    (`Scene/Popups.cs`). PathView with its `path` (`Scene/ViewPath.cs`), TextInput, TextEdit,
    AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too. Still to port:
    logic helpers, the list model editor, flicking by drag, dragging PathView path points.
+   The editor's clipboard (`Scene/Fragments.cs`), the color picker (Avalonia's `ColorView`) and
+   the gradient editor (`Scene/Gradients.cs`, `Controls/GradientBar.cs` for
+   `gradient_editor.rs`) are done.
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
    Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,

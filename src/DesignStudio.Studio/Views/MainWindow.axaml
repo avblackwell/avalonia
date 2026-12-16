@@ -774,7 +774,8 @@
                 <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select an item to see its properties."
                            IsVisible="{Binding !PropertyGroups.Count}" />
                 <ScrollViewer>
-                  <ItemsControl ItemsSource="{Binding PropertyGroups}" Margin="6,0,10,8">
+                  <StackPanel>
+                  <ItemsControl ItemsSource="{Binding PropertyGroups}" Margin="6,0,10,0">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:PropertyGroupViewModel">
                         <Expander Header="{Binding Name}" IsExpanded="True" HorizontalAlignment="Stretch" Margin="0,0,0,4" Padding="8,4">
@@ -834,6 +835,57 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <!-- Gradient: for Rectangles and shapes with a fill. -->
+                  <Expander Header="Gradient" IsExpanded="True" HorizontalAlignment="Stretch" Margin="6,0,10,8" Padding="8,4"
+                            IsVisible="{Binding GradientEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="6" DataContext="{Binding GradientEditor}" x:DataType="vm:GradientEditorViewModel">
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !HasGradient}">
+                        <Button Classes="flat" Content="＋ Add gradient" Command="{Binding AddGradientCommand}"
+                                ToolTip.Tip="Fill with a gradient instead of one color" />
+                      </StackPanel>
+                      <StackPanel Spacing="6" IsVisible="{Binding HasGradient}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <ToggleButton Classes="flat" Content="↔ Horizontal" IsChecked="{Binding Horizontal}"
+                                        ToolTip.Tip="Run the gradient left to right instead of top to bottom" />
+                          <Button Classes="flat" Content="Presets ▾">
+                            <Button.Flyout>
+                              <MenuFlyout ItemsSource="{x:Static vm:GradientEditorViewModel.PresetNames}">
+                                <MenuFlyout.ItemContainerTheme>
+                                  <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="x:String">
+                                    <Setter Property="Header" Value="{Binding}" />
+                                    <Setter Property="Command" Value="{Binding $parent[Button].((vm:GradientEditorViewModel)DataContext).ApplyPresetCommand}" />
+                                    <Setter Property="CommandParameter" Value="{Binding}" />
+                                  </ControlTheme>
+                                </MenuFlyout.ItemContainerTheme>
+                              </MenuFlyout>
+                            </Button.Flyout>
+                          </Button>
+                          <Button Classes="flat" Content="✕ Remove" Command="{Binding RemoveGradientCommand}"
+                                  ToolTip.Tip="Fill with one color again" />
+                        </StackPanel>
+                        <c:GradientBar ToolTip.Tip="Click to add a stop; drag a stop to move it" />
+                        <Grid ColumnDefinitions="96,*,Auto" Margin="0,2">
+                          <TextBlock Text="Stop" VerticalAlignment="Center" FontSize="12" />
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <Button Width="22" Height="22" Padding="0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
+                                    Background="{Binding SelectedColor, Converter={x:Static c:Glyphs.ColorBrush}}" ToolTip.Tip="Pick the stop's color">
+                              <Button.Flyout>
+                                <Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorFlyoutClosed">
+                                  <ColorView Color="{Binding SelectedColor}" IsColorComponentsVisible="False" IsAccentColorsVisible="False" />
+                                </Flyout>
+                              </Button.Flyout>
+                            </Button>
+                            <TextBlock Text="at" VerticalAlignment="Center" Classes="dim" />
+                            <TextBox Classes="prop" Width="70" Text="{Binding PositionText, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip.Tip="Where the stop is, from 0 to 1" />
+                          </StackPanel>
+                          <Button Grid.Column="2" Classes="flat" Content="✕" ToolTip.Tip="Delete the stop"
+                                  Command="{Binding DeleteStopCommand}" IsEnabled="{Binding CanDeleteStop}" />
+                        </Grid>
+                      </StackPanel>
+                    </StackPanel>
+                  </Expander>
+                  </StackPanel>
                 </ScrollViewer>
               </DockPanel>
             </Tool>

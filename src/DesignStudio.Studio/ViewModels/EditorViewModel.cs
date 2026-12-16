@@ -511,6 +511,7 @@ public sealed partial class EditorViewModel : ObservableObject
         if (_gesture is null && connections)
             RefreshConnections();
         PropertyGroups.Clear();
+        RefreshGradientEditor();
         if (Selection is not [var id] || Document.Get(id) is not { } item)
             return;
         var type = Document.Types.Get(item.TypeName);

@@ -90,7 +90,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   decide shows where the item actually is. Type a value and press Enter;
   anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets. A color's
   swatch opens a picker (spectrum, value and alpha, palette) that previews on the canvas as you
-  drag and is one undo step.
+  drag and is one undo step. Rectangles and shapes with a fill have a **Gradient** section: add
+  one, pick a preset, flip it horizontal, click the bar to add a stop, drag stops, and pick each
+  stop's color; it is written as Qt Design Studio's `gradient: Gradient { GradientStop ... }`.
+
+  ![The Gradient section](docs/screenshots/studio-gradient.png)
 - **States**: a chip per state; edits made with a state selected are stored as that state's
   `PropertyChanges`. ☆ marks the state the design starts in.
 - **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom

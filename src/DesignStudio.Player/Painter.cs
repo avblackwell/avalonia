@@ -351,42 +351,16 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
     /// <summary>A Rectangle's <c>gradient: Gradient { GradientStop {...} }</c>, which the editor keeps as text.</summary>
     private IBrush? Gradient(Item item)
     {
-        var text = item.Preserved.FirstOrDefault(p => p.StartsWith("gradient:", StringComparison.Ordinal));
-        if (text is null)
+        if (GradientSpec.Of(item) is not { } gradient)
             return null;
-        try
+        var stops = new GradientStops();
+        foreach (var stop in gradient.Stops)
+            stops.Add(new GradientStop(ToColor(stop.Color), stop.Position));
+        return new LinearGradientBrush
         {
-            var file = QmlParser.Parse($"Item {{\n{text}\n}}");
-            if (file.Root.Members.FirstOrDefault()?.Kind is not QmlMemberKind.Property { Value: QmlValue.Object { Value: var gradient } })
-                return null;
-            var horizontal = gradient.Members.Any(m => m.Kind is QmlMemberKind.Property { Name: "orientation", Value: QmlValue.Expr { Source: var o } } && o.Contains("Horizontal"));
-            var stops = new GradientStops();
-            foreach (var stop in gradient.Members.Select(m => m.Kind).OfType<QmlMemberKind.Object>().Where(o => o.Value.TypeName == "GradientStop"))
-            {
-                double position = 0;
-                Rgba? color = null;
-                foreach (var m in stop.Value.Members.Select(m => m.Kind).OfType<QmlMemberKind.Property>())
-                {
-                    if (m.Value is not QmlValue.Expr e)
-                        continue;
-                    if (m.Name == "position")
-                        double.TryParse(e.Source, NumberStyles.Float, CultureInfo.InvariantCulture, out position);
-                    else if (m.Name == "color" && QmlReader.StringLiteral(e.Source.Trim()) is { } c)
-                        color = Rgba.Parse(c);
-                }
-                if (color is { } rgba)
-                    stops.Add(new GradientStop(ToColor(rgba), position));
-            }
-            return stops.Count == 0 ? null : new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = horizontal ? new RelativePoint(1, 0, RelativeUnit.Relative) : new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = stops,
-            };
-        }
-        catch (QmlSyntaxException)
-        {
-            return null;
-        }
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = gradient.Horizontal ? new RelativePoint(1, 0, RelativeUnit.Relative) : new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = stops,
+        };
     }
 }
