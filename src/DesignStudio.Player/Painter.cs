@@ -67,10 +67,11 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         }
     }
 
-    private void DrawItem(DrawingContext context, ItemId id, bool popup = false)
+    private void DrawItem(DrawingContext context, ItemId id, bool popup = false, bool asSource = false)
     {
         var item = layout.Document[id];
-        if (!layout.IsVisual(item) || !layout.Bool(id, "visible", true) || (HonorEditorFlags && item.Editor.Hidden))
+        // A MultiEffect's source draws through the effect even when hidden, as Qt's does.
+        if (!layout.IsVisual(item) || (!asSource && !layout.Bool(id, "visible", true)) || (HonorEditorFlags && item.Editor.Hidden && !asSource))
             return;
         // Popups draw above everything, in the overlay.
         if (!popup && Popups.IsPopup(item.TypeName))
@@ -193,6 +194,9 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         }
         switch (item.TypeName)
         {
+            case "MultiEffect":
+                DrawMultiEffect(context, item, bounds);
+                break;
             case "Rectangle":
             {
                 var radius = Math.Min(layout.Number(id, "radius"), Math.Min(bounds.Width, bounds.Height) / 2);
@@ -346,6 +350,86 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             }
         }
         context.DrawImage(bitmap, source, dest);
+    }
+
+    private readonly HashSet<ItemId> _drawingEffects = [];
+
+    /// <summary>The item a property such as a MultiEffect's <c>source: card</c> names.</summary>
+    private ItemId? Named(ItemId id, string prop) =>
+        layout.Document.Value(id, prop, layout.State) is PropValue.Binding { Source: var source } && source.Trim() is var name
+            ? name == "parent" ? layout.Document[id].Parent : layout.Document.FindByName(name)?.Id
+            : null;
+
+    /// <summary>
+    /// An approximation of Qt's MultiEffect: the source drawn into the effect's bounds, with a soft shadow of the
+    /// source's outline, a blur made of offset copies, and colorization and brightness as tints over the outline.
+    /// Contrast, saturation and masks are not drawn.
+    /// </summary>
+    private void DrawMultiEffect(DrawingContext context, Item item, Avalonia.Rect bounds)
+    {
+        var id = item.Id;
+        if (Named(id, "source") is not { } source || source == id || !_drawingEffects.Add(id))
+            return;
+        try
+        {
+            var from = layout.Geometry(source);
+            if (from.Width <= 0 || from.Height <= 0)
+                return;
+            var radius = layout.Document[source].TypeName == "Rectangle"
+                ? Math.Min(layout.Number(source, "radius"), Math.Min(bounds.Width, bounds.Height) / 2) : 0;
+            var blurMax = Math.Max(0, layout.Number(id, "blurMax", 32));
+            if (layout.Bool(id, "shadowEnabled") && layout.Color(id, "shadowColor") is { } shadowColor)
+            {
+                var spread = Math.Clamp(layout.Number(id, "shadowBlur", 1), 0, 1) * blurMax / 2;
+                var scale = layout.Number(id, "shadowScale", 1);
+                var shadow = new Avalonia.Rect(
+                    bounds.Center.X - bounds.Width * scale / 2 + layout.Number(id, "shadowHorizontalOffset"),
+                    bounds.Center.Y - bounds.Height * scale / 2 + layout.Number(id, "shadowVerticalOffset"),
+                    bounds.Width * scale, bounds.Height * scale);
+                var alpha = Math.Clamp(layout.Number(id, "shadowOpacity", 1), 0, 1) * shadowColor.A;
+                // Layers growing outwards, each faint, so the edge fades over the blur.
+                const int layers = 8;
+                for (var i = layers; i >= 0; i--)
+                {
+                    var grow = spread * i / layers;
+                    var layer = shadow.Inflate(grow - spread / 2);
+                    if (layer.Width <= 0 || layer.Height <= 0)
+                        continue;
+                    var brush = new SolidColorBrush(ToColor(shadowColor with { A = (float)(alpha / (layers + 1) * (spread > 0 ? 1.6 : layers + 1)) }));
+                    context.DrawRectangle(brush, null, layer, radius + grow, radius + grow);
+                    if (spread <= 0)
+                        break;
+                }
+            }
+            var toBounds = Matrix.CreateTranslation(-from.X, -from.Y) * Matrix.CreateScale(bounds.Width / from.Width, bounds.Height / from.Height);
+            var blur = layout.Bool(id, "blurEnabled") ? Math.Clamp(layout.Number(id, "blur"), 0, 1) * blurMax / 4 : 0;
+            if (blur >= 0.5)
+            {
+                (double X, double Y)[] offsets = [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1), (-0.7, -0.7), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7)];
+                using var faint = context.PushOpacity(1.0 / 3);
+                foreach (var (dx, dy) in offsets)
+                {
+                    using var _ = context.PushTransform(toBounds * Matrix.CreateTranslation(dx * blur, dy * blur));
+                    DrawItem(context, source, asSource: true);
+                }
+            }
+            else
+            {
+                using var _ = context.PushTransform(toBounds);
+                DrawItem(context, source, asSource: true);
+            }
+            var colorization = Math.Clamp(layout.Number(id, "colorization"), 0, 1);
+            if (colorization > 0 && layout.Color(id, "colorizationColor") is { } tint)
+                context.DrawRectangle(new SolidColorBrush(ToColor(tint with { A = (float)(tint.A * colorization) })), null, bounds, radius, radius);
+            var brightness = Math.Clamp(layout.Number(id, "brightness"), -1, 1);
+            if (brightness != 0)
+                context.DrawRectangle(new SolidColorBrush(Color.FromArgb((byte)(Math.Abs(brightness) * 160), brightness > 0 ? (byte)255 : (byte)0,
+                    brightness > 0 ? (byte)255 : (byte)0, brightness > 0 ? (byte)255 : (byte)0)), null, bounds, radius, radius);
+        }
+        finally
+        {
+            _drawingEffects.Remove(id);
+        }
     }
 
     /// <summary>A Rectangle's <c>gradient: Gradient { GradientStop {...} }</c>, which the editor keeps as text.</summary>

@@ -110,6 +110,8 @@ the rule that each layer below the UI has no UI dependency.
    Preferences.
    The List Model editor (`Scene/ListModels.cs`, `list_model_editor.rs`) and annotations
    (`Scene/Annotations.cs`, `annotation_editor.rs`) are done.
+   `MultiEffect` is a known type, as in `multi_effect.rs`; unlike the Rust editor, the canvas
+   draws an approximation of it (`Painter.DrawMultiEffect`).
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
    Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,

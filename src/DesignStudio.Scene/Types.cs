@@ -57,6 +57,7 @@ public sealed class TypeRegistry
     public const string QtQuick = "QtQuick";
     public const string QtQuickLayouts = "QtQuick.Layouts";
     public const string QtQuickControls = "QtQuick.Controls";
+    public const string Effects = "QtQuick.Effects";
 
     private readonly List<TypeInfo> _types = [];
     private readonly Dictionary<string, ComponentSource> _sources = new();
@@ -199,6 +200,31 @@ public sealed class TypeRegistry
         Add("MouseArea", QtQuick, "Basic", container: true,
             S("Mouse Area", "enabled", "Enabled", PropKind.Bool, B(true)),
             S("Mouse Area", "hoverEnabled", "Hover enabled", PropKind.Bool, B(false)));
+
+        // Qt Quick's MultiEffect (QtQuick.Effects): the canvas draws an approximation of its shadow, blur and color
+        // effects; its source and mask, which name items, show under Other.
+        Add("MultiEffect", Effects, "Effects", container: false,
+            S("Effect", "autoPaddingEnabled", "Auto padding", PropKind.Bool, B(true)),
+            S("Color", "brightness", "Brightness", PropKind.Number, N(0)),
+            S("Color", "contrast", "Contrast", PropKind.Number, N(0)),
+            S("Color", "saturation", "Saturation", PropKind.Number, N(0)),
+            S("Color", "colorization", "Colorization", PropKind.Number, N(0)),
+            S("Color", "colorizationColor", "Colorize to", PropKind.Color, C(0xff0000)),
+            S("Blur", "blurEnabled", "Enabled", PropKind.Bool, B(false)),
+            S("Blur", "blur", "Amount", PropKind.Number, N(0)),
+            S("Blur", "blurMax", "Max radius", PropKind.Number, N(32)),
+            S("Blur", "blurMultiplier", "Multiplier", PropKind.Number, N(0)),
+            S("Shadow", "shadowEnabled", "Enabled", PropKind.Bool, B(false)),
+            S("Shadow", "shadowColor", "Color", PropKind.Color, C(0x000000)),
+            S("Shadow", "shadowBlur", "Blur", PropKind.Number, N(1)),
+            S("Shadow", "shadowOpacity", "Opacity", PropKind.Number, N(1)),
+            S("Shadow", "shadowHorizontalOffset", "X offset", PropKind.Number, N(0)),
+            S("Shadow", "shadowVerticalOffset", "Y offset", PropKind.Number, N(0)),
+            S("Shadow", "shadowScale", "Scale", PropKind.Number, N(1)),
+            S("Mask", "maskEnabled", "Enabled", PropKind.Bool, B(false)),
+            S("Mask", "maskThresholdMin", "Threshold min", PropKind.Number, N(0)),
+            S("Mask", "maskThresholdMax", "Threshold max", PropKind.Number, N(1)),
+            S("Mask", "maskInverted", "Inverted", PropKind.Bool, B(false)));
 
         var window = new[]
         {

@@ -35,6 +35,12 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   drag tabs to regroup, split or float views.
 - **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
   (saved in the file's Designer block, as Qt Design Studio does).
+- **Effects**: Qt Quick's `MultiEffect` (`QtQuick.Effects`, in Components under Effects) is a
+  known type whose properties show in Properties. The canvas draws an approximation: the source
+  item (even when hidden, as Qt does) with a soft shadow, a blur, colorization and brightness;
+  contrast, saturation and masks are kept but not drawn. See `examples/effects/effects.qml`.
+
+  ![MultiEffect shadow, blur and colorization](docs/screenshots/canvas-effects.png)
 - **List Model editor** (Edit > Edit List Model): the selected view's model, or a ListModel the
   selected item keeps, as a grid with a row per `ListElement` and a column per role. Rows and
   columns can be added, removed, moved and renamed; a view with a count or no model gets an
