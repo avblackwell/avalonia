@@ -29,6 +29,9 @@ public interface IFileDialogs
     /// <summary>Opens the easing curve editor on <paramref name="easing"/>; the curve chosen, or null if cancelled.</summary>
     Task<string?> EditEasingAsync(string easing, string title);
 
+    /// <summary>Shows Preferences until it is closed.</summary>
+    Task ShowPreferencesAsync(PreferencesViewModel preferences) => Task.CompletedTask;
+
     /// <summary>Opens the Annotation Editor; what was applied, or null if cancelled.</summary>
     Task<AnnotationResult?> EditAnnotationAsync(AnnotationEditorViewModel editor) => Task.FromResult<AnnotationResult?>(null);
 

@@ -197,6 +197,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   as code and not drawn), errors first; click one to select its item. The status bar counts them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
   and a drag is one step.
+- **Preferences** (Edit > Preferences): dark or light theme, the snapping gaps (parent item
+  padding and sibling item spacing), whether to show the Welcome page at start, and whether
+  typed text is wrapped in `qsTr()`. Saved in `settings.json` beside the workspaces.
+
+  ![Preferences](docs/screenshots/studio-preferences.png)
 - **Workspaces** (View > Workspace): Design, Animation (a tall Timeline), Code (the code in front,
   Issues and Output below) and Basic (navigator, canvas and properties), plus layouts saved as
   new workspaces. Moving views around is kept in the current workspace, and the last one used

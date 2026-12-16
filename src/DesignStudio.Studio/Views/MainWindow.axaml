@@ -67,6 +67,8 @@
         <MenuItem Header="Edit A_nnotation..." Command="{Binding EditAnnotationCommand}" />
         <MenuItem Header="Remove Annotation" Command="{Binding RemoveAnnotationCommand}" />
         <MenuItem Header="Edit _File Annotation..." Command="{Binding EditFileAnnotationCommand}" />
+        <Separator />
+        <MenuItem Header="Pr_eferences..." Command="{Binding PreferencesCommand}" />
       </MenuItem>
       <MenuItem Header="_Run">
         <MenuItem Header="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" InputGesture="F5" />

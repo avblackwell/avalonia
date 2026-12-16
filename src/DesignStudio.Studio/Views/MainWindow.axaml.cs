@@ -128,6 +128,9 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         return dialog.ShowDialog<string?>(this);
     }
 
+    public Task ShowPreferencesAsync(PreferencesViewModel preferences) =>
+        new PreferencesWindow { DataContext = preferences }.ShowDialog(this);
+
     public Task<AnnotationResult?> EditAnnotationAsync(AnnotationEditorViewModel editor)
     {
         var dialog = new AnnotationEditorWindow { DataContext = editor };
