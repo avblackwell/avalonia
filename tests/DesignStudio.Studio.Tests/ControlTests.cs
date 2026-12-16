@@ -139,3 +139,66 @@ public class PopupRenderTests
         window.Close();
     }
 }
+
+public class PlayExampleRenderTests
+{
+    private static (Window Window, SceneView View, SceneDocument Doc) Open(string file, int width, int height)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "examples", "controls", file);
+        var doc = QmlReader.Load(File.ReadAllText(path));
+        Assert.Equal(File.ReadAllText(path), QmlWriter.Write(doc));
+        Assert.DoesNotContain(Diagnostics.Check(doc), d => d.Severity == Severity.Error);
+        var view = new SceneView { Document = doc };
+        var window = new Window { Content = view, Width = width, Height = height };
+        window.Show();
+        view.Session = view.StartSession(doc);
+        return (window, view, doc);
+    }
+
+    private static void Save(Window window, string name)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, name));
+#pragma warning restore CS0618
+    }
+
+    [AvaloniaFact]
+    public void TheStackExamplePushesAPage()
+    {
+        var (window, view, _) = Open("stack.qml", 360, 480);
+        var session = view.Session!;
+        Assert.Equal("Depth: 1", session.Layout.Text(session.Document[session.Document.RootId].Children.Last(), "text"));
+        Assert.True(session.Click(60, 125));
+        Assert.Empty(session.Runtime.Output);
+        Assert.Equal("Depth: 2", session.Layout.Text(session.Document[session.Document.RootId].Children.Last(), "text"));
+        Save(window, "play-stack.png");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheScrollingAndAnimationExamplesRun()
+    {
+        var (window, view, _) = Open("scrolling.qml", 520, 360);
+        var session = view.Session!;
+        Assert.True(session.Wheel(100, 100, 0, -360));
+        session.Click(300, 40);
+        session.Advance(200);
+        Assert.Empty(session.Runtime.Output);
+        Save(window, "play-scrolling.png");
+        window.Close();
+
+        (window, view, _) = Open("animations.qml", 520, 300);
+        session = view.Session!;
+        session.Advance(450);
+        session.Click(380, 100);
+        session.Advance(100);
+        var card = session.Document.FindByName("card")!.Id;
+        Assert.InRange(session.Layout.Number(card, "scale", 1), 1.05, 1.08);
+        Assert.DoesNotContain(session.Runtime.Output, m => m.Level == "error");
+        Save(window, "play-animations.png");
+        window.Close();
+    }
+}

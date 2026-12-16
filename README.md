@@ -110,7 +110,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `append`, `insert`, `remove`, `clear`, `set`, `setProperty` and `move`, with `get(i)` and
   `count`, and the views that show it follow. A `Loader` shows a project file (`source: "Card.qml"`)
   or a kept `Component` (`sourceComponent: card`), and a `StackView` its `initialItem`, with
-  `push`, `pop`, `replace`, `clear` and `depth`; clicks reach what they show. The file never changes.
+  `push`, `pop`, `replace`, `clear` and `depth`; clicks reach what they show.
+
+  ![examples/controls/animations.qml running: a turning square, a bouncing ball and a pulsing card](docs/screenshots/play-animations.png) The file never changes.
   `console.log` goes to the Output view.
 
   ![examples/controls/popups.qml running, with its dialog open](docs/screenshots/play-popups.png)

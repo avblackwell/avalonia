@@ -319,7 +319,7 @@ public sealed partial class PlaySession : IValueOverrides
             return;
         if (Layout is null)
             return;
-        var from = TryGet(id, prop, out var current) ? current : Layout.Get(id, prop);
+        var from = (TryGet(id, prop, out var current) ? current : Layout.Get(id, prop)) ?? Unset(prop, value);
         object? to = value;
         if (from is Rgba && to is string text)
             to = Rgba.Parse(text);

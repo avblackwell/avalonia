@@ -216,7 +216,7 @@ public sealed partial class PlaySession
                 var current = TryGet(tid, step.Property, out var shown) ? shown : Layout.Get(tid, step.Property);
                 var from = step.From is { } f ? Value(run, f) : current;
                 var to = step.To is { } e ? Value(run, e) : current;
-                run.Ends[i] = Comparable(from, to);
+                run.Ends[i] = Comparable(from ?? Unset(step.Property, to), to);
             }
             if (step.Script is not null || target is not { } id || !run.Ends.TryGetValue(i, out var ends))
                 continue;
@@ -237,6 +237,13 @@ public sealed partial class PlaySession
             return null;
         }
     }
+
+    /// <summary>What a property no one set starts from: Qt's default for <c>scale</c> and <c>opacity</c>, else zero.</summary>
+    private static object? Unset(string prop, object? to) => to switch
+    {
+        double or int => prop is "scale" or "opacity" ? 1.0 : 0.0,
+        _ => null,
+    };
 
     /// <summary>Colors written as names or <c>#rrggbb</c> become colors when the other end is one, and whole numbers
     /// doubles, so the two ends can be mixed.</summary>
