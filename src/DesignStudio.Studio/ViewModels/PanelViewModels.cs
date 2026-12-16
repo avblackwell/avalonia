@@ -199,3 +199,40 @@ public sealed partial class CustomPropertyRowViewModel(CustomProperty property, 
     [RelayCommand]
     private void Remove() => remove(this);
 }
+
+/// <summary>A file in the Assets view.</summary>
+public sealed class AssetViewModel(DesignStudio.Scene.Projects.Asset asset)
+{
+    private Avalonia.Media.Imaging.Bitmap? _thumbnail;
+    private bool _loaded;
+
+    public DesignStudio.Scene.Projects.Asset Asset { get; } = asset;
+    public string Name => Asset.FileName;
+    public string Folder => Asset.Folder.Length == 0 ? "/" : Asset.Folder;
+
+    public string Detail => Asset.Size is var (w, h)
+        ? $"{DesignStudio.Scene.Projects.Assets.Label(Asset.Kind)} · {w}×{h}"
+        : DesignStudio.Scene.Projects.Assets.Label(Asset.Kind);
+
+    /// <summary>A small picture of an image asset, read on first use.</summary>
+    public Avalonia.Media.Imaging.Bitmap? Thumbnail
+    {
+        get
+        {
+            if (_loaded || Asset.Kind != DesignStudio.Scene.Projects.AssetKind.Image)
+                return _thumbnail;
+            _loaded = true;
+            try
+            {
+                using var stream = File.OpenRead(Asset.Path);
+                _thumbnail = Avalonia.Media.Imaging.Bitmap.DecodeToWidth(stream, 48);
+            }
+            catch (Exception)
+            {
+                // Formats Skia cannot read, such as SVG, show no picture.
+                _thumbnail = null;
+            }
+            return _thumbnail;
+        }
+    }
+}

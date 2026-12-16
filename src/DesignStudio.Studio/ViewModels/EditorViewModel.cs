@@ -15,6 +15,15 @@ public interface IFileDialogs
 {
     Task<string?> OpenAsync();
     Task<string?> SaveAsync(string suggestedName);
+
+    /// <summary>Asks for a new project's settings; null if cancelled.</summary>
+    Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync();
+
+    /// <summary>Asks for a template and a name for a new file; null if cancelled.</summary>
+    Task<(DesignStudio.Scene.Projects.FileTemplate Template, string Name)?> NewFileAsync();
+
+    /// <summary>Asks for files to add to the project.</summary>
+    Task<IReadOnlyList<string>> PickFilesAsync();
 }
 
 /// <summary>
@@ -96,16 +105,13 @@ public sealed partial class EditorViewModel : ObservableObject
 
     public EditorViewModel()
     {
-        Components = TypeRegistry.Builtin.Types
-            .GroupBy(t => t.Category)
-            .Select(g => new ComponentGroup(g.Key, g.Select(t => new ComponentEntry(t.Name, t.Module)).ToList()))
-            .ToList();
         LoadDocument(QmlReader.Load(SampleQml), null);
     }
 
     public IFileDialogs? Dialogs { get; set; }
 
-    public IReadOnlyList<ComponentGroup> Components { get; }
+    /// <summary>The Components library: built-in types by category, then the project's own components.</summary>
+    public ObservableCollection<ComponentGroup> Components { get; } = [];
 
     [ObservableProperty]
     public partial SceneDocument Document { get; private set; } = null!;
@@ -175,14 +181,26 @@ public sealed partial class EditorViewModel : ObservableObject
         CurrentState = null;
         _expanded.Clear();
         Selection = [];
+        RefreshComponents();
+        RefreshAssets();
         RefreshAll();
     }
 
     public void OpenPath(string path)
     {
+        // A project opens on its main screen.
+        if (path.EndsWith(".qmlproject", StringComparison.OrdinalIgnoreCase))
+        {
+            if (DesignStudio.Scene.Projects.Templates.ProjectMainFile(path) is not { } main)
+            {
+                Status = $"{Path.GetFileName(path)} names no main file";
+                return;
+            }
+            path = main;
+        }
         try
         {
-            LoadDocument(QmlReader.Load(File.ReadAllText(path)), path);
+            LoadDocument(QmlReader.Load(File.ReadAllText(path), TypesFor(path)), path);
             Status = $"Opened {Path.GetFileName(path)}";
         }
         catch (Exception e) when (e is QmlSyntaxException or QmlLoadException or IOException or UnauthorizedAccessException)
@@ -536,6 +554,9 @@ public sealed partial class EditorViewModel : ObservableObject
     /// <summary>The header with <paramref name="module"/> imported, or null if it already is.</summary>
     private string? ImportFor(string module)
     {
+        // Project components need no import.
+        if (module.Length == 0)
+            return null;
         var header = Document.Header;
         var lines = header.Split('\n');
         if (lines.Any(l => l.Trim().StartsWith($"import {module}", StringComparison.Ordinal)

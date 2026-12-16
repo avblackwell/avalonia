@@ -8,6 +8,7 @@ namespace DesignStudio.Studio.Views;
 public partial class MainWindow : Window, IFileDialogs
 {
     private static readonly FilePickerFileType Qml = new("QML") { Patterns = ["*.qml", "*.ui.qml"] };
+    private static readonly FilePickerFileType QmlProject = new("Qt Design Studio project") { Patterns = ["*.qmlproject"] };
 
     public MainWindow()
     {
@@ -25,14 +26,45 @@ public partial class MainWindow : Window, IFileDialogs
 
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
 
+    private void OnAssetDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (DataContext is EditorViewModel editor && sender is Control { DataContext: AssetViewModel asset })
+            editor.AddAsset(asset);
+    }
+
     public async Task<string?> OpenAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Open a design",
-            FileTypeFilter = [Qml],
+            FileTypeFilter = [Qml, QmlProject],
         });
         return files is [var file, ..] ? file.TryGetLocalPath() : null;
+    }
+
+    public Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync()
+    {
+        var location = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (string.IsNullOrEmpty(location))
+            location = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var dialog = new NewProjectWindow { DataContext = new NewProjectViewModel(location) };
+        return dialog.ShowDialog<DesignStudio.Scene.Projects.ProjectSpec?>(this);
+    }
+
+    public Task<(DesignStudio.Scene.Projects.FileTemplate Template, string Name)?> NewFileAsync()
+    {
+        var dialog = new NewFileWindow { DataContext = new NewFileViewModel() };
+        return dialog.ShowDialog<(DesignStudio.Scene.Projects.FileTemplate, string)?>(this);
+    }
+
+    public async Task<IReadOnlyList<string>> PickFilesAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Add assets",
+            AllowMultiple = true,
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
     public async Task<string?> SaveAsync(string suggestedName)

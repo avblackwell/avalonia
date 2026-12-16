@@ -11,6 +11,7 @@
 
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+N" Command="{Binding NewProjectCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
@@ -27,7 +28,9 @@
   <DockPanel>
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_File">
-        <MenuItem Header="_New" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
+        <MenuItem Header="New _Project…" Command="{Binding NewProjectCommand}" InputGesture="Ctrl+Shift+N" />
+        <MenuItem Header="New _File…" Command="{Binding NewFileCommand}" />
+        <MenuItem Header="_New Untitled" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
         <MenuItem Header="_Open…" Command="{Binding OpenCommand}" InputGesture="Ctrl+O" />
         <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
         <MenuItem Header="Save _As…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
@@ -158,6 +161,33 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Assets" Title="Assets" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <DockPanel DockPanel.Dock="Top" Margin="6,4">
+                    <Button DockPanel.Dock="Right" Classes="flat" Content="↻" ToolTip.Tip="Scan the folder again" Command="{Binding RefreshAssetsCommand}" />
+                    <Button DockPanel.Dock="Right" Classes="flat" Content="＋" ToolTip.Tip="Add files to the project" Command="{Binding ImportAssetsCommand}" />
+                    <TextBox Text="{Binding AssetFilter}" Watermark="Filter" Classes="prop" />
+                  </DockPanel>
+                  <ListBox ItemsSource="{Binding Assets}" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:AssetViewModel">
+                        <DockPanel ToolTip.Tip="Double-click to add to the scene" Background="Transparent"
+                                   DoubleTapped="OnAssetDoubleTapped">
+                          <Border DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,8,0" Background="#20808080" CornerRadius="3">
+                            <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                          </Border>
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" />
+                            <TextBlock Classes="dim" FontSize="11">
+                              <Run Text="{Binding Folder}" /><Run Text="  " /><Run Text="{Binding Detail}" />
+                            </TextBlock>
+                          </StackPanel>
+                        </DockPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </DockPanel>
               </Tool>
             </ToolDock>

@@ -24,12 +24,23 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   byte for byte; an edit changes only the objects it touches, and within them keeps the order,
   comments, blank lines and the text of unchanged values. Everything the editor does not model
   (handlers, functions, `Timer`s, gradients) is kept and written back in place.
+- **Projects**: File > New Project writes a Qt Design Studio project (`.qmlproject`, `content/`,
+  `imports/<Name>/Constants.qml`, `qtquickcontrols2.conf`) from one of five presets (Empty, Scroll,
+  Stack, Swipe, Launcher) and opens its first screen. Opening a `.qmlproject` opens its
+  `mainUiFile`. File > New File adds a Qt Quick file, UI form, custom control (button, check box,
+  switch, slider, spin box, dial), list model, JavaScript library or data singleton.
 - **Docking**: every view sits in a dock tab ([Dock.Avalonia](https://github.com/wieslawsoltes/Dock));
   drag tabs to regroup, split or float views.
 - **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
   (saved in the file's Designer block, as Qt Design Studio does).
 - **Components**: the built-in types grouped like Qt Design Studio (Basic, Controls, Positioner,
-  Layout). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
+  Layout, Containers). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
+  **My Components** lists the `.qml` files of the open file's folder whose names are types, such
+  as `BigButton.qml`: an instance draws its file at its own size, with the values it sets and its
+  `property` and `property alias` declarations as properties.
+- **Assets**: the images, fonts and other files of the project, with thumbnails and a filter.
+  ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
+  `Image` at its pixel size.
 - **2D canvas**: drawn as Qt would show it, with bindings evaluated, anchors, Row / Column /
   Flow / Grid, RowLayout / ColumnLayout, gradients, images, text and basic controls. Click to
   select (Shift or Ctrl adds), drag to move, drag a marker to resize, Escape cancels, Ctrl with
