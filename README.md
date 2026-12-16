@@ -47,7 +47,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Play** (F5): runs the design on the canvas. Clicks go to its MouseAreas, buttons and check
   boxes; `onClicked`, functions and `Component.onCompleted` run; values code writes break their
   bindings, as in Qt; states follow their `when` and `state = "..."`, and the root's
-  `transitions` animate between them with Qt's easing curves. The file never changes.
+  `transitions` animate between them with Qt's easing curves; running `Timer`s fire, and hovered
+  MouseAreas (`hoverEnabled`) and controls set `containsMouse`/`hovered` and run `onEntered` and
+  `onExited`. The file never changes.
   `console.log` goes to the Output view.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
   and a drag is one step.

@@ -28,6 +28,7 @@ public sealed partial class PlaySession : IValueOverrides
         Layout = BuildLayout();
         foreach (var item in document.AllItems())
             RunHandler(item.Id, "Component.onCompleted");
+        StartTimers();
         Layout = BuildLayout();
     }
 
@@ -78,15 +79,111 @@ public sealed partial class PlaySession : IValueOverrides
     /// <summary>Whether something is moving, so the view should keep advancing the clock.</summary>
     public bool IsAnimating => _animations.Count > 0;
 
+    /// <summary>Whether the view should keep advancing the clock: something moves or a Timer runs.</summary>
+    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running);
+
     /// <summary>Moves the design's clock on by <paramref name="milliseconds"/>.</summary>
     public void Advance(double milliseconds)
     {
-        if (_animations.Count == 0)
+        if (!NeedsClock)
             return;
-        _clock += milliseconds;
+        var end = _clock + milliseconds;
+        // Timers fire in time order, each seeing what earlier ones did.
+        while (_timers.Where(t => t.Running && t.Next <= end).MinBy(t => t.Next) is { } timer)
+        {
+            _clock = Math.Max(_clock, timer.Next);
+            timer.Next += Math.Max(1, timer.Interval);
+            timer.Running = timer.Repeat;
+            RunCode(timer.Owner, "onTriggered", timer.OnTriggered);
+            var before = Layout;
+            var oldState = CurrentState;
+            Layout = BuildLayout();
+            if (CurrentState != oldState)
+                StartTransition(before, oldState, CurrentState);
+        }
+        _clock = end;
         _animations.RemoveAll(a => a.Done(_clock));
         Layout = BuildLayout();
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // ---- Timers ----
+
+    private sealed class TimerRun
+    {
+        public required ItemId Owner;
+        public required double Interval;
+        public required bool Repeat;
+        public required string? OnTriggered;
+        public bool Running;
+        public double Next;
+    }
+
+    private readonly List<TimerRun> _timers = [];
+
+    /// <summary>Starts the <c>Timer { running: true }</c> objects kept on items, which fire in their parent's scope.</summary>
+    private void StartTimers()
+    {
+        foreach (var item in Document.AllItems())
+        {
+            foreach (var text in item.Preserved.Where(p => p.StartsWith("Timer", StringComparison.Ordinal)))
+            {
+                QmlObject timer;
+                try
+                {
+                    timer = QmlParser.Parse(text).Root;
+                }
+                catch (QmlSyntaxException)
+                {
+                    continue;
+                }
+                string? Prop(string name) => timer.Members.Select(m => m.Kind).OfType<QmlMemberKind.Property>()
+                    .FirstOrDefault(p => p.Name == name)?.Value is QmlValue.Expr e ? e.Source.Trim() : null;
+                var interval = double.TryParse(Prop("interval"), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var ms) ? ms : 1000;
+                var run = new TimerRun
+                {
+                    Owner = item.Id,
+                    Interval = interval,
+                    Repeat = Prop("repeat") == "true",
+                    OnTriggered = Prop("onTriggered"),
+                    Running = Prop("running") == "true",
+                };
+                run.Next = _clock + (Prop("triggeredOnStart") == "true" ? 0 : interval);
+                _timers.Add(run);
+            }
+        }
+    }
+
+    // ---- Hover ----
+
+    private readonly HashSet<ItemId> _hovered = [];
+
+    /// <summary>The pointer moved to a point in scene coordinates: MouseAreas with <c>hoverEnabled</c> and
+    /// buttons under it are hovered (<c>containsMouse</c>, <c>hovered</c>, <c>entered</c>, <c>exited</c>).</summary>
+    public void Hover(double x, double y)
+    {
+        var under = ItemsAt(x, y).Where(id => Document[id].TypeName switch
+        {
+            "MouseArea" => Layout.Bool(id, "hoverEnabled"),
+            "Button" or "CheckBox" or "Switch" or "Slider" or "TextField" => true,
+            _ => false,
+        }).ToHashSet();
+        if (under.SetEquals(_hovered))
+            return;
+        foreach (var left in _hovered.Except(under).ToList())
+        {
+            _hovered.Remove(left);
+            Write(left, Document[left].TypeName == "MouseArea" ? "containsMouse" : "hovered", false);
+            RunHandler(left, "onExited");
+        }
+        foreach (var entered in under.Except(_hovered).ToList())
+        {
+            _hovered.Add(entered);
+            Write(entered, Document[entered].TypeName == "MouseArea" ? "containsMouse" : "hovered", true);
+            RunHandler(entered, "onEntered");
+        }
+        Refresh();
     }
 
     private string StateName(StateId? id) => id is { } sid ? Document.GetState(sid)?.Name ?? "" : "";
@@ -253,9 +350,11 @@ public sealed partial class PlaySession : IValueOverrides
         return item.Props.TryGetValue(name, out var value) && value is PropValue.Binding b ? b.Source : null;
     }
 
-    private void RunHandler(ItemId id, string name)
+    private void RunHandler(ItemId id, string name) => RunCode(id, name, Handler(Document[id], name));
+
+    private void RunCode(ItemId id, string name, string? body)
     {
-        if (Handler(Document[id], name) is not { } body)
+        if (body is null)
             return;
         try
         {

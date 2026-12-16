@@ -127,6 +127,8 @@ public class SceneView : Control
             if (_subscribedSession is not null)
                 _subscribedSession.Changed += OnDocumentChanged;
             Refresh();
+            if (Session is { NeedsClock: true } && !_ticking)
+                StartClock();
         }
         if (change.Property == BaseDirectoryProperty)
             Images.Clear();
@@ -137,7 +139,7 @@ public class SceneView : Control
     private void OnDocumentChanged(object? sender, EventArgs e)
     {
         Refresh();
-        if (Session is { IsAnimating: true } && !_ticking)
+        if (Session is { NeedsClock: true } && !_ticking)
             StartClock();
     }
 
@@ -150,7 +152,7 @@ public class SceneView : Control
         var last = System.Diagnostics.Stopwatch.GetTimestamp();
         Avalonia.Threading.DispatcherTimer.Run(() =>
         {
-            if (Session is not { IsAnimating: true } session)
+            if (Session is not { NeedsClock: true } session)
             {
                 _ticking = false;
                 return false;
@@ -196,6 +198,22 @@ public class SceneView : Control
             var p = ToScene(e.GetPosition(this));
             e.Handled = session.Click(p.X, p.Y);
         }
+    }
+
+    protected override void OnPointerMoved(Avalonia.Input.PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (Session is { } session)
+        {
+            var p = ToScene(e.GetPosition(this));
+            session.Hover(p.X, p.Y);
+        }
+    }
+
+    protected override void OnPointerExited(Avalonia.Input.PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        Session?.Hover(double.NaN, double.NaN);
     }
 
     /// <summary>Converts a point in this control to scene coordinates.</summary>

@@ -31,6 +31,8 @@ internal sealed class ItemObject : ObjectInstance
             return true;
         if (name == "state" && Id == layout.Document.RootId)
             return true;
+        if (name is "containsMouse" or "hovered" or "pressed" && item.TypeName is "MouseArea" or "Button" or "CheckBox" or "Switch" or "Slider" or "TextField")
+            return true;
         if (name is "parent" or "children" or "visibleChildren" or "objectName" or "implicitWidth" or "implicitHeight"
             || item.Custom.Any(c => c.Name == name))
             return true;
@@ -94,6 +96,8 @@ internal sealed class ItemObject : ObjectInstance
                 return layout.Implicit(Id).X;
             case "implicitHeight":
                 return layout.Implicit(Id).Y;
+            case "containsMouse" or "hovered" or "pressed" when !item.Props.ContainsKey(name):
+                return JsBoolean.False;
         }
         // A group such as `font` or `anchors`: an object of its sub-properties.
         var prefix = name + ".";

@@ -60,7 +60,8 @@ the rule that each layer below the UI has no UI dependency.
    edit, remove), bindings and custom properties (`property real speed: 1.5`). Still to port:
    `Connections { target: ... }` objects and the action builder (Call Function, Assign, Change
    State, conditions) from `scene::logic` and `panels/connections.rs`.
-5. **Play mode beyond clicks**: hover, drag targets, the wheel, keys and focus, Timers, animations
+5. **Play mode beyond clicks**: hover and Timers are done. Still to port: drag targets, the wheel,
+   keys and focus, animations
    and Behaviors, text input, ListModel and views' delegates, Loader, StackView, popups
    (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
 6. **Projects**: Welcome page, New Project presets, `.qmlproject`, project components and modules,

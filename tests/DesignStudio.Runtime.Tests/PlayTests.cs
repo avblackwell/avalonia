@@ -160,4 +160,46 @@ public class TransitionTests
         Assert.Null(Easing.Value("Wobble", 0.5));
         Assert.Equal(41, Easing.NamedTypes().Count());
     }
+    [Fact]
+    public void TimersFireOnTheClock()
+    {
+        var doc = QmlReader.Load("""
+            Rectangle {
+                id: root
+                width: 100; height: 100
+                property int ticks: 0
+                Timer { interval: 100; repeat: true; running: true; onTriggered: root.ticks = root.ticks + 1 }
+                Text { id: label; text: "Ticks " + root.ticks }
+            }
+            """);
+        var session = new PlaySession(doc);
+        Assert.True(session.NeedsClock);
+        session.Advance(50);
+        Assert.Equal("Ticks 0", session.Layout.Text(doc.FindByName("label")!.Id, "text"));
+        session.Advance(260);
+        Assert.Equal("Ticks 3", session.Layout.Text(doc.FindByName("label")!.Id, "text"));
+    }
+
+    [Fact]
+    public void HoverSetsContainsMouseAndRunsHandlers()
+    {
+        var doc = QmlReader.Load("""
+            Rectangle {
+                id: root
+                width: 200; height: 200
+                Rectangle { id: box; width: 50; height: 50; color: area.containsMouse ? "red" : "blue"
+                    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true
+                        onEntered: console.log("in"); onExited: console.log("out") }
+                }
+            }
+            """);
+        var session = new PlaySession(doc);
+        var box = doc.FindByName("box")!.Id;
+        Assert.Equal(Rgba.Rgb(0x0000ff), session.Layout.Color(box, "color"));
+        session.Hover(10, 10);
+        Assert.Equal(Rgba.Rgb(0xff0000), session.Layout.Color(box, "color"));
+        session.Hover(150, 150);
+        Assert.Equal(Rgba.Rgb(0x0000ff), session.Layout.Color(box, "color"));
+        Assert.Equal(["in", "out"], session.Runtime.Output.Select(o => o.Text));
+    }
 }
