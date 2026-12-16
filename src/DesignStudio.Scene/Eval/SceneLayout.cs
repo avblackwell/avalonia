@@ -440,6 +440,18 @@ public sealed class SceneLayout
                 return Metrics.ImageSize(Text(id, "source")) ?? default;
             case "PageIndicator":
                 return new Vec2(Math.Max(0, Number(id, "count")) * 20, 20);
+            case "GroupItem":
+            {
+                // A Group is as big as its children reach.
+                double right = 0, bottom = 0;
+                foreach (var child in item.Children.Where(c => IsVisual(Document[c])))
+                {
+                    var size = OwnSize(child, null, null);
+                    right = Math.Max(right, RawNumber(child, "x") + size.X);
+                    bottom = Math.Max(bottom, RawNumber(child, "y") + size.Y);
+                }
+                return new Vec2(right, bottom);
+            }
             case "Row" or "RowLayout" or "Column" or "ColumnLayout" or "Flow" or "Grid":
                 return ContentSize(id);
             case var type when ControlMetrics.ImplicitSize(type, 0) is not null:

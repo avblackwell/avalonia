@@ -54,3 +54,24 @@ public class ControlTests
         return new Scene.Vec2(r.Width, r.Height);
     }
 }
+
+public class ShapeTests
+{
+    [AvaloniaFact]
+    public void StudioComponentsShapesDraw()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "examples", "controls", "shapes.qml");
+        var doc = QmlReader.Load(File.ReadAllText(path));
+        Assert.All(doc.AllItems(), item => Assert.Empty(item.Preserved));
+        Assert.Equal(File.ReadAllText(path), QmlWriter.Write(doc));
+        var window = new Window { Content = new SceneView { Document = doc }, Width = 700, Height = 380 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, "shapes.png"));
+#pragma warning restore CS0618
+        window.Close();
+    }
+}

@@ -71,9 +71,9 @@ the rule that each layer below the UI has no UI dependency.
    tokens and translations (`welcome.rs`, `components.rs`, `design_tokens.rs`,
    `translations.rs`, `placeholder.rs`).
 7. **More types and styles**: Qt Quick Controls in the five styles are done
-   (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`). Still to port: popups (Popup,
-   Dialog, Menu, Drawer, ToolTip) kept as code until opened, Studio Components shapes
-   (`studio_shapes.rs`, `shape_paint.rs`), logic helpers, ListView / GridView / Repeater with
+   (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
+   Components shapes (`Scene/StudioShapes.cs`). Still to port: popups (Popup,
+   Dialog, Menu, Drawer, ToolTip) kept as code until opened, logic helpers, ListView / GridView / Repeater with
    their models and delegates, Flickable, TextEdit, AnimatedImage, BorderImage.
 8. **Issues view, QML debugger, Performance view, packaging** (`diagnostics.rs`, `debugger/`,
    `profiler.rs`, `.github/workflows/package.yml` → `dotnet publish` per platform).

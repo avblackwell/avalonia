@@ -282,6 +282,9 @@ public sealed class TypeRegistry
         Add("PageIndicator", QtQuickControls, "Indicators", container: false,
             S("Page Indicator", "count", "Count", PropKind.Int, new PropValue.Int(0)),
             S("Page Indicator", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)));
+
+        foreach (var (name, container, props) in StudioShapes.Types())
+            Add(name, StudioShapes.Module, StudioShapes.Category, container, props);
         return registry;
     }
 }

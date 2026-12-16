@@ -62,8 +62,75 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             new Painter(inner, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         var clips = layout.Bool(id, "clip") || item.TypeName is "SwipeView" or "ScrollView" or "StackView";
         using var ___ = clips ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
+        if (item.TypeName == "FlipableItem")
+        {
+            // The front is the first child; turned past 90 degrees, the back (the second) shows.
+            var back = StudioShapes.ShowsBack(layout.Number(id, "flipAngle"));
+            var children = layout.Document[id].Children;
+            if (children.Count > (back ? 1 : 0))
+            {
+                var face = layout.Number(id, back ? "opacityBack" : "opacityFront", 1);
+                using var ____ = face < 1 ? context.PushOpacity(Math.Clamp(face, 0, 1)) : default(DrawingContext.PushedState?);
+                DrawItem(context, children[back ? 1 : 0]);
+            }
+            return;
+        }
         foreach (var child in layout.OrderedChildren(id))
             DrawItem(context, child);
+    }
+
+    /// <summary>Fills and strokes a Studio Components shape.</summary>
+    private void DrawShape(DrawingContext context, Item item, Avalonia.Rect bounds)
+    {
+        var id = item.Id;
+        var outline = StudioShapes.OutlineOf(item.TypeName, bounds.Width, bounds.Height,
+            (name, fallback) => layout.Get(id, name) is double d ? d : fallback,
+            (name, fallback) => layout.Get(id, name) is bool b ? b : fallback,
+            name => layout.Document.Value(id, name, layout.State) is not null);
+        if (outline is null)
+            return;
+        static StreamGeometry Geometry(IEnumerable<Contour> contours, bool filled)
+        {
+            var geometry = new StreamGeometry();
+            using var g = geometry.Open();
+            g.SetFillRule(FillRule.EvenOdd);
+            foreach (var contour in contours.Where(c => c.Points.Count >= 2))
+            {
+                g.BeginFigure(new Point(contour.Points[0].X, contour.Points[0].Y), filled);
+                foreach (var p in contour.Points.Skip(1))
+                    g.LineTo(new Point(p.X, p.Y));
+                g.EndFigure(contour.Closed);
+            }
+            return geometry;
+        }
+        if (outline.Fill.Count > 0 && (Gradient(item) ?? (layout.Color(id, "fillColor") is { A: > 0 } fill ? new SolidColorBrush(ToColor(fill)) : null)) is { } brush)
+            context.DrawGeometry(brush, null, Geometry(outline.Fill, true));
+        var width = Math.Max(0, layout.Number(id, "strokeWidth", 4));
+        if (width <= 0 || layout.Color(id, "strokeColor") is not { A: > 0 } stroke)
+            return;
+        var pen = new Pen(new SolidColorBrush(ToColor(stroke)), width)
+        {
+            LineJoin = layout.Text(id, "joinStyle") switch
+            {
+                "ShapePath.BevelJoin" => PenLineJoin.Bevel,
+                "ShapePath.RoundJoin" => PenLineJoin.Round,
+                _ => PenLineJoin.Miter,
+            },
+            // A plain arc ends in its cap; round ends are round caps.
+            LineCap = item.TypeName == "ArcItem" && layout.Bool(id, "round") ? PenLineCap.Round : layout.Text(id, "capStyle") switch
+            {
+                "ShapePath.SquareCap" => PenLineCap.Square,
+                "ShapePath.RoundCap" => PenLineCap.Round,
+                _ => PenLineCap.Flat,
+            },
+        };
+        if (layout.Text(id, "strokeStyle") == "ShapePath.DashLine")
+        {
+            var pattern = item.Preserved.Select(p => p.Trim()).FirstOrDefault(p => p.StartsWith("dashPattern:", StringComparison.Ordinal)) is { } text
+                ? StudioShapes.ParseDashPattern(text["dashPattern:".Length..]) : null;
+            pen.DashStyle = new DashStyle(pattern ?? [4, 2], 0);
+        }
+        context.DrawGeometry(null, pen, Geometry(outline.Stroke, false));
     }
 
     private IBrush? Brush(ItemId id, string prop) =>
@@ -74,6 +141,11 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         var id = item.Id;
         if (item.TypeName != "Label" && Controls.Draw(context, item, bounds))
             return;
+        if (StudioShapes.IsShape(item.TypeName))
+        {
+            DrawShape(context, item, bounds);
+            return;
+        }
         switch (item.TypeName)
         {
             case "Rectangle":

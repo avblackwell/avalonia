@@ -170,3 +170,34 @@ public class ControlStyleTests
         Assert.Equal("[Controls]\nStyle=Basic\n", ControlStyles.WriteStyle("", ControlStyle.Basic));
     }
 }
+
+public class StudioShapeTests
+{
+    [Fact]
+    public void RectanglesRoundBevelAndInset()
+    {
+        var square = new Corners([0, 0, 0, 0], [false, false, false, false]);
+        Assert.Equal([new Vec2(1, 1), new Vec2(9, 1), new Vec2(9, 5), new Vec2(1, 5)], StudioShapes.RectPoints(10, 6, square, 1));
+        var round = StudioShapes.RectPoints(20, 10, new Corners([4, 0, 0, 0], [false, false, false, false]), 0);
+        Assert.True(round.Count > 8);
+        Assert.DoesNotContain(new Vec2(0, 0), round);
+        var bevel = StudioShapes.RectPoints(20, 10, new Corners([4, 0, 0, 0], [true, false, false, false]), 0);
+        Assert.Equal(5, bevel.Count);
+        Assert.Equal(0, bevel[0].X, 6);
+        Assert.Equal(4, bevel[0].Y, 6);
+    }
+
+    [Fact]
+    public void PiesArcsAndFlipables()
+    {
+        Assert.Equal(new Vec2(50, 50), StudioShapes.PiePoints(100, 100, 0, 90, 0)[0]);
+        var arc = StudioShapes.ArcOutline(100, 100, 0, 180, 4, 10, outline: false, round: false);
+        Assert.Empty(arc.Fill);
+        var band = StudioShapes.ArcOutline(100, 100, 0, 180, 4, 10, outline: true, round: true);
+        Assert.Single(band.Fill);
+        Assert.True(StudioShapes.ShowsBack(180));
+        Assert.False(StudioShapes.ShowsBack(-30));
+        Assert.Equal([4.0, 2.0], StudioShapes.ParseDashPattern("[4, 2]")!);
+        Assert.Null(StudioShapes.ParseDashPattern("[0, 0]"));
+    }
+}

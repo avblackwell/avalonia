@@ -47,7 +47,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   Flow / Grid, RowLayout / ColumnLayout, gradients, images, text and 30 Qt Quick Controls
   (buttons, check boxes, radio buttons, switches, delegates, sliders, range sliders, dial, spin
   box, combo box, tumbler, progress and busy indicators, page indicator, tab and tool bars, text
-  fields and areas, frames, group boxes, panes, swipe views). Controls are drawn in the project's
+  fields and areas, frames, group boxes, panes, swipe views) and the Qt Quick Studio Components
+  shapes (Rectangle with per-corner radii and bevels, Border, Ellipse, Triangle, Pie, Arc, Group,
+  Flipable) with fills, gradients, dashed strokes, joins and caps. Controls are drawn in the project's
   style (Basic, Fusion, Material, Universal or Imagine), set with View > Controls Style and kept
   in `qtquickcontrols2.conf` as Qt does. Click to select (Shift or Ctrl adds), drag to move,
   drag a marker to resize, Escape cancels, Ctrl with the wheel zooms.

@@ -540,7 +540,9 @@ public sealed partial class EditorViewModel : ObservableObject
         var parent = Document.Types.Get(target.TypeName)?.Container == true ? target : Document[target.Parent ?? Document.RootId];
         var name = Document.UniqueName(char.ToLowerInvariant(typeName[0]) + typeName[1..]);
         var item = new Item(typeName, name);
-        if (typeName is "Rectangle" or "Item" or "MouseArea" or "Image")
+        if (StudioShapes.InitialSize(typeName) is var (sw, sh))
+            item.With("width", new PropValue.Number(sw)).With("height", new PropValue.Number(sh));
+        else if (typeName is "Rectangle" or "Item" or "MouseArea" or "Image")
         {
             item.With("width", new PropValue.Number(100)).With("height", new PropValue.Number(100));
             if (typeName == "Rectangle")
