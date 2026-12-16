@@ -266,11 +266,12 @@ public sealed class TypeRegistry
 
         // Views that show a model through a delegate.
         var model = S("View", "model", "Model", PropKind.String, Str(""));
-        Add("ListView", QtQuick, "Views", container: false, model,
+        var current = S("View", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0));
+        Add("ListView", QtQuick, "Views", container: false, model, current,
             S("View", "spacing", "Spacing", PropKind.Number, N(0)),
             S("View", "orientation", "Orientation", PropKind.Enum("ListView.Vertical", "ListView.Horizontal"), E("ListView.Vertical")),
             S("View", "clip", "Clip", PropKind.Bool, B(false)));
-        Add("GridView", QtQuick, "Views", container: false, model,
+        Add("GridView", QtQuick, "Views", container: false, model, current,
             S("View", "cellWidth", "Cell width", PropKind.Number, N(100)),
             S("View", "cellHeight", "Cell height", PropKind.Number, N(100)),
             S("View", "flow", "Flow", PropKind.Enum("GridView.FlowLeftToRight", "GridView.FlowTopToBottom"), E("GridView.FlowLeftToRight")),

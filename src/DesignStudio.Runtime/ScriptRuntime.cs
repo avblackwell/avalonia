@@ -51,7 +51,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
         Layout = layout;
         try
         {
-            BindNames(layout.Document);
+            BindNames(layout);
             SyncGlobals(layout.Globals);
             var fn = Compile(source);
             var result = _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
@@ -63,7 +63,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
             // A component's file evaluated inside another binding names its own items: name the outer ones again.
             if (previous is not null)
             {
-                BindNames(previous.Document);
+                BindNames(previous);
                 SyncGlobals(previous.Globals);
             }
         }
@@ -83,7 +83,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
             Layout = previous;
             if (previous is not null)
             {
-                BindNames(previous.Document);
+                BindNames(previous);
                 SyncGlobals(previous.Globals);
             }
         }
@@ -91,7 +91,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
 
     private void RunCore(SceneLayout layout, ItemId self, string script)
     {
-        BindNames(layout.Document);
+        BindNames(layout);
         SyncGlobals(layout.Globals);
         var fn = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {{ {script}\n }} }})").AsFunctionInstance();
         _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
@@ -105,19 +105,37 @@ public sealed class ScriptRuntime : IBindingEvaluator
     }
 
     /// <summary>Makes every item reachable by its id, as QML's scope does.</summary>
-    private void BindNames(SceneDocument doc)
+    private void BindNames(SceneLayout layout)
     {
-        if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision)
+        var doc = layout.Document;
+        if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision && ReferenceEquals(layout.Outer, _namesOuter))
             return;
         DefineSingletons(doc.Types.Singletons);
-        if (_namesFor is { } old)
-            foreach (var item in old.AllItems())
-                _engine.Global.Delete(item.Name);
+        foreach (var name in _boundNames)
+            _engine.Global.Delete(name);
+        _boundNames.Clear();
+        // A delegate sees the ids of the file its view is in, and its own over them.
+        var outers = new List<SceneLayout>();
+        for (var o = layout.Outer; o is not null; o = o.Outer)
+            outers.Insert(0, o);
+        foreach (var outer in outers)
+            foreach (var item in outer.Document.AllItems())
+                Bind(item.Name, new ItemObject(_engine, this, item.Id, outer));
         foreach (var item in doc.AllItems())
-            _engine.SetValue(item.Name, ObjectFor(item.Id));
+            Bind(item.Name, ObjectFor(item.Id));
         _namesFor = doc;
         _namesRevision = doc.Revision;
+        _namesOuter = layout.Outer;
+
+        void Bind(string name, ItemObject obj)
+        {
+            _engine.SetValue(name, obj);
+            _boundNames.Add(name);
+        }
     }
+
+    private SceneLayout? _namesOuter;
+    private readonly HashSet<string> _boundNames = [];
 
     /// <summary>Names an object kept as code, such as a timeline, whose members the session reads and writes.</summary>
     public void DefineHostObject(string name, Func<string, object?> get, Action<string, object?> set, IReadOnlyDictionary<string, Action> methods) =>

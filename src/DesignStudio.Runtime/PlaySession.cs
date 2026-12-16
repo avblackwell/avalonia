@@ -383,7 +383,21 @@ public sealed partial class PlaySession : IValueOverrides
     {
         if (PressPopups(x, y) is { } consumed)
             return consumed;
-        var target = ItemsAt(x, y).Where(Accepts).Cast<ItemId?>().FirstOrDefault();
+        ItemId? target = null;
+        foreach (var hit in ItemsAt(x, y))
+        {
+            // A view's delegates are above the view itself.
+            if (Views.IsView(Document[hit].TypeName) && PressDelegate(hit, x, y))
+            {
+                Refresh();
+                return true;
+            }
+            if (Accepts(hit))
+            {
+                target = hit;
+                break;
+            }
+        }
         if (target is not { } id)
         {
             Focus = null;
@@ -418,6 +432,35 @@ public sealed partial class PlaySession : IValueOverrides
         }
         Refresh();
         return true;
+    }
+
+    /// <summary>A press on a ListView, GridView or Repeater's delegate: the topmost item there with a press or click
+    /// handler gets <c>onPressed</c>, <c>onReleased</c> and <c>onClicked</c> at once, with the row's <c>index</c> and
+    /// roles in scope and the view's file's ids reachable.</summary>
+    private bool PressDelegate(ItemId view, double x, double y)
+    {
+        var rect = Layout.SceneRect(view);
+        foreach (var (cell, row) in Layout.ViewCells(view).Reverse())
+        {
+            var (lx, ly) = (x - rect.X - cell.X, y - rect.Y - cell.Y);
+            if (lx < 0 || ly < 0 || lx > cell.Width || ly > cell.Height)
+                continue;
+            var hit = row.HitTest(lx, ly, item => row.Bool(item.Id, "enabled", true)
+                && (Clickable.Contains(item.TypeName) || Handler(item, "onClicked") is not null || Handler(item, "onPressed") is not null));
+            if (hit is not { } id)
+                return false;
+            var item = row.Document[id];
+            var r = row.SceneRect(id);
+            Runtime.SetEventGlobal("mouse", new Dictionary<string, object?>
+            {
+                ["x"] = lx - r.X, ["y"] = ly - r.Y, ["button"] = 1.0, ["buttons"] = 1.0, ["modifiers"] = 0.0,
+                ["accepted"] = true, ["wasHeld"] = false,
+            });
+            foreach (var name in new[] { "onPressed", "onReleased", "onClicked" })
+                RunCode(id, name, Handler(item, name), "mouse", row);
+            return true;
+        }
+        return false;
     }
 
     /// <summary>The pointer moved: drags what was pressed, and updates hover.</summary>
@@ -805,8 +848,9 @@ public sealed partial class PlaySession : IValueOverrides
 
     private List<(ItemId? Target, ItemId Holder, ConnectionHandler Handler)>? _connections;
 
-    private void RunCode(ItemId id, string name, string? body, string? argument = null)
+    private void RunCode(ItemId id, string name, string? body, string? argument = null, SceneLayout? layout = null)
     {
+        layout ??= Layout;
         if (body is null)
             return;
         try
@@ -818,11 +862,11 @@ public sealed partial class PlaySession : IValueOverrides
             var script = called
                 ? $"({body})({argument ?? ""})"
                 : body.StartsWith('{') ? body[1..^1] : body;
-            Runtime.Run(Layout, id, script);
+            Runtime.Run(layout, id, script);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            Runtime.Output.Add(new ConsoleMessage("error", $"{Document[id].Name}.{name}: {e.Message}"));
+            Runtime.Output.Add(new ConsoleMessage("error", $"{layout.Document[id].Name}.{name}: {e.Message}"));
         }
     }
 }

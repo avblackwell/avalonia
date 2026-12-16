@@ -57,6 +57,9 @@ public sealed class SceneLayout
     /// view a delegate is shown in; <c>parent.width</c> on the root reads it.</summary>
     public Vec2? ParentSize { get; init; }
 
+    /// <summary>For a delegate, the layout of the view it is shown in, whose ids its code can name too.</summary>
+    public SceneLayout? Outer { get; private init; }
+
     private readonly Dictionary<ItemId, List<(Rect Cell, SceneLayout Delegate)>> _cells = new();
     private readonly Dictionary<string, SceneDocument?> _delegates = new();
 
@@ -91,7 +94,7 @@ public sealed class SceneLayout
         var delegates = rows.Select(row =>
         {
             var globals = new Dictionary<string, object?>(row) { ["model"] = row };
-            return new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1, Globals = globals, ParentSize = viewSize };
+            return new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1, Globals = globals, ParentSize = viewSize, Outer = this };
         }).ToList();
         var sizes = delegates.Select(d => d.Geometry(file.RootId)).Select(r => new Vec2(r.Width, r.Height)).ToList();
         switch (item.TypeName)

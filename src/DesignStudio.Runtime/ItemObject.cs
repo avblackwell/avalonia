@@ -1,4 +1,5 @@
 using DesignStudio.Scene;
+using DesignStudio.Scene.Eval;
 using Jint;
 using Jint.Native;
 using Jint.Native.Object;
@@ -12,11 +13,25 @@ internal sealed class ItemObject : ObjectInstance
 {
     private readonly ScriptRuntime _runtime;
 
-    public ItemObject(Engine engine, ScriptRuntime runtime, ItemId id) : base(engine)
+    private readonly SceneLayout? _home;
+
+    /// <param name="home">The layout the item is in, for an item of the file a delegate's view is in; null to read
+    /// from the layout being evaluated.</param>
+    public ItemObject(Engine engine, ScriptRuntime runtime, ItemId id, SceneLayout? home = null) : base(engine)
     {
         _runtime = runtime;
         Id = id;
+        _home = home;
     }
+
+    private SceneLayout? CurrentLayout => _home ?? _runtime.Layout;
+
+    private ItemObject Wrap(ItemId id) => _home is null ? _runtime.ObjectFor(id) : new ItemObject(Engine, _runtime, id, _home);
+
+    /// <summary>The running session, when this item is in its file; a delegate's items keep what code writes to
+    /// themselves out of it.</summary>
+    private PlaySession? Session =>
+        _runtime.Session is { } session && CurrentLayout is { } layout && ReferenceEquals(layout.Document, session.Document) ? session : null;
 
     public ItemId Id { get; }
 
@@ -24,7 +39,7 @@ internal sealed class ItemObject : ObjectInstance
 
     private bool Knows(string name)
     {
-        var layout = _runtime.Layout;
+        var layout = CurrentLayout;
         if (layout?.Document.Get(Id) is not { } item)
             return false;
         if (Function(item, name) is not null)
@@ -53,7 +68,7 @@ internal sealed class ItemObject : ObjectInstance
 
     public override bool Set(JsValue property, JsValue value, JsValue receiver)
     {
-        if (Name(property) is { } name && _runtime.Session is { } session && (Knows(name) || name == "state"))
+        if (Name(property) is { } name && Session is { } session && (Knows(name) || name == "state"))
         {
             session.Write(Id, name, ScriptRuntime.FromJsValue(value));
             return true;
@@ -81,7 +96,7 @@ internal sealed class ItemObject : ObjectInstance
     private JsValue PopupMethod(PlaySession session, string name)
     {
         if (name == "opened")
-            return ScriptRuntime.ToJs(_runtime.Layout!.Get(Id, "visible"));
+            return ScriptRuntime.ToJs(CurrentLayout!.Get(Id, "visible"));
         return new Jint.Runtime.Interop.ClrFunction(Engine, name, (_, args) =>
         {
             switch (name)
@@ -105,13 +120,13 @@ internal sealed class ItemObject : ObjectInstance
 
     private JsValue Read(string name)
     {
-        var layout = _runtime.Layout!;
+        var layout = CurrentLayout!;
         var item = layout.Document[Id];
-        if (_runtime.Session is { } session && session.TryRead(Id, name, out var written))
+        if (Session is { } session && session.TryRead(Id, name, out var written))
             return ScriptRuntime.ToJs(written);
         if (Function(item, name) is { } declaration)
             return _runtime.FunctionFor(Id, declaration);
-        if (_runtime.Session is { } running && Popups.IsPopup(item.TypeName) && PopupMethods.Contains(name))
+        if (Session is { } running && Popups.IsPopup(item.TypeName) && PopupMethods.Contains(name))
             return PopupMethod(running, name);
         switch (name)
         {
@@ -119,7 +134,7 @@ internal sealed class ItemObject : ObjectInstance
                 return layout.State is { } sid ? layout.Document.GetState(sid)?.Name ?? "" : "";
             case "parent":
                 if (item.Parent is { } p)
-                    return _runtime.ObjectFor(p);
+                    return Wrap(p);
                 // A delegate's root sits in its view.
                 if (layout.ParentSize is { } size)
                 {
@@ -130,7 +145,7 @@ internal sealed class ItemObject : ObjectInstance
                 }
                 return JsValue.Null;
             case "children" or "visibleChildren":
-                return new Jint.Native.JsArray(Engine, item.Children.Select(c => (JsValue)_runtime.ObjectFor(c)).ToArray());
+                return new Jint.Native.JsArray(Engine, item.Children.Select(c => (JsValue)Wrap(c)).ToArray());
             case "objectName":
                 return item.Name;
             case "implicitWidth":

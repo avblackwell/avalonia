@@ -104,7 +104,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   `running` binding, with Sequential/Parallel groups, pauses, `ScriptAction`, `PropertyAction` and
   `onFinished`. The wheel scrolls the `Flickable`,
   `ScrollView`, `ListView` or `GridView` under the pointer within its content, after a
-  MouseArea's `onWheel` (with `wheel.angleDelta`) has had it. The file never changes.
+  MouseArea's `onWheel` (with `wheel.angleDelta`) has had it. Clicks reach a view's delegates, with
+  the row's `index` and roles in scope; delegate code and bindings can name the ids of the file the
+  view is in (`list.currentIndex = index`). The file never changes.
   `console.log` goes to the Output view.
 
   ![examples/controls/popups.qml running, with its dialog open](docs/screenshots/play-popups.png)
