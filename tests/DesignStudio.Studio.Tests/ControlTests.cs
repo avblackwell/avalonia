@@ -202,3 +202,23 @@ public class PlayExampleRenderTests
         window.Close();
     }
 }
+
+public class PlaceholderRenderTests
+{
+    [AvaloniaFact]
+    public void TheEditorShowsDummyData()
+    {
+        var editor = new DesignStudio.Studio.ViewModels.EditorViewModel();
+        editor.OpenPath(Path.Combine(AppContext.BaseDirectory, "examples", "placeholder", "contacts.qml"));
+        Assert.Contains("people", editor.Document.Types.Placeholders.Models.Select(m => m.Name));
+        var window = new DesignStudio.Studio.Views.MainWindow { DataContext = editor, Width = 1400, Height = 860 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, "studio-placeholder.png"));
+#pragma warning restore CS0618
+        window.Close();
+    }
+}

@@ -105,6 +105,8 @@ public static class Views
             var found = KeptObjects(doc).FirstOrDefault(o => o.Object.TypeName == "ListModel" && IdOf(o.Object) == name.Trim());
             if (found.Object is { } named)
                 return Elements(named);
+            if (doc.Types.Placeholders.Models.FirstOrDefault(m => m.Name == name.Trim()) is { } placeholder)
+                return placeholder.Elements.ToList();
         }
         return null;
     }
@@ -116,9 +118,14 @@ public static class Views
             ? name : null;
 
     /// <summary>Every <c>ListModel { id: ... }</c> the file keeps as text, by id, with its elements.</summary>
-    public static IEnumerable<(string Name, List<ListElement> Elements)> NamedListModels(SceneDocument doc) =>
-        KeptObjects(doc).Where(o => o.Object.TypeName == "ListModel" && IdOf(o.Object) is not null)
-            .Select(o => (IdOf(o.Object)!, Elements(o.Object)));
+    public static IEnumerable<(string Name, List<ListElement> Elements)> NamedListModels(SceneDocument doc)
+    {
+        var own = KeptObjects(doc).Where(o => o.Object.TypeName == "ListModel" && IdOf(o.Object) is not null)
+            .Select(o => (Name: IdOf(o.Object)!, Elements: Elements(o.Object))).ToList();
+        // Placeholder models from dummydata/, unless the file has its own by that name.
+        var names = own.Select(o => o.Name).Concat(doc.AllItems().Select(i => i.Name)).ToHashSet();
+        return own.Concat(doc.Types.Placeholders.Models.Where(m => !names.Contains(m.Name)).Select(m => (m.Name, m.Elements.ToList())));
+    }
 
     /// <summary>A role's value from its source when it is a plain literal: a number, string or bool.</summary>
     public static object? Literal(string source)

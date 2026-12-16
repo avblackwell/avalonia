@@ -80,14 +80,7 @@ public static class Modules
             {
                 continue;
             }
-            var props = new List<(string, string)>();
-            foreach (var member in file.Root.Members)
-            {
-                if (member.Kind is QmlMemberKind.Property p && p.Value is QmlValue.Expr e)
-                    props.Add((p.Name, e.Source.Trim()));
-                else if (QmlReader.PropertyDeclaration().Match(member.Text) is { Success: true } m && m.Groups["value"].Success)
-                    props.Add((m.Groups["name"].Value, m.Groups["value"].Value.Trim()));
-            }
+            var props = PlaceholderData.Properties(file.Root);
             output.Add(new Singleton(name, props));
         }
         return output;
@@ -125,6 +118,7 @@ public static class Modules
         var types = Components.ProjectTypes(dir, baseTypes, stem);
         var modules = ProjectModules(dir);
         types.Singletons = ProjectSingletons(modules);
+        types.Placeholders = PlaceholderData.For(full);
         string header;
         try
         {

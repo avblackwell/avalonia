@@ -55,7 +55,14 @@ public sealed class SceneLayout
 
     /// <summary>The size of what holds this document's root when it has no item of its own above it, such as the
     /// view a delegate is shown in; <c>parent.width</c> on the root reads it.</summary>
-    public Vec2? ParentSize { get; init; }
+    public Vec2? ParentSize
+    {
+        // The file's own root reads the stand-in parent from dummydata/context, when there is one.
+        get => _parentSize ?? (Outer is null && Depth == 0 ? Document.Types.Placeholders.ParentSize : null);
+        init => _parentSize = value;
+    }
+
+    private readonly Vec2? _parentSize;
 
     /// <summary>For a delegate, the layout of the view it is shown in, whose ids its code can name too.</summary>
     public SceneLayout? Outer { get; private init; }
@@ -521,8 +528,11 @@ public sealed class SceneLayout
         if (id == Document.RootId)
         {
             var size = OwnSize(id, null, null);
-            var w = size.X > 0 ? size.X : item.TypeName is "Window" or "ApplicationWindow" ? 640 : size.X;
-            var h = size.Y > 0 ? size.Y : item.TypeName is "Window" or "ApplicationWindow" ? 480 : size.Y;
+            // `anchors.fill: parent` on the root fills its stand-in parent.
+            var fill = ParentSize is { } holder && Document.BaseValue(id, "anchors.fill") is PropValue.Binding { Source: var target } && target.Trim() == "parent"
+                ? holder : (Vec2?)null;
+            var w = size.X > 0 ? size.X : fill?.X ?? (item.TypeName is "Window" or "ApplicationWindow" ? 640 : size.X);
+            var h = size.Y > 0 ? size.Y : fill?.Y ?? (item.TypeName is "Window" or "ApplicationWindow" ? 480 : size.Y);
             return new Rect(0, 0, w, h);
         }
         var parent = Document[item.Parent!.Value];

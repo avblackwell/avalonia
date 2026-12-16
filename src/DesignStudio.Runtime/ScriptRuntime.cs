@@ -110,7 +110,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
         var doc = layout.Document;
         if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision && ReferenceEquals(layout.Outer, _namesOuter))
             return;
-        DefineSingletons(doc.Types.Singletons);
+        DefineSingletons(doc.Types.Singletons, doc.Types.Placeholders);
         foreach (var name in _boundNames)
             _engine.Global.Delete(name);
         _boundNames.Clear();
@@ -188,17 +188,36 @@ public sealed class ScriptRuntime : IBindingEvaluator
     }
 
     private IReadOnlyList<DesignStudio.Scene.Projects.Singleton>? _singletons;
+    private IReadOnlyList<DesignStudio.Scene.Projects.Singleton>? _projectSingletons;
+    private DesignStudio.Scene.Projects.PlaceholderData? _placeholders;
 
     /// <summary>Makes the project's singletons, such as <c>Constants</c>, globals. Each property is evaluated in the
     /// singleton's scope; twice, so one singleton can read another.</summary>
-    private void DefineSingletons(IReadOnlyList<DesignStudio.Scene.Projects.Singleton> singletons)
+    private void DefineSingletons(IReadOnlyList<DesignStudio.Scene.Projects.Singleton> projectSingletons, DesignStudio.Scene.Projects.PlaceholderData placeholders)
     {
-        if (ReferenceEquals(singletons, _singletons))
+        if (ReferenceEquals(projectSingletons, _projectSingletons) && ReferenceEquals(placeholders, _placeholders))
             return;
         if (_singletons is { } old)
             foreach (var s in old)
                 _engine.Global.Delete(s.Name);
+        if (_placeholders is { } oldData)
+            foreach (var m in oldData.Models)
+                _engine.Global.Delete(m.Name);
+        _projectSingletons = projectSingletons;
+        _placeholders = placeholders;
+        // Placeholder objects from dummydata/ read like singletons; a project singleton wins.
+        IReadOnlyList<DesignStudio.Scene.Projects.Singleton> singletons =
+            [.. projectSingletons, .. placeholders.Objects.Where(o => projectSingletons.All(s => s.Name != o.Name))];
         _singletons = singletons;
+        foreach (var model in placeholders.Models)
+        {
+            if (_engine.Global.Get(model.Name) is HostObject)
+                continue;
+            // A placeholder ListModel's count, for bindings such as `people.count`; Play mode makes it a live model.
+            var holder = new JsObject(_engine);
+            holder.Set("count", model.Elements.Count);
+            _engine.SetValue(model.Name, holder);
+        }
         foreach (var singleton in singletons)
             _engine.SetValue(singleton.Name, new JsObject(_engine));
         for (var pass = 0; pass < 2; pass++)

@@ -73,11 +73,15 @@ public sealed class TypeRegistry
         foreach (var (name, source) in _sources)
             copy._sources[name] = source;
         copy.Singletons = Singletons;
+        copy.Placeholders = Placeholders;
         return copy;
     }
 
     /// <summary>The project's singletons, such as <c>Constants</c>, which bindings read as globals.</summary>
     public IReadOnlyList<Projects.Singleton> Singletons { get; set; } = [];
+
+    /// <summary>The placeholder data from the project's <c>dummydata</c> folders that the file sees.</summary>
+    public Projects.PlaceholderData Placeholders { get; set; } = Projects.PlaceholderData.Empty;
 
     /// <summary>Registers a project component: its type and the QML text it is read from.</summary>
     public void RegisterComponent(TypeInfo info, string text, string? path = null)

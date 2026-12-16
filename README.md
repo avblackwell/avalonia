@@ -48,6 +48,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   **Go into Component** (F2) opens an instance's file and **Go Back** returns, saving on the way.
   **Extract Component** does the reverse: the file's contents replace the instance, keeping the
   values the instance set and renaming ids that clash.
+- **Placeholder data**: as in Qt Design Studio, `dummydata/<name>.qml` beside the file or at the
+  project root stands in for the backend: a ListModel there fills any view whose `model` names it
+  (and Play mode can change it), any other object is a global such as `profile.owner`, and
+  `dummydata/context/<file>.qml` gives the root a `parent` to fill. See `examples/placeholder`.
 - **Assets**: the images, fonts and other files of the project, with thumbnails and a filter.
   ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
   `Image` at its pixel size.

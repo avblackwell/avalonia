@@ -143,7 +143,8 @@ public static partial class Diagnostics
             if (KeptMember().Match(text) is { Success: true } member)
                 kept.Add(member.Groups[1].Value);
         }
-        var singletons = new HashSet<string>(doc.Types.Singletons.Select(s => s.Name));
+        var singletons = new HashSet<string>(doc.Types.Singletons.Select(s => s.Name)
+            .Concat(doc.Types.Placeholders.Objects.Select(o => o.Name)).Concat(doc.Types.Placeholders.Models.Select(m => m.Name)));
         var anyProp = new HashSet<string>(doc.Types.Types.SelectMany(t => t.Props).SelectMany(p => new[] { p.Name, p.Name.Split('.')[0] }));
 
         bool HasProp(Item item, string name) =>
