@@ -98,7 +98,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   style (Basic, Fusion, Material, Universal or Imagine), set with View > Controls Style and kept
   in `qtquickcontrols2.conf` as Qt does. Click to select (Shift or Ctrl adds), drag to move,
   drag a marker to resize (Shift keeps the aspect ratio, Alt resizes around the center), Escape
-  cancels, Ctrl with the wheel zooms. Moving and resizing snap to the parent's edges, padding and
+  cancels, Ctrl with the wheel zooms. The round handle above a selected item rotates it (Shift
+  snaps to 5°, Alt to 45°). Moving and resizing snap to the parent's edges, padding and
   center and to the siblings' edges, centers and spacing, with the lines shown while dragging
   (Snap in the toolbar turns it off; Ctrl skips it). With several items selected, Properties
   shows **Align** (edges or centers, to the selection, the root or the first selected item) and
@@ -116,6 +117,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   stop's color; it is written as Qt Design Studio's `gradient: Gradient { GradientStop ... }`.
 
   ![The Gradient section](docs/screenshots/studio-gradient.png)
+- **Anchors** (in Properties): anchor each side to the parent or a sibling, keeping the item
+  where it is (the margin is worked out for you), pick the target's line, set margins and
+  offsets, Fill or Center in a target, or Reset to turn anchors back into x, y, width and height.
+
+  ![The Anchors section](docs/screenshots/studio-anchors.png)
 - **States**: a chip per state; edits made with a state selected are stored as that state's
   `PropertyChanges`. ☆ marks the state the design starts in.
 - **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom

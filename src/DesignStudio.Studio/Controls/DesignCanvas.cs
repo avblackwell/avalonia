@@ -25,6 +25,8 @@ public sealed class DesignCanvas : SceneView
     private EditorViewModel? _editor;
     private Point _pressScene;
     private int _handle = -1;
+    /// <summary>While turning with the rotation handle: the item's center, and the angle and rotation it began at.</summary>
+    private (Point Center, double StartAngle, double StartRotation)? _rotating;
     private bool _dragging;
     private bool _moved;
     private List<(ItemId Id, Scene.Rect Start)> _dragItems = [];
@@ -111,12 +113,24 @@ public sealed class DesignCanvas : SceneView
         }
         if (_editor.Selection is [var single] && single != layout.Document.RootId && layout.Document.Contains(single))
         {
-            foreach (var handle in Handles(layout.SceneRect(single)))
+            var box = layout.SceneRect(single);
+            foreach (var handle in Handles(box))
                 context.DrawRectangle(Brushes.White, new Pen(SelectionBrush, thin), handle);
+            // The rotation handle above the top edge.
+            var knob = RotationKnob(box);
+            context.DrawLine(new Pen(SelectionBrush, thin), new Point(knob.X, box.Y), knob);
+            context.DrawEllipse(Brushes.White, new Pen(SelectionBrush, thin * 1.5), knob, HandleSize / 2 / Zoom, HandleSize / 2 / Zoom);
         }
     }
 
     private static Avalonia.Rect ToAvalonia(Scene.Rect r) => new(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height));
+
+    /// <summary>Where the rotation handle sits: centered above the item's top edge.</summary>
+    private Point RotationKnob(Scene.Rect r) => new(r.X + r.Width / 2, r.Y - 22 / Zoom);
+
+    /// <summary>The angle in degrees of <paramref name="point"/> around <paramref name="center"/>, 0 pointing up.</summary>
+    private static double AngleAround(Point center, Point point) =>
+        Math.Atan2(point.X - center.X, -(point.Y - center.Y)) * 180 / Math.PI;
 
     /// <summary>The eight resize markers, clockwise from the top-left corner.</summary>
     private IEnumerable<Avalonia.Rect> Handles(Scene.Rect r)
@@ -140,8 +154,21 @@ public sealed class DesignCanvas : SceneView
         _handle = -1;
         if (_editor.Selection is [var single] && single != layout.Document.RootId)
         {
-            var handles = Handles(layout.SceneRect(single)).ToList();
+            var box = layout.SceneRect(single);
+            var handles = Handles(box).ToList();
             _handle = handles.FindIndex(h => h.Inflate(2 / Zoom).Contains(_pressScene));
+            var knob = RotationKnob(box);
+            if (_handle < 0 && Math.Abs(_pressScene.X - knob.X) * Zoom <= HandleSize && Math.Abs(_pressScene.Y - knob.Y) * Zoom <= HandleSize)
+            {
+                var center = new Point(box.X + box.Width / 2, box.Y + box.Height / 2);
+                _rotating = (center, AngleAround(center, _pressScene), layout.Number(single, "rotation"));
+                _dragItems = [(single, layout.Geometry(single))];
+                _dragging = true;
+                _moved = false;
+                e.Pointer.Capture(this);
+                _editor.BeginGesture("Rotate");
+                return;
+            }
         }
         if (_handle < 0)
         {
@@ -181,6 +208,13 @@ public sealed class DesignCanvas : SceneView
         if (!_moved && Math.Abs(dx) * Zoom < 3 && Math.Abs(dy) * Zoom < 3)
             return;
         _moved = true;
+        if (_rotating is { } turn)
+        {
+            var rotation = Scene.Snapping.Rotation(turn.StartRotation, turn.StartAngle, AngleAround(turn.Center, point),
+                (e.KeyModifiers & KeyModifiers.Shift) != 0, (e.KeyModifiers & KeyModifiers.Alt) != 0);
+            _editor.UpdateGesture([(_dragItems[0].Id, "rotation", rotation)], round: false);
+            return;
+        }
         var changes = new List<(ItemId, string, double)>();
         var threshold = _editor.Snapping && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 && _targets is not null
             ? Scene.Snapping.ThresholdPx / Zoom : -1;
@@ -268,6 +302,7 @@ public sealed class DesignCanvas : SceneView
         if (!_dragging)
             return;
         _dragging = false;
+        _rotating = null;
         _guides.Clear();
         _editor?.EndGesture(commit && _moved);
     }

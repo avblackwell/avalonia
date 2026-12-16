@@ -106,4 +106,28 @@ public class SnapAlignTests
         Assert.Equal(24, X(editor, "refresh"));
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void TheRotationHandleTurnsTheItemAndAltSnapsTo45Degrees()
+    {
+        var (window, editor, _, origin) = Open();
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        Dispatcher.UIThread.RunJobs();
+        // The card is at (24, 80), 180 by 120: its knob is 22 px above the top edge's middle, and its center at (114, 140).
+        var knob = origin + new Point(114, 80 - 22);
+        window.MouseDown(knob, MouseButton.Left);
+        window.MouseMove(origin + new Point(200, 130), RawInputModifiers.Alt);
+        window.MouseUp(origin + new Point(200, 130), MouseButton.Left, RawInputModifiers.Alt);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Rotate", editor.History.UndoLabel);
+        Assert.Equal(new PropValue.Number(90), editor.Document.BaseValue(card, "rotation"));
+        // Without Alt, a tenth of a degree.
+        window.MouseDown(knob, MouseButton.Left);
+        window.MouseMove(origin + new Point(124, 58));
+        window.MouseUp(origin + new Point(124, 58), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(editor.Document.BaseValue(card, "rotation") is PropValue.Number { Value: > 90 and < 120 });
+        window.Close();
+    }
 }

@@ -846,6 +846,41 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <!-- Anchors: for one item that is not the root. -->
+                  <Expander Header="Anchors" IsExpanded="True" HorizontalAlignment="Stretch" Margin="6,0,10,4" Padding="8,4"
+                            IsVisible="{Binding AnchorEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="4" DataContext="{Binding AnchorEditor}" x:DataType="vm:AnchorEditorViewModel">
+                      <TextBlock Text="{Binding Blocked}" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !CanAnchor}" />
+                      <StackPanel Spacing="4" IsVisible="{Binding CanAnchor}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="Target" VerticalAlignment="Center" FontSize="12" Width="64" />
+                          <ComboBox FontSize="12" MinWidth="110" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}"
+                                    ToolTip.Tip="What a side anchors to when you turn it on, and what Fill and Center use" />
+                          <TextBlock Text="{Binding Summary}" Classes="dim" VerticalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                        <WrapPanel>
+                          <Button Classes="flat" Content="Fill" Command="{Binding FillCommand}" ToolTip.Tip="Fill the target" />
+                          <Button Classes="flat" Content="Center in" Command="{Binding CenterInCommand}" ToolTip.Tip="Center in the target" />
+                          <Button Classes="flat" Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Remove every anchor, keeping the item where it is" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Sides}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AnchorSideViewModel">
+                              <Grid ColumnDefinitions="92,50,*,48" Margin="0,1">
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsAnchored}" FontSize="12" />
+                                <TextBlock Grid.Column="1" Text="{Binding TargetName}" VerticalAlignment="Center" FontSize="12" Classes="dim"
+                                           TextTrimming="CharacterEllipsis" Margin="0,0,4,0" />
+                                <ComboBox Grid.Column="2" FontSize="11" MinWidth="0" HorizontalAlignment="Stretch" ItemsSource="{Binding Lines}"
+                                          SelectedItem="{Binding Line}" IsVisible="{Binding IsAnchored}" ToolTip.Tip="The target's line" />
+                                <TextBox Grid.Column="3" Classes="prop" MinWidth="0" Margin="4,0,0,0" Text="{Binding MarginText, UpdateSourceTrigger=LostFocus}"
+                                         IsVisible="{Binding IsAnchored}" ToolTip.Tip="Margin (edges) or offset (centers)" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </StackPanel>
+                  </Expander>
                   <!-- Align and distribute: for two or more items. -->
                   <Expander Header="Align" IsExpanded="True" HorizontalAlignment="Stretch" Margin="6,0,10,4" Padding="8,4"
                             IsVisible="{Binding CanArrange}">

@@ -524,6 +524,7 @@ public sealed partial class EditorViewModel : ObservableObject
             RefreshConnections();
         PropertyGroups.Clear();
         RefreshGradientEditor();
+        RefreshAnchorEditor();
         if (Selection is not [var id] || Document.Get(id) is not { } item)
             return;
         var type = Document.Types.Get(item.TypeName);
@@ -541,9 +542,11 @@ public sealed partial class EditorViewModel : ObservableObject
             }
         }
         var known = type?.Props.Select(p => p.Name).ToHashSet() ?? [];
-        var other = item.Props.Keys.Where(k => !known.Contains(k)).Select(k => Row(item, k, k, null)).ToList();
+        // Anchors have their own section, except on the root, which cannot use it.
+        var other = item.Props.Keys.Where(k => !known.Contains(k) && (id == Document.RootId || !k.StartsWith("anchors.", StringComparison.Ordinal)))
+            .Select(k => Row(item, k, k, null)).ToList();
         if (other.Count > 0)
-            PropertyGroups.Add(new PropertyGroupViewModel("Other (anchors, layout, ...)", other));
+            PropertyGroups.Add(new PropertyGroupViewModel("Other (layout, ...)", other));
     }
 
     private PropertyRowViewModel Row(Item item, string prop, string label, PropKind? kind)
@@ -724,14 +727,14 @@ public sealed partial class EditorViewModel : ObservableObject
     }
 
     /// <summary>Shows the drag's current effect: <paramref name="changes"/> are the values for each item.</summary>
-    public void UpdateGesture(IReadOnlyList<(ItemId Id, string Prop, double Value)> changes)
+    public void UpdateGesture(IReadOnlyList<(ItemId Id, string Prop, double Value)> changes, bool round = true)
     {
         if (_gesture is null)
             return;
         try
         {
             _gesture.Update(RecordGesture(_gestureTimeline, changes)
-                ?? changes.Select(c => (Op)new Op.SetProp(c.Id, CurrentState, c.Prop, new PropValue.Number(Math.Round(c.Value)))).ToList());
+                ?? changes.Select(c => (Op)new Op.SetProp(c.Id, CurrentState, c.Prop, new PropValue.Number(round ? Math.Round(c.Value) : c.Value))).ToList());
         }
         catch (OpException e)
         {
