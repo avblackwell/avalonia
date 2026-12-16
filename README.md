@@ -24,6 +24,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   byte for byte; an edit changes only the objects it touches, and within them keeps the order,
   comments, blank lines and the text of unchanged values. Everything the editor does not model
   (handlers, functions, `Timer`s, gradients) is kept and written back in place.
+- **Welcome** (File > Welcome, shown at start without a file): recent projects, New Project from
+  a preset, and examples.
 - **Projects**: File > New Project writes a Qt Design Studio project (`.qmlproject`, `content/`,
   `imports/<Name>/Constants.qml`, `qtquickcontrols2.conf`) from one of five presets (Empty, Scroll,
   Stack, Swipe, Launcher) and opens its first screen. Opening a `.qmlproject` opens its

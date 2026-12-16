@@ -17,7 +17,7 @@ public interface IFileDialogs
     Task<string?> SaveAsync(string suggestedName);
 
     /// <summary>Asks for a new project's settings; null if cancelled.</summary>
-    Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync();
+    Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync(DesignStudio.Scene.Projects.ProjectPreset preset = default);
 
     /// <summary>Asks for a template and a name for a new file; null if cancelled.</summary>
     Task<(DesignStudio.Scene.Projects.FileTemplate Template, string Name)?> NewFileAsync();
@@ -172,6 +172,7 @@ public sealed partial class EditorViewModel : ObservableObject
     private void LoadDocument(SceneDocument doc, string? path)
     {
         Session = null;
+        ShowWelcome = false;
         if (Document is { } old)
             old.Changed -= OnDocumentChanged;
         Document = doc;
@@ -202,6 +203,7 @@ public sealed partial class EditorViewModel : ObservableObject
         try
         {
             LoadDocument(QmlReader.Load(File.ReadAllText(path), TypesFor(path)), path);
+            RememberRecent(path);
             Status = $"Opened {Path.GetFileName(path)}";
         }
         catch (Exception e) when (e is QmlSyntaxException or QmlLoadException or IOException or UnauthorizedAccessException)

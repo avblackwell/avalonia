@@ -66,8 +66,8 @@ the rule that each layer below the UI has no UI dependency.
    (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
 6. **Projects**: New Project presets, New File templates, `.qmlproject`, project components and
    the Assets view, `qmldir` modules and singletons such as `Constants` are done
-   (`Scene/Projects`, `Scene/Components.cs`). Still to port: the Welcome page and recent
-   projects, CMake modules, clicks inside instances in Play mode, Extract Component, placeholder data, design
+   (`Scene/Projects`, `Scene/Components.cs`). The Welcome page and recent projects are
+   done too. Still to port: CMake modules, clicks inside instances in Play mode, Extract Component, placeholder data, design
    tokens and translations (`welcome.rs`, `components.rs`, `design_tokens.rs`,
    `translations.rs`, `placeholder.rs`).
 7. **More types and styles**: Qt Quick Controls in the five styles are done

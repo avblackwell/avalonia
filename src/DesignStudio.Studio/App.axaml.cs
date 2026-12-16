@@ -15,8 +15,11 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var editor = new EditorViewModel();
+            editor.UseRecentFile(Services.RecentProjects.DefaultPath());
             if (desktop.Args is [var path, ..])
                 editor.OpenPath(path);
+            else
+                editor.ShowWelcome = true;
             desktop.MainWindow = new MainWindow { DataContext = editor };
         }
         base.OnFrameworkInitializationCompleted();

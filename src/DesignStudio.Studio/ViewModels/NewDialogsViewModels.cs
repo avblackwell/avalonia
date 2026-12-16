@@ -15,10 +15,10 @@ public sealed record PresetEntry(ProjectPreset Preset)
 /// <summary>New Project: a name, a folder, a preset and a screen size.</summary>
 public sealed partial class NewProjectViewModel : ObservableObject
 {
-    public NewProjectViewModel(string location)
+    public NewProjectViewModel(string location, ProjectPreset preset = ProjectPreset.Empty)
     {
         Location = location;
-        SelectedPreset = Presets[0];
+        SelectedPreset = Presets.First(p => p.Preset == preset);
     }
 
     public IReadOnlyList<PresetEntry> Presets { get; } = Enum.GetValues<ProjectPreset>().Select(p => new PresetEntry(p)).ToList();

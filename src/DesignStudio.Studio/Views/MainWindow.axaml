@@ -28,6 +28,8 @@
   <DockPanel>
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_File">
+        <MenuItem Header="_Welcome" Command="{Binding WelcomeCommand}" />
+        <Separator />
         <MenuItem Header="New _Project…" Command="{Binding NewProjectCommand}" InputGesture="Ctrl+Shift+N" />
         <MenuItem Header="New _File…" Command="{Binding NewFileCommand}" />
         <MenuItem Header="_New Untitled" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
@@ -92,6 +94,7 @@
       </DockPanel>
     </Border>
 
+    <Panel>
     <DockControl x:Name="Docking" InitializeLayout="True" InitializeFactory="True">
       <DockControl.Factory>
         <Factory />
@@ -434,5 +437,75 @@
         </ProportionalDock>
       </RootDock>
     </DockControl>
+
+    <!-- Welcome -->
+    <Border IsVisible="{Binding ShowWelcome}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Padding="48,32">
+      <Grid ColumnDefinitions="*,48,*" RowDefinitions="Auto,24,*">
+        <StackPanel Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="16">
+          <TextBlock Text="Design Studio" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Button Content="New Project…" Classes="accent" Command="{Binding NewProjectCommand}" />
+          <Button Content="Open…" Command="{Binding OpenCommand}" />
+          <Button Content="Close" Classes="flat" Command="{Binding CloseWelcomeCommand}" />
+        </StackPanel>
+        <DockPanel Grid.Row="2">
+          <TextBlock DockPanel.Dock="Top" Text="Recent projects" Classes="panelTitle" FontSize="13" />
+          <TextBlock DockPanel.Dock="Top" Text="Projects you open show here." Classes="dim" Margin="8,0"
+                     IsVisible="{Binding !Recent.Count}" />
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Recent}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecentEntry">
+                  <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
+                          Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).OpenRecentCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+        <ScrollViewer Grid.Row="2" Grid.Column="2">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Start from a preset" Classes="panelTitle" FontSize="13" />
+            <ItemsControl ItemsSource="{Binding Presets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PresetEntry">
+                  <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
+                          Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).NewProjectFromCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock>
+                        <Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding SizeText}" Foreground="Gray" FontSize="11" />
+                      </TextBlock>
+                      <TextBlock Text="{Binding Description}" Classes="dim" FontSize="11" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Examples" Classes="panelTitle" FontSize="13" Margin="8,16,8,6" />
+            <ItemsControl ItemsSource="{Binding Examples}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExampleEntry">
+                  <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
+                          Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).OpenExampleCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Description}" Classes="dim" FontSize="11" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+    </Panel>
   </DockPanel>
 </Window>

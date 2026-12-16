@@ -152,7 +152,7 @@ public sealed partial class EditorViewModel
     [RelayCommand]
     private async Task NewProject()
     {
-        if (Dialogs is null || await Dialogs.NewProjectAsync() is not { } spec)
+        if (Dialogs is null || await Dialogs.NewProjectAsync(ProjectPreset.Empty) is not { } spec)
             return;
         CreateProject(spec);
     }

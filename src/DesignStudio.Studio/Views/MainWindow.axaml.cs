@@ -42,12 +42,12 @@ public partial class MainWindow : Window, IFileDialogs
         return files is [var file, ..] ? file.TryGetLocalPath() : null;
     }
 
-    public Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync()
+    public Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync(DesignStudio.Scene.Projects.ProjectPreset preset = default)
     {
         var location = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         if (string.IsNullOrEmpty(location))
             location = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var dialog = new NewProjectWindow { DataContext = new NewProjectViewModel(location) };
+        var dialog = new NewProjectWindow { DataContext = new NewProjectViewModel(location, preset) };
         return dialog.ShowDialog<DesignStudio.Scene.Projects.ProjectSpec?>(this);
     }
 

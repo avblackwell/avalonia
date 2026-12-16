@@ -64,4 +64,38 @@ public sealed class ProjectTests : IDisposable
 #pragma warning restore CS0618
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void WelcomeListsRecentProjectsAndOpensThem()
+    {
+        var recentFile = Path.Combine(_dir, "settings", "recent.json");
+        var editor = new EditorViewModel();
+        editor.UseRecentFile(recentFile);
+        editor.ShowWelcome = true;
+        editor.CreateProject(new ProjectSpec("Alpha", _dir, 800, 600, ProjectPreset.Launcher));
+        Assert.False(editor.ShowWelcome);
+        var project = Path.Combine(_dir, "Alpha", "Alpha.qmlproject");
+        Assert.Equal([project], editor.Recent.Select(r => r.Path));
+        Assert.Equal("Alpha", editor.Recent[0].Name);
+
+        // The list is kept for the next start.
+        var next = new EditorViewModel();
+        next.UseRecentFile(recentFile);
+        Assert.Equal([project], next.Recent.Select(r => r.Path));
+        next.ShowWelcome = true;
+        var window = new MainWindow { DataContext = next, Width = 1200, Height = 760 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, "studio-welcome.png"));
+#pragma warning restore CS0618
+        next.OpenRecent(next.Recent[0]);
+        Assert.EndsWith("Screen01.ui.qml", next.FilePath);
+        Assert.False(next.ShowWelcome);
+        next.OpenExample(next.Examples[1]);
+        Assert.Null(next.FilePath);
+        window.Close();
+    }
 }
