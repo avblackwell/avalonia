@@ -431,12 +431,14 @@ public sealed partial class EditorViewModel : ObservableObject
         {
             _propertiesQueued = false;
             if (_gesture is null && !PropertyGroups.SelectMany(g => g.Rows).Any(r => r.Text != r.InitialText))
-                RefreshProperties();
+                RefreshProperties(connections: false);
         });
     }
 
-    private void RefreshProperties()
+    private void RefreshProperties(bool connections = true)
     {
+        if (_gesture is null && connections)
+            RefreshConnections();
         PropertyGroups.Clear();
         if (Selection is not [var id] || Document.Get(id) is not { } item)
             return;

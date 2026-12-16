@@ -199,7 +199,7 @@
               </Tool>
             </ToolDock>
             <ProportionalDockSplitter />
-            <ToolDock Id="StatesDock" Alignment="Bottom" Proportion="0.16" ActiveDockable="States">
+            <ToolDock Id="StatesDock" Alignment="Bottom" Proportion="0.22" ActiveDockable="States">
               <Tool Id="States" Title="States" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
                   <Border Padding="8,6" BorderThickness="0,1,0,0" BorderBrush="#30808080">
@@ -261,6 +261,82 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Connections" Title="Connections" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select one item to see what it does."
+                             IsVisible="{Binding !HasSelection}" />
+                  <TabControl IsVisible="{Binding HasSelection}" Padding="8,4">
+                    <TabItem Header="Handlers">
+                      <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                          <ComboBox x:Name="SignalPicker" ItemsSource="{Binding AvailableSignals}" MinWidth="180" PlaceholderText="Signal" />
+                          <Button Content="+ Handler" Command="{Binding AddHandlerCommand}" CommandParameter="{Binding #SignalPicker.SelectedItem}" />
+                        </StackPanel>
+                        <ScrollViewer>
+                          <ItemsControl ItemsSource="{Binding Handlers}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:HandlerRowViewModel">
+                                <Grid ColumnDefinitions="160,*,Auto,Auto" Margin="0,2">
+                                  <TextBlock Text="{Binding Signal}" VerticalAlignment="Top" Margin="0,6,0,0" FontSize="12" />
+                                  <TextBox Grid.Column="1" Classes="code" Text="{Binding Code}" FontSize="12" MinHeight="28" />
+                                  <Button Grid.Column="2" Classes="flat" Content="Apply" VerticalAlignment="Top" Command="{Binding CommitCommand}" />
+                                  <Button Grid.Column="3" Classes="flat" Content="✕" VerticalAlignment="Top" ToolTip.Tip="Remove handler" Command="{Binding RemoveCommand}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Bindings">
+                      <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Bindings}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BindingRowViewModel">
+                              <Grid ColumnDefinitions="160,*,Auto" Margin="0,2">
+                                <TextBlock Text="{Binding Property}" VerticalAlignment="Center" FontSize="12" />
+                                <TextBox Grid.Column="1" Classes="prop" Text="{Binding Expression}">
+                                  <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
+                                  </TextBox.KeyBindings>
+                                </TextBox>
+                                <Button Grid.Column="2" Classes="flat" Content="✕" ToolTip.Tip="Remove binding" Command="{Binding RemoveCommand}" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Properties">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Content="+ Property" Margin="0,0,0,6" Command="{Binding AddCustomPropertyCommand}" />
+                        <ScrollViewer>
+                          <ItemsControl ItemsSource="{Binding CustomProperties}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:CustomPropertyRowViewModel">
+                                <Grid ColumnDefinitions="110,150,*,Auto" Margin="0,2" ColumnSpacing="4">
+                                  <ComboBox ItemsSource="{x:Static vm:CustomPropertyRowViewModel.Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" FontSize="12" />
+                                  <TextBox Grid.Column="1" Classes="prop" Text="{Binding Name}">
+                                    <TextBox.KeyBindings>
+                                      <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
+                                    </TextBox.KeyBindings>
+                                  </TextBox>
+                                  <TextBox Grid.Column="2" Classes="prop" Text="{Binding Value}" Watermark="value">
+                                    <TextBox.KeyBindings>
+                                      <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
+                                    </TextBox.KeyBindings>
+                                  </TextBox>
+                                  <Button Grid.Column="3" Classes="flat" Content="✕" ToolTip.Tip="Remove property" Command="{Binding RemoveCommand}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </DockPanel>
+                    </TabItem>
+                  </TabControl>
                 </DockPanel>
               </Tool>
             </ToolDock>

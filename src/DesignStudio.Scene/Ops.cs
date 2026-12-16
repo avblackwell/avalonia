@@ -33,6 +33,8 @@ public abstract record Op
     public sealed record ReplaceName(ItemId Id, string Name) : Op;
     public sealed record SetEditorFlags(ItemId Id, EditorFlags Flags) : Op;
     public sealed record SetCustomProperties(ItemId Id, IReadOnlyList<CustomProperty> Properties) : Op;
+    /// <summary>Replaces the members kept as text on an item: handlers, functions and objects the editor does not model.</summary>
+    public sealed record SetPreserved(ItemId Id, IReadOnlyList<string> Members) : Op;
     public sealed record AddState(State State, int Index) : Op;
     /// <summary>Fails while another state extends it or it is the default state.</summary>
     public sealed record RemoveState(StateId Id) : Op;
@@ -213,6 +215,14 @@ public sealed partial class SceneDocument
                 item.Custom.Clear();
                 item.Custom.AddRange(custom.Properties);
                 return new Op.SetCustomProperties(item.Id, old);
+            }
+            case Op.SetPreserved preserved:
+            {
+                var item = Require(preserved.Id);
+                var old = item.Preserved.ToList();
+                item.Preserved.Clear();
+                item.Preserved.AddRange(preserved.Members);
+                return new Op.SetPreserved(item.Id, old);
             }
             case Op.AddState add:
             {

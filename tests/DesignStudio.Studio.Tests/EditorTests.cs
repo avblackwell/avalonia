@@ -182,3 +182,37 @@ public class TransitionsViewTests
         Assert.Equal(60, row.Bars.Single().Width);
     }
 }
+
+public class ConnectionsViewTests
+{
+    [AvaloniaFact]
+    public void HandlersBindingsAndCustomPropertiesCanBeEdited()
+    {
+        var editor = new EditorViewModel();
+        var refresh = editor.Document.FindByName("refresh")!.Id;
+        editor.Select([refresh]);
+        Assert.Contains("onClicked", editor.AvailableSignals);
+        editor.AddHandlerCommand.Execute("onClicked");
+        var handler = editor.Handlers.Single();
+        handler.Code = "root.userName = \"Grace\"";
+        handler.CommitCommand.Execute(null);
+        Assert.Contains("onClicked: root.userName = \"Grace\"", editor.CodeText);
+
+        editor.Select([editor.Document.RootId]);
+        editor.AddCustomPropertyCommand.Execute(null);
+        var custom = editor.CustomProperties.Single(c => c.Name == "property1");
+        custom.Name = "speed";
+        custom.Value = "1.5";
+        custom.CommitCommand.Execute(null);
+        Assert.Contains("property real speed: 1.5", editor.CodeText);
+
+        editor.Select([editor.Document.FindByName("title")!.Id]);
+        var binding = editor.Bindings.Single(b => b.Property == "text");
+        binding.Expression = "root.userName";
+        binding.CommitCommand.Execute(null);
+        Assert.Contains("text: root.userName", editor.CodeText);
+
+        editor.UndoCommand.Execute(null);
+        Assert.Contains("arg(root.userName)", editor.CodeText);
+    }
+}

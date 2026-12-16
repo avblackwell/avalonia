@@ -39,6 +39,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets.
 - **States**: a chip per state; edits made with a state selected are stored as that state's
   `PropertyChanges`. ☆ marks the state the design starts in.
+- **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom
+  properties, each editable as one undo step.
 - **Transitions**: each transition between states, with a bar per animation on a time ruler.
 - **Code**: the scene as QML, kept in step both ways. Typed code applies once it parses, as one
   undo step; a syntax error names its line and the design stays as it was.

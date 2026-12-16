@@ -139,3 +139,63 @@ public sealed record TransitionBarViewModel(string Label, double Delay, double D
     public double Width => Math.Max(4, Duration * Scale);
     public string Tip => $"{Label}: {Duration:0} ms after {Delay:0} ms, {Easing}";
 }
+
+/// <summary>A signal handler in the Connections view, such as <c>onClicked</c>, with its code.</summary>
+public sealed partial class HandlerRowViewModel(string signal, string code, Action<HandlerRowViewModel> commit, Action<HandlerRowViewModel> remove) : ObservableObject
+{
+    public string Signal { get; } = signal;
+    public string InitialCode { get; } = code;
+
+    [ObservableProperty]
+    public partial string Code { get; set; } = code;
+
+    [RelayCommand]
+    private void Commit() => commit(this);
+
+    [RelayCommand]
+    private void Remove() => remove(this);
+}
+
+/// <summary>A bound property in the Bindings tab.</summary>
+public sealed partial class BindingRowViewModel(string property, string expression, Action<BindingRowViewModel> commit, Action<BindingRowViewModel> remove) : ObservableObject
+{
+    public string Property { get; } = property;
+
+    [ObservableProperty]
+    public partial string Expression { get; set; } = expression;
+
+    [RelayCommand]
+    private void Commit() => commit(this);
+
+    [RelayCommand]
+    private void Remove() => remove(this);
+}
+
+/// <summary>A custom property (<c>property real speed: 1.5</c>) in the Properties tab of Connections.</summary>
+public sealed partial class CustomPropertyRowViewModel(CustomProperty property, Action<CustomPropertyRowViewModel> commit, Action<CustomPropertyRowViewModel> remove) : ObservableObject
+{
+    public static IReadOnlyList<string> Types { get; } = ["bool", "int", "real", "double", "string", "color", "url", "var", "list<var>", "alias"];
+
+    public CustomProperty Original { get; } = property;
+
+    [ObservableProperty]
+    public partial string Type { get; set; } = property.Type;
+
+    [ObservableProperty]
+    public partial string Name { get; set; } = property.Name;
+
+    [ObservableProperty]
+    public partial string Value { get; set; } = property.Value ?? "";
+
+    partial void OnTypeChanged(string value)
+    {
+        if (value != Original.Type)
+            commit(this);
+    }
+
+    [RelayCommand]
+    private void Commit() => commit(this);
+
+    [RelayCommand]
+    private void Remove() => remove(this);
+}
