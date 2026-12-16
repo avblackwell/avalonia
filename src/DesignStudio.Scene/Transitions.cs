@@ -144,7 +144,7 @@ public sealed record TransitionSpec(string From, string To, bool Reversible, IRe
         obj.Members.Select(m => m.Kind).OfType<QmlMemberKind.Object>().Select(o => o.Value);
 
     /// <summary><c>easing { type: Easing.OutBack }</c>.</summary>
-    private static string? GroupedEasing(QmlObject obj)
+    internal static string? GroupedEasing(QmlObject obj)
     {
         var group = obj.Members.Select(m => m.Kind).OfType<QmlMemberKind.Group>().FirstOrDefault(g => g.Name == "easing");
         var type = group?.Nodes.OfType<QmlNode.Member>().Select(m => m.Value.Kind).OfType<QmlMemberKind.Property>()

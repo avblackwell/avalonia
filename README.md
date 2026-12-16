@@ -98,7 +98,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   design over a dim when modal, and close on Escape, a press outside, `close()`, or a dialog's
   standard buttons (`onAccepted`/`onRejected`); menu items run `onTriggered`, and attached
   `ToolTip.visible`/`ToolTip.text` show tool tips. `Behavior on x { NumberAnimation { ... } }`
-  animates what code writes (numbers and colors). The wheel scrolls the `Flickable`,
+  animates what code writes (numbers and colors). Standalone animations run: `NumberAnimation on x`
+  and `SequentialAnimation on y` loop from the start (`loops: Animation.Infinite`), and an
+  animation with an id runs on `start()`, `restart()`, `stop()`, `pause()`, `resume()`, or its
+  `running` binding, with Sequential/Parallel groups, pauses, `ScriptAction`, `PropertyAction` and
+  `onFinished`. The wheel scrolls the `Flickable`,
   `ScrollView`, `ListView` or `GridView` under the pointer within its content, after a
   MouseArea's `onWheel` (with `wheel.angleDelta`) has had it. The file never changes.
   `console.log` goes to the Output view.

@@ -77,8 +77,8 @@ the rule that each layer below the UI has no UI dependency.
 5. **Play mode beyond clicks**: hover, Timers, press/move/release, drag targets, sliders,
    keys and focus, text input, popups (Popup, Dialog, Menu, Drawer, tool tips;
    `Scene/Popups.cs` for `scene/src/qml/popups.rs`), Behaviors (`Scene/Behaviors.cs`) and wheel
-   scrolling with `onWheel` are done. Still to port: standalone animations (`NumberAnimation on x`,
-   `running`), dynamic ListModel, clicks in views' delegates, Loader, StackView
+   scrolling with `onWheel`, and standalone animations (`Scene/Animations.cs`,
+   `NumberAnimation on x`, `start()`, `running` bindings) are done. Still to port: dynamic ListModel, clicks in views' delegates, Loader, StackView
    (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
 6. **Projects**: New Project presets, New File templates, `.qmlproject`, project components and
    the Assets view, `qmldir` modules and singletons such as `Constants` are done

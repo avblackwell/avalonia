@@ -42,9 +42,11 @@ public sealed partial class PlaySession : IValueOverrides
         Runtime = runtime ?? new ScriptRuntime();
         Runtime.Session = this;
         StartTimeline();
+        DefineAnimations();
         Layout = BuildLayout();
         foreach (var item in Document.AllItems())
             RunHandler(item.Id, "Component.onCompleted");
+        StartAnimations();
         StartTimers();
         Layout = BuildLayout();
         EnterTimelineState(CurrentState);
@@ -76,19 +78,25 @@ public sealed partial class PlaySession : IValueOverrides
     {
         public bool Done(double now) => now >= Start + Duration;
 
-        public object ValueAt(double now)
+        public object? ValueAt(double now)
         {
             var t = Duration <= 0 ? 1 : Math.Clamp((now - Start) / Duration, 0, 1);
-            var p = Scene.Easing.Value(Easing, t) ?? t;
-            return (From, To) switch
-            {
-                (double a, double b) => a + (b - a) * p,
-                (Rgba a, Rgba b) => new Rgba(
-                    (float)(a.R + (b.R - a.R) * p), (float)(a.G + (b.G - a.G) * p),
-                    (float)(a.B + (b.B - a.B) * p), (float)(a.A + (b.A - a.A) * p)),
-                _ => t >= 1 ? To : From,
-            };
+            return Mix(From, To, t, Easing);
         }
+    }
+
+    /// <summary>The value <paramref name="t"/> (0..1) of the way from one value to another along an easing curve.</summary>
+    private static object? Mix(object? from, object? to, double t, string easing)
+    {
+        var p = Scene.Easing.Value(easing, t) ?? t;
+        return (from, to) switch
+        {
+            (double a, double b) => a + (b - a) * p,
+            (Rgba a, Rgba b) => new Rgba(
+                (float)(a.R + (b.R - a.R) * p), (float)(a.G + (b.G - a.G) * p),
+                (float)(a.B + (b.B - a.B) * p), (float)(a.A + (b.A - a.A) * p)),
+            _ => t >= 1 ? to : from,
+        };
     }
 
     private readonly List<Run> _animations = [];
@@ -99,7 +107,7 @@ public sealed partial class PlaySession : IValueOverrides
     public bool IsAnimating => _animations.Count > 0;
 
     /// <summary>Whether the view should keep advancing the clock: something moves or a Timer runs.</summary>
-    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running) || TimelinePlaying;
+    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running) || TimelinePlaying || AnimationsRunning;
 
     /// <summary>Moves the design's clock on by <paramref name="milliseconds"/>.</summary>
     public void Advance(double milliseconds)
@@ -119,6 +127,7 @@ public sealed partial class PlaySession : IValueOverrides
         _clock = end;
         _animations.RemoveAll(a => a.Done(_clock));
         StepTimeline();
+        StepAnimations();
         Rebuild();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -267,6 +276,8 @@ public sealed partial class PlaySession : IValueOverrides
             EnterTimelineState(CurrentState);
             Layout = BuildLayout();
         }
+        if (_runs.Count > 0)
+            FollowRunningBindings();
     }
 
     private StateId? ChooseState()
