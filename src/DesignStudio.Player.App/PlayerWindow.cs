@@ -40,6 +40,18 @@ public sealed class PlayerWindow : Window
             Load(local);
     }
 
+    private int _printed;
+
+    /// <summary>Prints what the design's code logged since last time, as the Rust player does.</summary>
+    private void PrintOutput()
+    {
+        if (_view.Session is not { } session)
+            return;
+        foreach (var line in session.Runtime.Output.Skip(_printed))
+            (line.Level == "error" ? Console.Error : Console.Out).WriteLine(line.Text);
+        _printed = session.Runtime.Output.Count;
+    }
+
     private void Load(string path)
     {
         try
@@ -47,10 +59,12 @@ public sealed class PlayerWindow : Window
             var doc = QmlReader.Load(File.ReadAllText(path));
             _view.BaseDirectory = Path.GetDirectoryName(Path.GetFullPath(path));
             _view.Document = doc;
+            _view.Session = _view.StartSession(doc);
+            _printed = 0;
             _message.Text = "";
             Title = $"{Path.GetFileName(path)} - Design Player";
-            foreach (var line in _view.Runtime.Output)
-                Console.WriteLine(line.Text);
+            PrintOutput();
+            _view.Session.Changed += (_, _) => PrintOutput();
         }
         catch (Exception e) when (e is QmlSyntaxException or QmlLoadException or IOException)
         {

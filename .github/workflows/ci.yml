@@ -1,0 +1,41 @@
+# Builds the solution and runs every test, including the headless editor tests, which
+# save a screenshot of the editor as an artifact.
+name: CI
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build DesignStudio.slnx -c Release
+      - name: Test
+        run: dotnet test DesignStudio.slnx -c Release --no-build
+        env:
+          SCREENSHOT_DIR: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.os == 'ubuntu-latest'
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/*.png

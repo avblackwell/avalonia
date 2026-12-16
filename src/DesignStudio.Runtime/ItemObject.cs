@@ -27,6 +27,10 @@ internal sealed class ItemObject : ObjectInstance
         var layout = _runtime.Layout;
         if (layout?.Document.Get(Id) is not { } item)
             return false;
+        if (Function(item, name) is not null)
+            return true;
+        if (name == "state" && Id == layout.Document.RootId)
+            return true;
         if (name is "parent" or "children" or "visibleChildren" or "objectName" or "implicitWidth" or "implicitHeight"
             || item.Custom.Any(c => c.Name == name))
             return true;
@@ -34,6 +38,21 @@ internal sealed class ItemObject : ObjectInstance
             && type.Props.Any(p => p.Name == name || p.Name.StartsWith(name + ".", StringComparison.Ordinal)))
             return true;
         return item.Props.Keys.Any(k => k == name || k.StartsWith(name + ".", StringComparison.Ordinal));
+    }
+
+    /// <summary>The item's <c>function name(...) { ... }</c> declaration, if it has one.</summary>
+    private static string? Function(Item item, string name) =>
+        item.Preserved.FirstOrDefault(p => p.StartsWith($"function {name}(", StringComparison.Ordinal)
+                                           || p.StartsWith($"function {name} (", StringComparison.Ordinal));
+
+    public override bool Set(JsValue property, JsValue value, JsValue receiver)
+    {
+        if (Name(property) is { } name && _runtime.Session is { } session && (Knows(name) || name == "state"))
+        {
+            session.Write(Id, name, ScriptRuntime.FromJsValue(value));
+            return true;
+        }
+        return base.Set(property, value, receiver);
     }
 
     public override bool HasProperty(JsValue property) =>
@@ -57,8 +76,14 @@ internal sealed class ItemObject : ObjectInstance
     {
         var layout = _runtime.Layout!;
         var item = layout.Document[Id];
+        if (_runtime.Session is { } session && session.TryRead(Id, name, out var written))
+            return ScriptRuntime.ToJs(written);
+        if (Function(item, name) is { } declaration)
+            return _runtime.FunctionFor(Id, declaration);
         switch (name)
         {
+            case "state":
+                return layout.State is { } sid ? layout.Document.GetState(sid)?.Name ?? "" : "";
             case "parent":
                 return item.Parent is { } p ? _runtime.ObjectFor(p) : JsValue.Null;
             case "children" or "visibleChildren":

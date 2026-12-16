@@ -21,6 +21,7 @@
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding ZoomResetCommand}" />
+    <KeyBinding Gesture="F5" Command="{Binding TogglePlayCommand}" />
   </Window.KeyBindings>
 
   <DockPanel>
@@ -38,6 +39,9 @@
         <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGesture="Ctrl+Shift+Z" />
         <Separator />
         <MenuItem Header="_Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+      </MenuItem>
+      <MenuItem Header="_Run">
+        <MenuItem Header="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" InputGesture="F5" />
       </MenuItem>
       <MenuItem Header="_View">
         <MenuItem Header="Zoom _In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
@@ -57,6 +61,8 @@
         <Button Classes="flat" Content="↷ Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Redo (Ctrl+Shift+Z)" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <Button Classes="flat" Content="✕ Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)" />
+        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <Button Classes="flat" Content="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Run the design on the canvas (F5)" />
         <Separator Width="1" Margin="4,2" Background="#40808080" />
         <Button Classes="flat" Content="−" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" />
         <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
@@ -158,6 +164,7 @@
                                 Document="{Binding Document}"
                                 State="{Binding CurrentState}"
                                 Zoom="{Binding Zoom}"
+                                Session="{Binding Session}"
                                 BaseDirectory="{Binding BaseDirectory}" />
               </Border>
             </ScrollViewer>
@@ -172,6 +179,9 @@
               </Border>
               <TextBox Classes="code" Text="{Binding CodeText}" CornerRadius="0" BorderThickness="0" />
             </DockPanel>
+          </TabItem>
+          <TabItem Header="Output">
+            <ListBox ItemsSource="{Binding Output}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
           </TabItem>
         </TabControl>
         <Border Grid.Row="1" Padding="8,6" BorderThickness="0,1,0,0" BorderBrush="#30808080">

@@ -22,7 +22,11 @@ public class SceneView : Control
     public static readonly StyledProperty<string?> BaseDirectoryProperty =
         AvaloniaProperty.Register<SceneView, string?>(nameof(BaseDirectory));
 
+    public static readonly StyledProperty<PlaySession?> SessionProperty =
+        AvaloniaProperty.Register<SceneView, PlaySession?>(nameof(Session));
+
     private SceneLayout? _layout;
+    private PlaySession? _subscribedSession;
     private SceneDocument? _subscribed;
 
     static SceneView()
@@ -53,6 +57,13 @@ public class SceneView : Control
     /// rather than the base state (the editor).</summary>
     public bool NullStateIsDefault { get; set; } = true;
 
+    /// <summary>A running design: when set, it decides what shows and clicks go to it.</summary>
+    public PlaySession? Session
+    {
+        get => GetValue(SessionProperty);
+        set => SetValue(SessionProperty, value);
+    }
+
     public double Zoom
     {
         get => GetValue(ZoomProperty);
@@ -74,6 +85,8 @@ public class SceneView : Control
     {
         get
         {
+            if (Session is { } session)
+                return session.Layout;
             if (_layout is null && Document is { } doc)
             {
                 Images.BaseDirectory = BaseDirectory ?? Environment.CurrentDirectory;
@@ -106,6 +119,15 @@ public class SceneView : Control
             if (_subscribed is not null)
                 _subscribed.Changed += OnDocumentChanged;
         }
+        if (change.Property == SessionProperty)
+        {
+            if (_subscribedSession is not null)
+                _subscribedSession.Changed -= OnDocumentChanged;
+            _subscribedSession = Session;
+            if (_subscribedSession is not null)
+                _subscribedSession.Changed += OnDocumentChanged;
+            Refresh();
+        }
         if (change.Property == BaseDirectoryProperty)
             Images.Clear();
         if (change.Property == DocumentProperty || change.Property == StateProperty || change.Property == BaseDirectoryProperty)
@@ -131,6 +153,23 @@ public class SceneView : Control
     /// <summary>Draws on top of the scene, in scene coordinates. The editor draws its selection here.</summary>
     protected virtual void RenderOverlay(DrawingContext context, SceneLayout layout)
     {
+    }
+
+    /// <summary>A new running session for the document, drawing text and images as this view does.</summary>
+    public PlaySession StartSession(SceneDocument doc)
+    {
+        Images.BaseDirectory = BaseDirectory ?? Environment.CurrentDirectory;
+        return new PlaySession(doc, new AvaloniaMetrics(Images));
+    }
+
+    protected override void OnPointerPressed(Avalonia.Input.PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (Session is { } session && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            var p = ToScene(e.GetPosition(this));
+            e.Handled = session.Click(p.X, p.Y);
+        }
     }
 
     /// <summary>Converts a point in this control to scene coordinates.</summary>

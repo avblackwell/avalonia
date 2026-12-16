@@ -138,3 +138,32 @@ public class EditorTests
         File.Delete(path);
     }
 }
+
+public class PlayModeTests
+{
+    [AvaloniaFact]
+    public void PlayRoutesClicksToTheDesignAndLeavesTheFileAlone()
+    {
+        var editor = new EditorViewModel();
+        editor.ApplyCode(editor.CodeText.Replace("text: qsTr(\"Refresh\")", "text: qsTr(\"Refresh\")\n        onClicked: { root.userName = \"Grace\"; console.log(\"refreshed\") }"));
+        Assert.Null(editor.CodeError);
+        var window = new MainWindow { DataContext = editor, Width = 1400, Height = 860 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        editor.TogglePlayCommand.Execute(null);
+        Assert.True(editor.IsPlaying);
+        var canvas = window.FindControl<DesignCanvas>("Canvas")!;
+        var origin = canvas.TranslatePoint(new Point(0, 0), window)!.Value;
+        var revision = editor.Document.Revision;
+        window.MouseDown(origin + new Point(40, 235), MouseButton.Left);
+        window.MouseUp(origin + new Point(40, 235), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("refreshed", editor.Output);
+        var title = editor.Document.FindByName("title")!.Id;
+        Assert.Equal("Welcome back, Grace", editor.Session!.Layout.Text(title, "text"));
+        Assert.Equal(revision, editor.Document.Revision);
+        Assert.Empty(editor.Selection);
+        editor.TogglePlayCommand.Execute(null);
+        Assert.False(editor.IsPlaying);
+    }
+}

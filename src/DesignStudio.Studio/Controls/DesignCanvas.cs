@@ -52,7 +52,7 @@ public sealed class DesignCanvas : SceneView
 
     protected override void RenderOverlay(DrawingContext context, SceneLayout layout)
     {
-        if (_editor is null)
+        if (_editor is null || Session is not null)
             return;
         var thin = 1 / Zoom;
         if (_hover is { } hover && layout.Document.Contains(hover) && !_editor.Selection.Contains(hover))
@@ -81,6 +81,8 @@ public sealed class DesignCanvas : SceneView
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (Session is not null)
+            return;
         if (_editor is null || Layout is not { } layout || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
         Focus();
@@ -111,7 +113,7 @@ public sealed class DesignCanvas : SceneView
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (_editor is null || Layout is not { } layout)
+        if (_editor is null || Layout is not { } layout || Session is not null)
             return;
         var point = ToScene(e.GetPosition(this));
         if (!_dragging)

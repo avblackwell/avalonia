@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DesignStudio.Runtime;
 using DesignStudio.Scene;
 using DesignStudio.Scene.Qml;
 
@@ -163,6 +164,7 @@ public sealed partial class EditorViewModel : ObservableObject
 
     private void LoadDocument(SceneDocument doc, string? path)
     {
+        Session = null;
         if (Document is { } old)
             old.Changed -= OnDocumentChanged;
         Document = doc;
@@ -295,6 +297,11 @@ public sealed partial class EditorViewModel : ObservableObject
             return;
         }
         RefreshAll();
+        if (Session is not null)
+        {
+            StopPlay();
+            StartPlay();
+        }
     }
 
     private void RefreshAll()
@@ -713,6 +720,64 @@ public sealed partial class EditorViewModel : ObservableObject
         _codeDebounce?.Cancel();
         CodeText = QmlWriter.Write(Document);
         CodeError = null;
+    }
+
+    // ---- Play ----
+
+    /// <summary>Builds a running session; the canvas supplies one that measures text and images as it draws.</summary>
+    public Func<SceneDocument, PlaySession>? SessionFactory { get; set; }
+
+    /// <summary>The running design while Play is on.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPlaying), nameof(PlayLabel))]
+    public partial PlaySession? Session { get; private set; }
+
+    public bool IsPlaying => Session is not null;
+    public string PlayLabel => IsPlaying ? "■ Design" : "▶ Play";
+
+    /// <summary>What the running design printed, and the editor's own messages.</summary>
+    public ObservableCollection<string> Output { get; } = [];
+
+    private int _printed;
+
+    [RelayCommand]
+    private void TogglePlay()
+    {
+        if (Session is not null)
+        {
+            StopPlay();
+            Status = "Back to design";
+            return;
+        }
+        StartPlay();
+        Status = "Playing: clicks go to the design; editing it starts it again";
+    }
+
+    private void StartPlay()
+    {
+        var session = SessionFactory?.Invoke(Document) ?? new PlaySession(Document);
+        _printed = 0;
+        Output.Add($"--- {DateTime.Now:T} Playing {(FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath))}");
+        session.Changed += (_, _) => CollectOutput();
+        Session = session;
+        CollectOutput();
+    }
+
+    private void StopPlay()
+    {
+        if (Session is null)
+            return;
+        CollectOutput();
+        Session = null;
+    }
+
+    private void CollectOutput()
+    {
+        if (Session is not { } session)
+            return;
+        foreach (var line in session.Runtime.Output.Skip(_printed))
+            Output.Add(line.Level is "log" or "info" or "debug" ? line.Text : $"{line.Level}: {line.Text}");
+        _printed = session.Runtime.Output.Count;
     }
 
     // ---- Zoom ----

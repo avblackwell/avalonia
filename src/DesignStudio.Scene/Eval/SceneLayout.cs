@@ -20,8 +20,10 @@ public sealed class SceneLayout
     private readonly Dictionary<ItemId, Rect> _placedByParent = new();
     private readonly HashSet<ItemId> _arranged = [];
 
-    public SceneLayout(SceneDocument doc, StateId? state = null, IBindingEvaluator? bindings = null, ISceneMetrics? metrics = null)
+    public SceneLayout(SceneDocument doc, StateId? state = null, IBindingEvaluator? bindings = null, ISceneMetrics? metrics = null,
+        IValueOverrides? overrides = null)
     {
+        Overrides = overrides;
         Document = doc;
         State = state;
         Bindings = bindings;
@@ -32,6 +34,13 @@ public sealed class SceneLayout
     public StateId? State { get; }
     public IBindingEvaluator? Bindings { get; }
     public ISceneMetrics Metrics { get; }
+    /// <summary>Values a running design's code wrote, which win over the file's.</summary>
+    public IValueOverrides? Overrides { get; }
+
+    /// <summary>Whether the property has a value of its own: set or bound in the file, or written by code.</summary>
+    private bool HasOwn(ItemId id, string prop) =>
+        Document.StateValue(id, prop, State) is not null || Document.BaseValue(id, prop) is not null
+        || (Overrides?.TryGet(id, prop, out _) ?? false);
 
     /// <summary>Problems found while evaluating, such as a binding that failed. For the Issues view.</summary>
     public List<string> Problems { get; } = [];
@@ -56,7 +65,7 @@ public sealed class SceneLayout
 
     private bool SetsOwn(Item item, string prop)
     {
-        if (Document.StateValue(item.Id, prop, State) is null && Document.BaseValue(item.Id, prop) is null)
+        if (!HasOwn(item.Id, prop))
             return false;
         if (item.Parent is { } p && Positioners.Contains(Document[p].TypeName) && prop is "x" or "y")
             return false;
@@ -94,6 +103,8 @@ public sealed class SceneLayout
 
     private object? Compute(ItemId id, string prop)
     {
+        if (Overrides is not null && Overrides.TryGet(id, prop, out var written))
+            return written;
         var item = Document.Get(id);
         if (item is null)
             return null;
@@ -358,10 +369,8 @@ public sealed class SceneLayout
             return default;
         try
         {
-            var explicitW = Document.Value(id, "width", State) is { } w && !(w is PropValue.Number { Value: 0 } && Document.BaseValue(id, "width") is null)
-                ? RawNumber(id, "width") : (double?)null;
-            var explicitH = Document.Value(id, "height", State) is { } h && !(h is PropValue.Number { Value: 0 } && Document.BaseValue(id, "height") is null)
-                ? RawNumber(id, "height") : (double?)null;
+            var explicitW = HasOwn(id, "width") ? RawNumber(id, "width") : (double?)null;
+            var explicitH = HasOwn(id, "height") ? RawNumber(id, "height") : (double?)null;
             if (explicitW is { } ew && explicitH is { } eh)
                 return new Vec2(ew, eh);
             var implicitSize = Implicit(id, explicitW ?? knownWidth);

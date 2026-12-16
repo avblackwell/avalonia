@@ -41,3 +41,9 @@ public sealed class ApproximateMetrics : ISceneMetrics
 
     public Vec2? ImageSize(string source) => null;
 }
+
+/// <summary>Values that win over the document's, such as those a running design's code wrote.</summary>
+public interface IValueOverrides
+{
+    bool TryGet(ItemId id, string prop, out object? value);
+}

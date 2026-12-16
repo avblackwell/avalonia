@@ -21,6 +21,7 @@ public partial class MainWindow : Window, IFileDialogs
         {
             editor.Dialogs = this;
             Canvas.Editor = editor;
+            editor.SessionFactory = Canvas.StartSession;
         }
     }
 

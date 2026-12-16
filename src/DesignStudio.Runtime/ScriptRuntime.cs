@@ -39,6 +39,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
     /// <summary>What <c>console.log</c> and friends printed.</summary>
     public List<ConsoleMessage> Output { get; } = [];
 
+    /// <summary>The running design that code writes to; null while only bindings are evaluated.</summary>
+    public PlaySession? Session { get; internal set; }
+
     /// <summary>The layout being evaluated; items read their values from it.</summary>
     internal SceneLayout? Layout { get; private set; }
 
@@ -62,7 +65,20 @@ public sealed class ScriptRuntime : IBindingEvaluator
     /// <summary>Runs a script, such as a handler body, with <paramref name="self"/> in scope.</summary>
     public void Run(SceneLayout layout, ItemId self, string script)
     {
+        var previous = Layout;
         Layout = layout;
+        try
+        {
+            RunCore(layout, self, script);
+        }
+        finally
+        {
+            Layout = previous;
+        }
+    }
+
+    private void RunCore(SceneLayout layout, ItemId self, string script)
+    {
         BindNames(layout.Document);
         var fn = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {{ {script}\n }} }})").AsFunctionInstance();
         _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
@@ -101,6 +117,23 @@ public sealed class ScriptRuntime : IBindingEvaluator
         _compiled[source] = fn;
         return fn;
     }
+
+    internal static object? FromJsValue(JsValue value) => FromJs(value);
+
+    /// <summary>A function the item declares, such as <c>function greet() { ... }</c>, bound to its scope.</summary>
+    internal JsValue FunctionFor(ItemId id, string declaration)
+    {
+        var key = $"{id}\n{declaration}";
+        if (!_functions.TryGetValue(key, out var fn))
+        {
+            var factory = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) return ({declaration}\n); }})").AsFunctionInstance();
+            fn = _engine.Call(factory, JsValue.Undefined, [ObjectFor(Layout!.Document.RootId), ObjectFor(id)]);
+            _functions[key] = fn;
+        }
+        return fn;
+    }
+
+    private readonly Dictionary<string, JsValue> _functions = new();
 
     internal static JsValue ToJs(object? value) => value switch
     {
