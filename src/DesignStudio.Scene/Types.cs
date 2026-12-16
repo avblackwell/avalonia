@@ -277,6 +277,9 @@ public sealed class TypeRegistry
             S("View", "flow", "Flow", PropKind.Enum("GridView.FlowLeftToRight", "GridView.FlowTopToBottom"), E("GridView.FlowLeftToRight")),
             S("View", "clip", "Clip", PropKind.Bool, B(false)));
         Add("Repeater", QtQuick, "Views", container: false, model);
+        Add("Loader", QtQuick, "Views", container: false,
+            S("Loader", "source", "Source", PropKind.Url, new PropValue.Url("")),
+            S("Loader", "active", "Active", PropKind.Bool, B(true)));
         Add("Flickable", QtQuick, "Views", container: true,
             S("Flickable", "contentWidth", "Content width", PropKind.Number, N(-1)),
             S("Flickable", "contentHeight", "Content height", PropKind.Number, N(-1)),

@@ -98,6 +98,9 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             new Painter(inner, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         var clips = layout.Bool(id, "clip") || item.TypeName is "SwipeView" or "ScrollView" or "StackView";
         using var ___ = clips ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
+        // What a Loader or StackView loaded.
+        if (layout.Loaded(id) is { } loaded)
+            new Painter(loaded, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         // A view's delegates, one per model row.
         foreach (var (cell, row) in layout.ViewCells(id))
         {

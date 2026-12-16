@@ -48,6 +48,8 @@ internal sealed class ItemObject : ObjectInstance
             return true;
         if (PopupMethods.Contains(name) && Popups.IsPopup(item.TypeName))
             return true;
+        if (StackMembers.Contains(name) && item.TypeName == "StackView")
+            return true;
         if (name is "containsMouse" or "hovered" or "pressed" && item.TypeName is "MouseArea" or "Button" or "CheckBox" or "Switch" or "Slider" or "TextField" or "MenuItem")
             return true;
         if (name is "parent" or "children" or "visibleChildren" or "objectName" or "implicitWidth" or "implicitHeight"
@@ -57,6 +59,31 @@ internal sealed class ItemObject : ObjectInstance
             && type.Props.Any(p => p.Name == name || p.Name.StartsWith(name + ".", StringComparison.Ordinal)))
             return true;
         return item.Props.Keys.Any(k => k == name || k.StartsWith(name + ".", StringComparison.Ordinal));
+    }
+
+    private static readonly HashSet<string> StackMembers = ["push", "pop", "replace", "clear", "depth", "empty"];
+
+    private JsValue StackMember(PlaySession session, string name)
+    {
+        switch (name)
+        {
+            case "depth":
+                return session.StackDepth(Id);
+            case "empty":
+                return session.StackDepth(Id) == 0;
+        }
+        return new Jint.Runtime.Interop.ClrFunction(Engine, name, (_, args) =>
+        {
+            var spec = args.Length > 0 && args[0].IsString() ? args[0].AsString() : null;
+            switch (name)
+            {
+                case "push" when spec is not null: session.StackPush(Id, spec); break;
+                case "replace" when spec is not null: session.StackReplace(Id, spec); break;
+                case "pop": session.StackPop(Id); break;
+                case "clear": session.StackClear(Id); break;
+            }
+            return JsValue.Undefined;
+        });
     }
 
     private static readonly HashSet<string> PopupMethods = ["open", "close", "popup", "accept", "reject", "opened"];
@@ -128,6 +155,8 @@ internal sealed class ItemObject : ObjectInstance
             return _runtime.FunctionFor(Id, declaration);
         if (Session is { } running && Popups.IsPopup(item.TypeName) && PopupMethods.Contains(name))
             return PopupMethod(running, name);
+        if (Session is { } stacking && item.TypeName == "StackView" && StackMembers.Contains(name))
+            return StackMember(stacking, name);
         switch (name)
         {
             case "state":

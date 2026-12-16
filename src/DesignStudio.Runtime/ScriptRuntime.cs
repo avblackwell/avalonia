@@ -142,6 +142,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
         IReadOnlyDictionary<string, Func<object?[], object?>>? functions = null) =>
         _engine.SetValue(name, new HostObject(_engine, get, set, methods, functions, ToJsDeep));
 
+    /// <summary>Defines a plain global value, such as a kept Component's id naming itself for a Loader.</summary>
+    public void DefineGlobal(string name, object? value) => _engine.SetValue(name, ToJs(value));
+
     /// <summary>Sets a global such as <c>mouse</c> or <c>event</c> that a handler reads, as a plain object.</summary>
     public void SetEventGlobal(string name, IReadOnlyDictionary<string, object?> values) => _engine.SetValue(name, ToJsDeep(values));
 

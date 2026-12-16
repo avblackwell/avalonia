@@ -84,6 +84,62 @@ public sealed partial class PlaySession : ILiveModels
         }
     }
 
+    // ---- Loader and StackView ----
+
+    /// <summary>Names each kept <c>Component</c> by its id, so <c>loader.sourceComponent = card</c> and
+    /// <c>stack.push(card)</c> say which to load.</summary>
+    private void DefineComponents()
+    {
+        foreach (var name in Views.ComponentNames(Document).Distinct())
+            Runtime.DefineGlobal(name, name);
+    }
+
+    private readonly Dictionary<ItemId, List<string>> _stacks = [];
+
+    private List<string> Stack(ItemId id)
+    {
+        if (!_stacks.TryGetValue(id, out var stack))
+        {
+            stack = Layout?.Spec(id, "initialItem") is { Length: > 0 } initial ? [initial] : [];
+            _stacks[id] = stack;
+        }
+        return stack;
+    }
+
+    private void ShowTop(ItemId id) => _written[(id, SceneLayout.StackTop)] = Stack(id).LastOrDefault() ?? "";
+
+    internal int StackDepth(ItemId id) => Stack(id).Count;
+
+    internal void StackPush(ItemId id, string spec)
+    {
+        Stack(id).Add(spec);
+        ShowTop(id);
+    }
+
+    internal void StackReplace(ItemId id, string spec)
+    {
+        var stack = Stack(id);
+        if (stack.Count > 0)
+            stack[^1] = spec;
+        else
+            stack.Add(spec);
+        ShowTop(id);
+    }
+
+    internal void StackPop(ItemId id)
+    {
+        var stack = Stack(id);
+        if (stack.Count > 1)
+            stack.RemoveAt(stack.Count - 1);
+        ShowTop(id);
+    }
+
+    internal void StackClear(ItemId id)
+    {
+        Stack(id).Clear();
+        ShowTop(id);
+    }
+
     private static int Index(object?[] args, int i) => args.ElementAtOrDefault(i) is double d ? (int)d : -1;
 
     /// <summary>The rows an <c>append</c> or <c>insert</c> argument holds: one object, or an array of them.</summary>

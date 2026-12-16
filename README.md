@@ -108,7 +108,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   the row's `index` and roles in scope; delegate code and bindings can name the ids of the file the
   view is in (`list.currentIndex = index`). A `ListModel { id: fruits }` changes as code calls
   `append`, `insert`, `remove`, `clear`, `set`, `setProperty` and `move`, with `get(i)` and
-  `count`, and the views that show it follow. The file never changes.
+  `count`, and the views that show it follow. A `Loader` shows a project file (`source: "Card.qml"`)
+  or a kept `Component` (`sourceComponent: card`), and a `StackView` its `initialItem`, with
+  `push`, `pop`, `replace`, `clear` and `depth`; clicks reach what they show. The file never changes.
   `console.log` goes to the Output view.
 
   ![examples/controls/popups.qml running, with its dialog open](docs/screenshots/play-popups.png)

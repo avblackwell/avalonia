@@ -172,6 +172,78 @@ public sealed class SceneLayout
         return cells;
     }
 
+    // ---- Loader and StackView ----
+
+    private readonly Dictionary<ItemId, SceneLayout?> _loaded = new();
+
+    /// <summary>The property a running StackView's top page is kept in, as what <see cref="Loaded"/> loads.</summary>
+    public const string StackTop = "__stackTop";
+
+    /// <summary>What a Loader or StackView shows: a QML file of the project (<c>source: "Page2.qml"</c>) or a
+    /// <c>Component</c> the file keeps (<c>sourceComponent: card</c>), filling the item when it has a size. Null when
+    /// there is nothing to show.</summary>
+    public SceneLayout? Loaded(ItemId id)
+    {
+        if (_loaded.TryGetValue(id, out var cached))
+            return cached;
+        _loaded[id] = null;
+        var item = Document[id];
+        if (Depth >= 4)
+            return null;
+        var spec = item.TypeName switch
+        {
+            "Loader" when Bool(id, "active", true) => Spec(id, "sourceComponent") ?? Spec(id, "source"),
+            "StackView" => Raw(id, StackTop) is string top ? top : Spec(id, "initialItem"),
+            _ => null,
+        };
+        if (spec is not { Length: > 0 } || LoadSource(spec) is not { } file)
+            return null;
+        var size = Geometry(id);
+        var values = new Dictionary<(ItemId, string), object?>();
+        if (size.Width > 0 && size.Height > 0)
+        {
+            values[(file.RootId, "width")] = size.Width;
+            values[(file.RootId, "height")] = size.Height;
+        }
+        var loaded = new SceneLayout(file, null, Bindings, Metrics, new FixedValues(values))
+        {
+            Depth = Depth + 1, ParentSize = new Vec2(size.Width, size.Height), Outer = this,
+        };
+        _loaded[id] = loaded;
+        return loaded;
+    }
+
+    /// <summary>What a property names to load: its value when it is text, else the name it is bound to.</summary>
+    public string? Spec(ItemId id, string prop) =>
+        Get(id, prop) is string { Length: > 0 } text ? text
+        : Document.Value(id, prop, State) is PropValue.Binding b ? b.Source.Trim() : null;
+
+    /// <summary>A file to load: <c>Page2.qml</c> or <c>Page2</c> for a project component, or a kept Component's id.</summary>
+    public SceneDocument? LoadSource(string spec)
+    {
+        spec = Qml.QmlReader.StringLiteral(spec) ?? spec.Trim();
+        var name = spec.EndsWith(".qml", StringComparison.OrdinalIgnoreCase)
+            ? Path.GetFileNameWithoutExtension(spec.Replace('\\', '/').Split('/')[^1])
+            : spec;
+        if (Views.ComponentText(Document, name) is { } text)
+        {
+            if (!_delegates.TryGetValue(text, out var parsed))
+            {
+                try
+                {
+                    parsed = Qml.QmlReader.Load(Document.Header + text, Document.Types);
+                }
+                catch (Exception e) when (e is Qml.QmlSyntaxException or Qml.QmlLoadException)
+                {
+                    parsed = null;
+                }
+                _delegates[text] = parsed;
+            }
+            return parsed;
+        }
+        return Document.Types.Source(name)?.Document(Document.Types);
+    }
+
     /// <summary>Items whose children or delegates scroll: Flickable, ScrollView, ListView and GridView.</summary>
     public static bool Scrolls(string typeName) => typeName is "Flickable" or "ScrollView" or "ListView" or "GridView";
 

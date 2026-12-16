@@ -44,6 +44,7 @@ public sealed partial class PlaySession : IValueOverrides
         StartTimeline();
         DefineAnimations();
         DefineModels();
+        DefineComponents();
         Layout = BuildLayout();
         foreach (var item in Document.AllItems())
             RunHandler(item.Id, "Component.onCompleted");
@@ -388,7 +389,7 @@ public sealed partial class PlaySession : IValueOverrides
         foreach (var hit in ItemsAt(x, y))
         {
             // A view's delegates are above the view itself.
-            if (Views.IsView(Document[hit].TypeName) && PressDelegate(hit, x, y))
+            if ((Views.IsView(Document[hit].TypeName) || Document[hit].TypeName is "Loader" or "StackView") && PressDelegate(hit, x, y))
             {
                 Refresh();
                 return true;
@@ -435,13 +436,16 @@ public sealed partial class PlaySession : IValueOverrides
         return true;
     }
 
-    /// <summary>A press on a ListView, GridView or Repeater's delegate: the topmost item there with a press or click
+    /// <summary>A press on a ListView, GridView or Repeater's delegate, or on what a Loader or StackView shows: the topmost item there with a press or click
     /// handler gets <c>onPressed</c>, <c>onReleased</c> and <c>onClicked</c> at once, with the row's <c>index</c> and
     /// roles in scope and the view's file's ids reachable.</summary>
     private bool PressDelegate(ItemId view, double x, double y)
     {
         var rect = Layout.SceneRect(view);
-        foreach (var (cell, row) in Layout.ViewCells(view).Reverse())
+        var inner = Layout.Loaded(view) is { } loaded
+            ? [(new Rect(0, 0, rect.Width, rect.Height), loaded)]
+            : Layout.ViewCells(view);
+        foreach (var (cell, row) in inner.Reverse())
         {
             var (lx, ly) = (x - rect.X - cell.X, y - rect.Y - cell.Y);
             if (lx < 0 || ly < 0 || lx > cell.Width || ly > cell.Height)

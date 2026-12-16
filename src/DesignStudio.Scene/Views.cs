@@ -64,6 +64,17 @@ public static class Views
         return null;
     }
 
+    /// <summary>The QML of the object a <c>Component { id: name ... }</c> the file keeps makes, or null.</summary>
+    public static string? ComponentText(SceneDocument doc, string name)
+    {
+        var found = KeptObjects(doc).FirstOrDefault(o => o.Object.TypeName == "Component" && IdOf(o.Object) == name);
+        return found.Text is { } text ? Unwrap(text) : null;
+    }
+
+    /// <summary>The ids of the <c>Component</c>s the file keeps as text.</summary>
+    public static IEnumerable<string> ComponentNames(SceneDocument doc) =>
+        KeptObjects(doc).Where(o => o.Object.TypeName == "Component").Select(o => IdOf(o.Object)).OfType<string>();
+
     /// <summary>The object inside <c>Component { ... }</c>, or the text itself.</summary>
     private static string? Unwrap(string text)
     {
