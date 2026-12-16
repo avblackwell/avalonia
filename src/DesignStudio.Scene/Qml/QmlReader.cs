@@ -31,6 +31,7 @@ public static partial class QmlReader
         var (states, defaultState) = reader.ResolveStates(root);
         var content = new DocumentContent(reader.Items, root.Id, states, defaultState, file.Header, file.Footer);
         var doc = SceneDocument.FromContent(content, types);
+        Designer.Apply(doc, file.Footer);
         foreach (var item in doc.AllItems())
             item.ReadFingerprint = QmlWriter.Fingerprint(doc, item);
         return doc;

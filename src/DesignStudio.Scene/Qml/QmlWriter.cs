@@ -14,7 +14,8 @@ public static class QmlWriter
         sb.Append(doc.Header);
         WriteItem(doc, doc.Root, sb, 0);
         // The footer starts right after the root's closing brace, whose line is already ended.
-        sb.Append(doc.Footer.StartsWith('\n') ? doc.Footer[1..] : doc.Footer);
+        var footer = Designer.Write(doc, doc.Footer);
+        sb.Append(footer.StartsWith('\n') ? footer[1..] : footer);
         return sb.ToString();
     }
 

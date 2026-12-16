@@ -170,4 +170,25 @@ public class QmlTests
         doc.Apply(new Op.RemoveItem(label.Id));
         Assert.DoesNotContain("label", QmlWriter.Write(doc).Replace("PropertyChanges", ""));
     }
+
+    [Fact]
+    public void HiddenAndLockedItemsAreSavedInTheDesignerBlock()
+    {
+        const string text = "import QtQuick\n\nItem {\n    Rectangle { id: a }\n    Rectangle { id: b }\n}\n\n/*##^##\nDesigner {\n    D{i:0;autoSize:true;height:480;width:640}D{i:2;locked:true}\n}\n##^##*/\n";
+        var doc = QmlReader.Load(text);
+        Assert.True(doc.FindByName("b")!.Editor.Locked);
+        Assert.Equal(text, QmlWriter.Write(doc));
+
+        var a = doc.FindByName("a")!.Id;
+        doc.Apply(new Op.SetEditorFlags(a, new EditorFlags(Hidden: true)));
+        doc.Apply(new Op.SetEditorFlags(doc.FindByName("b")!.Id, new EditorFlags()));
+        var written = QmlWriter.Write(doc);
+        Assert.Contains("D{i:0;autoSize:true;height:480;width:640}D{i:1;invisible:true}", written);
+        Assert.DoesNotContain("locked", written);
+        Assert.True(QmlReader.Load(written).FindByName("a")!.Editor.Hidden);
+
+        var plain = QmlReader.Load(Card);
+        plain.Apply(new Op.SetEditorFlags(plain.RootId, new EditorFlags(Locked: true)));
+        Assert.EndsWith("/*##^##\nDesigner {\n    D{i:0;locked:true}\n}\n##^##*/\n", QmlWriter.Write(plain));
+    }
 }
