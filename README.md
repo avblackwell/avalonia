@@ -75,7 +75,11 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   bindings, as in Qt; states follow their `when` and `state = "..."`, and the root's
   `transitions` animate between them with Qt's easing curves; running `Timer`s fire, and hovered
   MouseAreas (`hoverEnabled`) and controls set `containsMouse`/`hovered` and run `onEntered` and
-  `onExited`. The file never changes.
+  `onExited`. Presses run `onPressed`/`onPositionChanged`/`onReleased` with `mouse`; sliders, range
+  sliders and dials follow the pointer; `drag.target` moves its item within `drag.minimumX`… on
+  `drag.axis`; radio buttons are exclusive, tabs set their bar's `currentIndex`, spin boxes step
+  and combo boxes cycle. Clicked text fields take typing (`onAccepted` on Enter), and the focused
+  item's `Keys.onLeftPressed`… and `Keys.onPressed` run with `event`. The file never changes.
   `console.log` goes to the Output view.
 - **Issues**: bindings that read names nothing defines, and types the editor does not know (kept
   as code and not drawn), errors first; click one to select its item. The status bar counts them.

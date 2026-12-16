@@ -48,6 +48,7 @@ public class SceneView : Control
     public SceneView()
     {
         ClipToBounds = true;
+        Focusable = true;
     }
 
     public SceneDocument? Document
@@ -206,7 +207,12 @@ public class SceneView : Control
         if (Session is { } session && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             var p = ToScene(e.GetPosition(this));
-            e.Handled = session.Click(p.X, p.Y);
+            if (session.Press(p.X, p.Y))
+            {
+                e.Pointer.Capture(this);
+                e.Handled = true;
+            }
+            Focus();
         }
     }
 
@@ -216,7 +222,18 @@ public class SceneView : Control
         if (Session is { } session)
         {
             var p = ToScene(e.GetPosition(this));
-            session.Hover(p.X, p.Y);
+            session.Move(p.X, p.Y);
+        }
+    }
+
+    protected override void OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (Session is { } session)
+        {
+            var p = ToScene(e.GetPosition(this));
+            session.Release(p.X, p.Y);
+            e.Pointer.Capture(null);
         }
     }
 
@@ -225,6 +242,36 @@ public class SceneView : Control
         base.OnPointerExited(e);
         Session?.Hover(double.NaN, double.NaN);
     }
+
+    protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        // Keys that type text arrive again as text input; the rest go to the design here.
+        if (Session is { } session && QtKey(e.Key) is { } key)
+            e.Handled = session.KeyDown(key, null);
+    }
+
+    protected override void OnTextInput(Avalonia.Input.TextInputEventArgs e)
+    {
+        base.OnTextInput(e);
+        if (Session is { } session && !string.IsNullOrEmpty(e.Text))
+            e.Handled = session.KeyDown(char.ToUpperInvariant(e.Text[0]), e.Text);
+    }
+
+    /// <summary>Qt's code for a key that types no text, or null.</summary>
+    public static int? QtKey(Avalonia.Input.Key key) => key switch
+    {
+        Avalonia.Input.Key.Escape => PlaySession.QtKeys.Escape,
+        Avalonia.Input.Key.Tab => PlaySession.QtKeys.Tab,
+        Avalonia.Input.Key.Back => PlaySession.QtKeys.Backspace,
+        Avalonia.Input.Key.Return => PlaySession.QtKeys.Return,
+        Avalonia.Input.Key.Delete => PlaySession.QtKeys.Delete,
+        Avalonia.Input.Key.Left => PlaySession.QtKeys.Left,
+        Avalonia.Input.Key.Up => PlaySession.QtKeys.Up,
+        Avalonia.Input.Key.Right => PlaySession.QtKeys.Right,
+        Avalonia.Input.Key.Down => PlaySession.QtKeys.Down,
+        _ => null,
+    };
 
     /// <summary>Converts a point in this control to scene coordinates.</summary>
     public Point ToScene(Point point) => new(point.X / Zoom, point.Y / Zoom);

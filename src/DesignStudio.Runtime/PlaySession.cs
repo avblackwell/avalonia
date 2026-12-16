@@ -14,6 +14,22 @@ public sealed partial class PlaySession : IValueOverrides
 {
     private static readonly HashSet<string> Clickable = ["MouseArea", "Button", "CheckBox", "Switch"];
 
+    /// <summary>Qt's key codes that handlers compare against.</summary>
+    public static class QtKeys
+    {
+        public const int Escape = 0x01000000, Tab = 0x01000001, Backspace = 0x01000003, Return = 0x01000004, Enter = 0x01000005;
+        public const int Delete = 0x01000007, Left = 0x01000012, Up = 0x01000013, Right = 0x01000014, Down = 0x01000015, Space = 0x20;
+
+        /// <summary>The part of a key handler's name for a key, such as <c>Left</c> in <c>Keys.onLeftPressed</c>.</summary>
+        public static string? HandlerName(int key) => key switch
+        {
+            Escape => "Escape", Tab => "Tab", Backspace => "Backspace", Return => "Return", Enter => "Enter",
+            Delete => "Delete", Left => "Left", Up => "Up", Right => "Right", Down => "Down", Space => "Space",
+            >= 0x30 and <= 0x39 => $"Digit{key - 0x30}",
+            _ => null,
+        };
+    }
+
     private readonly Dictionary<(ItemId, string), object?> _written = new();
     private readonly ISceneMetrics? _metrics;
     private string? _stateName;
@@ -270,20 +286,289 @@ public sealed partial class PlaySession : IValueOverrides
     /// <summary>A press and release at a point in scene coordinates: the topmost clickable item there gets it.</summary>
     public bool Click(double x, double y)
     {
-        var target = ItemsAt(x, y).Where(IsClickable).Cast<ItemId?>().FirstOrDefault();
+        var handled = Press(x, y);
+        Release(x, y);
+        return handled;
+    }
+
+    // ---- Pointer ----
+
+    private static readonly HashSet<string> Draggable = ["Slider", "RangeSlider", "Dial"];
+    private static readonly HashSet<string> Editable = ["TextField", "TextArea", "TextInput", "TextEdit"];
+
+    /// <summary>The item a press went to, until the release.</summary>
+    private ItemId? _pressed;
+    private (double X, double Y) _pressAt;
+    private (ItemId Target, double X, double Y)? _dragStart;
+    private string? _rangeHandle;
+
+    /// <summary>The item keys go to: a text field clicked last, or an item with <c>focus: true</c>.</summary>
+    public ItemId? Focus { get; private set; }
+
+    private bool Accepts(ItemId id)
+    {
+        if (!Layout.Bool(id, "enabled", true))
+            return false;
+        var item = Document[id];
+        return IsClickable(id) || Draggable.Contains(item.TypeName) || Editable.Contains(item.TypeName)
+            || item.TypeName is "RadioButton" or "RoundButton" or "ToolButton" or "TabButton" or "DelayButton" or "SpinBox"
+                or "ItemDelegate" or "CheckDelegate" or "RadioDelegate" or "SwitchDelegate" or "ComboBox";
+    }
+
+    private Dictionary<string, object?> MouseEvent(ItemId id, double x, double y)
+    {
+        var r = Layout.SceneRect(id);
+        return new() { ["x"] = x - r.X, ["y"] = y - r.Y, ["button"] = 1.0, ["buttons"] = 1.0, ["modifiers"] = 0.0, ["accepted"] = true, ["wasHeld"] = false };
+    }
+
+    /// <summary>The pointer went down at a point in scene coordinates. Returns whether an item took it.</summary>
+    public bool Press(double x, double y)
+    {
+        var target = ItemsAt(x, y).Where(Accepts).Cast<ItemId?>().FirstOrDefault();
+        if (target is not { } id)
+        {
+            Focus = null;
+            return false;
+        }
+        _pressed = id;
+        _pressAt = (x, y);
+        var item = Document[id];
+        Runtime.SetEventGlobal("mouse", MouseEvent(id, x, y));
+        Write(id, "pressed", true);
+        if (item.TypeName == "MouseArea")
+        {
+            var r = Layout.SceneRect(id);
+            Write(id, "mouseX", x - r.X);
+            Write(id, "mouseY", y - r.Y);
+        }
+        RunHandler(id, "onPressed");
+        if (Editable.Contains(item.TypeName))
+            Focus = id;
+        // A MouseArea with `drag.target` moves its target as the pointer moves.
+        if (DragTarget(id) is { } dragged)
+            _dragStart = (dragged, Layout.Number(dragged, "x") - x, Layout.Number(dragged, "y") - y);
+        if (Draggable.Contains(item.TypeName))
+        {
+            if (item.TypeName == "RangeSlider")
+            {
+                var t = SliderFraction(id, x, y);
+                var (a, b) = (Fraction(id, "first.value"), Fraction(id, "second.value"));
+                _rangeHandle = Math.Abs(t - a) <= Math.Abs(t - b) ? "first.value" : "second.value";
+            }
+            SlideTo(id, x, y);
+        }
+        Refresh();
+        return true;
+    }
+
+    /// <summary>The pointer moved: drags what was pressed, and updates hover.</summary>
+    public void Move(double x, double y)
+    {
+        if (_pressed is { } id)
+        {
+            if (Document[id].TypeName == "MouseArea")
+            {
+                var r = Layout.SceneRect(id);
+                Write(id, "mouseX", x - r.X);
+                Write(id, "mouseY", y - r.Y);
+                Runtime.SetEventGlobal("mouse", MouseEvent(id, x, y));
+                RunHandler(id, "onPositionChanged");
+            }
+            if (_dragStart is var (target, dx, dy))
+            {
+                var axis = DragProp(id, "drag.axis") ?? "Drag.XAndYAxis";
+                if (axis.Contains("XAxis", StringComparison.Ordinal) || axis.Contains("XAnd", StringComparison.Ordinal))
+                    Write(target, "x", Clamp(id, "X", x + dx));
+                if (axis.Contains("YAxis", StringComparison.Ordinal))
+                    Write(target, "y", Clamp(id, "Y", y + dy));
+                Write(id, "drag.active", true);
+            }
+            if (Draggable.Contains(Document[id].TypeName))
+                SlideTo(id, x, y);
+            Refresh();
+        }
+        Hover(x, y);
+    }
+
+    /// <summary>The pointer went up: a release over the pressed item clicks it.</summary>
+    public void Release(double x, double y)
+    {
+        if (_pressed is not { } id)
+            return;
+        _pressed = null;
+        _dragStart = null;
+        _rangeHandle = null;
+        var item = Document[id];
+        Runtime.SetEventGlobal("mouse", MouseEvent(id, x, y));
+        Write(id, "pressed", false);
+        if (_written.ContainsKey((id, "drag.active")))
+            Write(id, "drag.active", false);
+        RunHandler(id, "onReleased");
+        if (Layout.SceneRect(id).Contains(x, y) && !Draggable.Contains(item.TypeName))
+            Activate(id);
+        Refresh();
+    }
+
+    /// <summary>What a click does to a control, then its <c>onClicked</c>.</summary>
+    private void Activate(ItemId id)
+    {
+        var item = Document[id];
+        switch (item.TypeName)
+        {
+            case "CheckBox" or "Switch" or "CheckDelegate" or "SwitchDelegate":
+            case "Button" or "ToolButton" or "RoundButton" when Layout.Bool(id, "checkable"):
+                Write(id, "checked", !Layout.Bool(id, "checked"));
+                RunHandler(id, "onToggled");
+                break;
+            case "RadioButton" or "RadioDelegate" or "TabButton":
+                if (!Layout.Bool(id, "checked"))
+                {
+                    // Radio buttons in the same parent are exclusive, as their auto-exclusive default makes them.
+                    if (item.Parent is { } parent)
+                        foreach (var sibling in Document[parent].Children.Where(c => c != id && Document[c].TypeName == item.TypeName))
+                            Write(sibling, "checked", false);
+                    Write(id, "checked", true);
+                    RunHandler(id, "onToggled");
+                }
+                // A tab sets its bar's current index.
+                if (item.TypeName == "TabButton" && item.Parent is { } bar && Document[bar].TypeName == "TabBar")
+                    Write(bar, "currentIndex", (double)Document[bar].Children.IndexOf(id));
+                break;
+            case "SpinBox":
+            {
+                var r = Layout.SceneRect(id);
+                var step = Layout.Number(id, "stepSize", 1);
+                var value = Layout.Number(id, "value");
+                var button = Math.Min(r.Height, r.Width / 3);
+                var delta = _pressAt.X < r.X + button ? -step : _pressAt.X > r.Right - button ? step : 0;
+                if (delta != 0)
+                {
+                    Write(id, "value", Math.Clamp(value + delta, Layout.Number(id, "from"), Layout.Number(id, "to", 99)));
+                    RunHandler(id, "onValueModified");
+                }
+                break;
+            }
+            case "ComboBox":
+            {
+                // Each click shows the next entry, as picking from the list would.
+                var count = Layout.Get(id, "model") switch
+                {
+                    IEnumerable<object?> list when Layout.Get(id, "model") is not string => list.Count(),
+                    double n => (int)n,
+                    _ => 0,
+                };
+                if (count > 0)
+                {
+                    Write(id, "currentIndex", (double)(((int)Layout.Number(id, "currentIndex") + 1) % count));
+                    RunHandler(id, "onActivated");
+                }
+                break;
+            }
+        }
+        RunHandler(id, "onClicked");
+    }
+
+    private string? DragProp(ItemId id, string name) => Handler(Document[id], name)?.Trim();
+
+    private ItemId? DragTarget(ItemId id) =>
+        Document[id].TypeName == "MouseArea" && DragProp(id, "drag.target") is { } target
+            ? target == "parent" ? Document[id].Parent : Document.FindByName(target)?.Id
+            : null;
+
+    private double Clamp(ItemId area, string axis, double value)
+    {
+        double? Bound(string name) => Layout.Get(area, $"drag.{name}{axis}") is double d ? d : null;
+        if (Bound("minimum") is { } min)
+            value = Math.Max(min, value);
+        if (Bound("maximum") is { } max)
+            value = Math.Min(max, value);
+        return value;
+    }
+
+    private double Fraction(ItemId id, string prop)
+    {
+        var (from, to) = (Layout.Number(id, "from"), Layout.Number(id, "to", 1));
+        return to == from ? 0 : (Layout.Number(id, prop) - from) / (to - from);
+    }
+
+    /// <summary>Where along a slider (0 to 1) a point is, or for a dial, its angle.</summary>
+    private double SliderFraction(ItemId id, double x, double y)
+    {
+        var r = Layout.SceneRect(id);
+        if (Document[id].TypeName == "Dial")
+        {
+            // Dials turn from -140° to 140° around 12 o'clock.
+            var angle = Math.Atan2(x - (r.X + r.Width / 2), -(y - (r.Y + r.Height / 2))) * 180 / Math.PI;
+            return Math.Clamp((angle + 140) / 280, 0, 1);
+        }
+        const double handle = 28;
+        return Layout.Text(id, "orientation").EndsWith("Vertical", StringComparison.Ordinal)
+            ? Math.Clamp(1 - (y - r.Y - handle / 2) / Math.Max(1, r.Height - handle), 0, 1)
+            : Math.Clamp((x - r.X - handle / 2) / Math.Max(1, r.Width - handle), 0, 1);
+    }
+
+    private void SlideTo(ItemId id, double x, double y)
+    {
+        var (from, to) = (Layout.Number(id, "from"), Layout.Number(id, "to", 1));
+        var value = from + (to - from) * SliderFraction(id, x, y);
+        var step = Layout.Number(id, "stepSize");
+        if (step > 0)
+            value = from + Math.Round((value - from) / step) * step;
+        var prop = Document[id].TypeName == "RangeSlider" ? _rangeHandle ?? "first.value" : "value";
+        if (Document[id].TypeName == "RangeSlider")
+            value = prop == "first.value" ? Math.Min(value, Layout.Number(id, "second.value", to)) : Math.Max(value, Layout.Number(id, "first.value", from));
+        Write(id, prop, value);
+        RunHandler(id, "onMoved");
+    }
+
+    // ---- Keys ----
+
+    /// <summary>A key was pressed: typed text goes to the focused text field, and the focused item's
+    /// <c>Keys.on…Pressed</c> handlers run. <paramref name="key"/> is Qt's key code.</summary>
+    public bool KeyDown(int key, string? text)
+    {
+        var target = Focus ?? Document.AllItems().Where(i => Layout.Bool(i.Id, "focus")).Select(i => (ItemId?)i.Id).LastOrDefault();
         if (target is not { } id)
             return false;
         var item = Document[id];
-        if (item.TypeName is "CheckBox" or "Switch" || (item.TypeName == "Button" && Layout.Bool(id, "checkable")))
+        var handled = false;
+        if (Editable.Contains(item.TypeName) && !Layout.Bool(id, "readOnly"))
         {
-            Write(id, "checked", !Layout.Bool(id, "checked"));
-            RunHandler(id, "onToggled");
+            var value = Layout.Text(id, "text");
+            var changed = value;
+            if (key == QtKeys.Backspace && value.Length > 0)
+                changed = value[..^1];
+            else if (key is QtKeys.Return or QtKeys.Enter)
+            {
+                if (item.TypeName is "TextArea" or "TextEdit")
+                    changed = value + "\n";
+                else
+                    RunHandler(id, "onAccepted");
+            }
+            else if (!string.IsNullOrEmpty(text) && !char.IsControl(text[0]))
+                changed = value + text;
+            if (changed != value)
+            {
+                Write(id, "text", changed);
+                RunHandler(id, "onTextEdited");
+                RunHandler(id, "onTextChanged");
+            }
+            handled = true;
         }
-        RunHandler(id, "onPressed");
-        RunHandler(id, "onReleased");
-        RunHandler(id, "onClicked");
+        Runtime.SetEventGlobal("event", new Dictionary<string, object?> { ["key"] = (double)key, ["text"] = text ?? "", ["modifiers"] = 0.0, ["accepted"] = false, ["isAutoRepeat"] = false });
+        var specific = QtKeys.HandlerName(key);
+        foreach (var name in specific is null ? ["Keys.onPressed"] : new[] { $"Keys.on{specific}Pressed", "Keys.onPressed" })
+        {
+            if (Handler(item, name) is { } body)
+            {
+                RunCode(id, name, body, "event");
+                handled = true;
+                if (Runtime.ReadEventGlobal("event", "accepted") is true)
+                    break;
+            }
+        }
         Refresh();
-        return true;
+        return handled;
     }
 
     /// <summary>Runs code against the running design, as the Output view's prompt would.</summary>
@@ -350,17 +635,21 @@ public sealed partial class PlaySession : IValueOverrides
         return item.Props.TryGetValue(name, out var value) && value is PropValue.Binding b ? b.Source : null;
     }
 
-    private void RunHandler(ItemId id, string name) => RunCode(id, name, Handler(Document[id], name));
+    private void RunHandler(ItemId id, string name) =>
+        RunCode(id, name, Handler(Document[id], name), name is "onPressed" or "onReleased" or "onClicked" or "onPositionChanged" ? "mouse" : null);
 
-    private void RunCode(ItemId id, string name, string? body)
+    private void RunCode(ItemId id, string name, string? body, string? argument = null)
     {
         if (body is null)
             return;
         try
         {
-            // `onClicked: (mouse) => { ... }` and `function (mouse) { ... }` are called; anything else runs as statements.
-            var script = body.StartsWith('(') && body.Contains("=>") || body.StartsWith("function", StringComparison.Ordinal)
-                ? $"({body})()"
+            // `onClicked: (mouse) => { ... }` and `function (mouse) { ... }` are called with the event; anything else
+            // runs as statements, with the event as a global (`mouse`, `event`).
+            var called = body.StartsWith('(') && body.Contains("=>") || body.StartsWith("function", StringComparison.Ordinal)
+                || System.Text.RegularExpressions.Regex.IsMatch(body, @"^[A-Za-z_]\w*\s*=>");
+            var script = called
+                ? $"({body})({argument ?? ""})"
                 : body.StartsWith('{') ? body[1..^1] : body;
             Runtime.Run(Layout, id, script);
         }
