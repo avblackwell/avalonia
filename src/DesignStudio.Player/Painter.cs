@@ -80,12 +80,14 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             rect = rect with { X = 0, Y = 0 };
         var rotation = layout.Number(id, "rotation");
         var opacity = Math.Clamp(layout.Number(id, "opacity", 1), 0, 1);
+        var scale = layout.Number(id, "scale", 1);
         var transform = Matrix.CreateTranslation(rect.X, rect.Y);
-        if (rotation != 0)
+        if (rotation != 0 || scale != 1)
         {
-            // Qt turns items about their center by default.
+            // Qt turns and scales items about their center by default.
             var (cx, cy) = (rect.Width / 2, rect.Height / 2);
-            transform = Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateRotation(rotation * Math.PI / 180) * Matrix.CreateTranslation(cx, cy) * transform;
+            transform = Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateScale(scale, scale) * Matrix.CreateRotation(rotation * Math.PI / 180)
+                * Matrix.CreateTranslation(cx, cy) * transform;
         }
         using var _ = context.PushTransform(transform);
         using var __ = opacity < 1 ? context.PushOpacity(opacity) : default(DrawingContext.PushedState?);
