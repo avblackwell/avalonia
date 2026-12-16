@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -84,6 +85,67 @@ public class WorkspaceTests
         // The canvas still draws after the views moved twice.
         Save(window, "workspace-design.png");
     }
+
+    [Fact]
+    public void TheLayoutLockIsKeptInTheFile()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"workspaces-{Guid.NewGuid():N}.json");
+        try
+        {
+            var workspaces = new Workspaces(file);
+            Assert.False(workspaces.Locked);
+            workspaces.SetLocked(true);
+            Assert.True(new Workspaces(file).Locked);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [AvaloniaFact]
+    public void LockingTheLayoutStopsViewsMovingAndResizing()
+    {
+        var editor = new EditorViewModel();
+        var window = new MainWindow { DataContext = editor, Width = 1400, Height = 860 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var root = window.FindControl<Dock.Avalonia.Controls.DockControl>("Docking")!.Layout!;
+        var navigator = Find(root, "Navigator")!;
+        var timeline = Find(root, "Timeline")!;
+        var splitters = All(root).OfType<Dock.Model.Controls.IProportionalDockSplitter>().ToList();
+        Assert.NotEmpty(splitters);
+        Assert.True(navigator.CanDrag);
+        var timelineCloses = timeline.CanClose;
+
+        editor.LayoutLocked = true;
+        Assert.True(editor.WorkspaceStore.Locked);
+        Assert.False(navigator.CanDrag);
+        Assert.False(navigator.CanFloat);
+        Assert.False(timeline.CanClose);
+        Assert.All(splitters, s => Assert.False(s.CanResize));
+        // Switching workspaces keeps the lock.
+        editor.SwitchWorkspaceCommand.Execute("Animation");
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Find(root, "Timeline")!.CanDrag);
+        Save(window, "workspace-locked.png");
+
+        editor.LayoutLocked = false;
+        Assert.True(navigator.CanDrag);
+        Assert.Equal(timelineCloses, timeline.CanClose);
+        Assert.All(splitters, s => Assert.True(s.CanResize));
+    }
+
+    private static IEnumerable<Dock.Model.Core.IDockable> All(Dock.Model.Core.IDockable dockable)
+    {
+        yield return dockable;
+        if (dockable is Dock.Model.Core.IDock { VisibleDockables: { } children })
+            foreach (var child in children.SelectMany(All))
+                yield return child;
+    }
+
+    private static Dock.Model.Core.IDockable? Find(Dock.Model.Core.IDockable root, string id) =>
+        All(root).FirstOrDefault(d => d.Id == id);
 
     private static void Save(MainWindow window, string name)
     {

@@ -242,7 +242,8 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   Issues and Output below) and Basic (navigator, canvas and properties), plus layouts saved as
   new workspaces. Moving views around is kept in the current workspace, and the last one used
   opens next time. View > Workspace > Manage... makes, duplicates, renames, resets, deletes and
-  switches workspaces, and exports and imports them as JSON files.
+  switches workspaces, and exports and imports them as JSON files. View > Workspace > Lock Layout
+  keeps views from being dragged, floated, closed or resized until unlocked.
 
   ![The Workspace Manager](docs/screenshots/studio-workspace-manager.png)
 

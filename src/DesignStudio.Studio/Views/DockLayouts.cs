@@ -74,7 +74,6 @@ public sealed class DockLayouts
     private bool Visible(IDockable dock) =>
         dock.Owner is IDock owner && owner.VisibleDockables?.Contains(dock) == true;
 
-    /// <summary>Puts the views where <paramref name="layout"/> says.</summary>
     /// <summary>Brings a view to the front of its group.</summary>
     public void Show(string id)
     {
@@ -82,6 +81,45 @@ public sealed class DockLayouts
             _factory.SetActiveDockable(view);
     }
 
+    private readonly Dictionary<IDockable, (bool Drag, bool Float, bool Pin, bool Close, bool Drop)> _unlocked = new();
+    private readonly Dictionary<IProportionalDockSplitter, bool> _unlockedSplitters = new();
+
+    /// <summary>Whether the layout is locked: views can't be dragged, floated, pinned or closed, and the
+    /// splitters between groups don't move.</summary>
+    public bool Locked { get; private set; }
+
+    public void SetLocked(bool locked)
+    {
+        if (locked == Locked)
+            return;
+        Locked = locked;
+        var dockables = _views.Values.Concat(_groups.Values).Concat([_main, _left, _center]);
+        var splitters = new[] { _leftSplitter, _centerSplitter, _mainLeftSplitter, _mainRightSplitter }.OfType<IProportionalDockSplitter>();
+        if (locked)
+        {
+            foreach (var d in dockables)
+            {
+                _unlocked[d] = (d.CanDrag, d.CanFloat, d.CanPin, d.CanClose, d.CanDrop);
+                (d.CanDrag, d.CanFloat, d.CanPin, d.CanClose, d.CanDrop) = (false, false, false, false, false);
+            }
+            foreach (var s in splitters)
+            {
+                _unlockedSplitters[s] = s.CanResize;
+                s.CanResize = false;
+            }
+        }
+        else
+        {
+            foreach (var (d, was) in _unlocked)
+                (d.CanDrag, d.CanFloat, d.CanPin, d.CanClose, d.CanDrop) = was;
+            foreach (var (s, was) in _unlockedSplitters)
+                s.CanResize = was;
+            _unlocked.Clear();
+            _unlockedSplitters.Clear();
+        }
+    }
+
+    /// <summary>Puts the views where <paramref name="layout"/> says.</summary>
     public void Apply(WorkspaceLayout layout)
     {
         layout = layout.Normalized();

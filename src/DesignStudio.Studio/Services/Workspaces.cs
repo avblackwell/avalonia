@@ -111,6 +111,15 @@ public sealed class Workspaces
     public int CurrentIndex { get; private set; }
     public Workspace Current => _list[CurrentIndex];
 
+    /// <summary>When set, views can't be moved, floated, resized or closed. Kept with the workspaces.</summary>
+    public bool Locked { get; private set; }
+
+    public void SetLocked(bool locked)
+    {
+        Locked = locked;
+        Save();
+    }
+
     public void Switch(int index)
     {
         if (index >= 0 && index < _list.Count)
@@ -213,7 +222,7 @@ public sealed class Workspaces
         Save();
     }
 
-    private sealed record FileContent(List<Workspace> Workspaces, string Current);
+    private sealed record FileContent(List<Workspace> Workspaces, string Current, bool Locked = false);
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
@@ -236,6 +245,7 @@ public sealed class Workspaces
                     _list.Add(workspace with { Name = UniqueName(workspace.Name) });
             }
             CurrentIndex = Math.Max(0, _list.FindIndex(w => w.Name == content.Current));
+            Locked = content.Locked;
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -250,7 +260,7 @@ public sealed class Workspaces
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(new FileContent(_list, Current.Name), Options));
+            File.WriteAllText(_path, JsonSerializer.Serialize(new FileContent(_list, Current.Name, Locked), Options));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

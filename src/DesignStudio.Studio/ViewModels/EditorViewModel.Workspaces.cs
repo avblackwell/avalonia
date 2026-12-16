@@ -15,6 +15,11 @@ public interface IWorkspaceHost
     void ShowView(string id)
     {
     }
+
+    /// <summary>Locks or unlocks the layout: locked views can't be moved, floated, resized or closed.</summary>
+    void SetLocked(bool locked)
+    {
+    }
 }
 
 /// <summary>A workspace in the View > Workspace menu.</summary>
@@ -42,6 +47,7 @@ public sealed partial class EditorViewModel
     public void UseWorkspaceFile(string? file)
     {
         _workspaces = new Workspaces(file);
+        _workspaceHost?.SetLocked(_workspaces.Locked);
         RefreshWorkspaces();
     }
 
@@ -73,8 +79,27 @@ public sealed partial class EditorViewModel
     {
         _workspaceHost = host;
         host.ApplyLayout(_workspaces.Current.Layout);
+        host.SetLocked(_workspaces.Locked);
         RefreshWorkspaces();
     }
+
+    /// <summary>Whether the layout is locked, as View > Workspace > Lock Layout shows it. Kept with the workspaces.</summary>
+    public bool LayoutLocked
+    {
+        get => _workspaces.Locked;
+        set
+        {
+            if (value == _workspaces.Locked)
+                return;
+            _workspaces.SetLocked(value);
+            _workspaceHost?.SetLocked(value);
+            OnPropertyChanged();
+            Status = value ? "Layout locked" : "Layout unlocked";
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleLayoutLock() => LayoutLocked = !LayoutLocked;
 
     /// <summary>Keeps the layout shown in the current workspace, as when the window closes.</summary>
     public void KeepWorkspaceLayout()
@@ -89,6 +114,7 @@ public sealed partial class EditorViewModel
         foreach (var w in _workspaces.List)
             WorkspaceChoices.Add(new WorkspaceChoice(w.Name, w.Builtin) { IsCurrent = w.Name == _workspaces.Current.Name });
         OnPropertyChanged(nameof(CurrentWorkspace));
+        OnPropertyChanged(nameof(LayoutLocked));
         DeleteWorkspaceCommand.NotifyCanExecuteChanged();
     }
 

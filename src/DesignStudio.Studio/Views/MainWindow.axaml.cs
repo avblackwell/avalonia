@@ -54,6 +54,11 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
 
     public void ShowView(string id) => _docks?.Show(id);
 
+    public void SetLocked(bool locked) => _docks?.SetLocked(locked);
+
+    /// <summary>The window's docks, for tests.</summary>
+    internal DockLayouts? Docks => _docks;
+
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
 
     /// <summary>Scales the whole interface, as Preferences' Interface scale says.</summary>

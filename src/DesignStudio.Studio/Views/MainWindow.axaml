@@ -114,6 +114,8 @@
           <MenuItem Header="De_lete Current Workspace" Command="{Binding DeleteWorkspaceCommand}" />
           <Separator />
           <MenuItem Header="_Manage..." Command="{Binding ManageWorkspacesCommand}" />
+          <Separator />
+          <MenuItem Header="_Lock Layout" ToggleType="CheckBox" IsChecked="{Binding LayoutLocked}" />
         </MenuItem>
         <Separator />
         <MenuItem Header="Controls _Style" ItemsSource="{Binding ControlStyles}">

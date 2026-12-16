@@ -52,7 +52,7 @@ the rule that each layer below the UI has no UI dependency.
    Design, Animation, Code and Basic layouts and the user's own, kept in `workspaces.json`, with
    the layout saved into the current workspace on switching and closing; save as new, reset,
    delete, and a Workspace Manager (`ViewModels/WorkspaceManagerViewModel.cs`) that renames,
-   duplicates, exports and imports them. Still to port: locking the layout.
+   duplicates, exports and imports them. View > Workspace > Lock Layout stops views being dragged, floated, pinned, closed or resized.
 3. **Transitions, Timeline and Curves.** Done: Qt's easing curves (`Easing.cs`), reading
    transitions (`TransitionSpec`: from, to, reversible, Parallel/Sequential/Pause, Number, Color,
    Property and Rotation animations), playing them in Play mode, and a read-only Transitions
