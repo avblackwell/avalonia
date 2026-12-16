@@ -84,3 +84,80 @@ public class PlayTests
         Assert.Equal("error", session.Runtime.Output.Single().Level);
     }
 }
+
+public class TransitionTests
+{
+    private const string Door = """
+        Rectangle {
+            id: root
+            width: 400; height: 100
+            states: [
+                State { name: "open"; PropertyChanges { target: door; x: 200; color: "#0000ff" } }
+            ]
+            transitions: Transition {
+                from: ""; to: "open"; reversible: true
+                SequentialAnimation {
+                    PauseAnimation { duration: 100 }
+                    ParallelAnimation {
+                        NumberAnimation { target: door; property: "x"; duration: 200; easing.type: Easing.Linear }
+                        ColorAnimation { duration: 400 }
+                    }
+                }
+            }
+            Rectangle {
+                id: door
+                width: 50; height: 50
+                color: "#ff0000"
+                MouseArea { anchors.fill: parent; onClicked: root.state = root.state === "open" ? "" : "open" }
+            }
+        }
+        """;
+
+    [Fact]
+    public void TransitionsAreReadWithTheirTiming()
+    {
+        var doc = QmlReader.Load(Door);
+        var t = TransitionSpec.Read(doc.Root).Single();
+        Assert.Equal(("", "open", true), (t.From, t.To, t.Reversible));
+        var move = t.Animations[0];
+        Assert.Equal(["door"], move.Targets);
+        Assert.Equal(["x"], move.Properties);
+        Assert.Equal((100.0, 200.0, "Easing.Linear"), (move.Delay, move.Duration, move.Easing));
+        Assert.True(t.Animations[1].Covers("door", "color"));
+        Assert.Equal(500, t.Length);
+        Assert.Equal((true, true), t.Applies("open", ""));
+    }
+
+    [Fact]
+    public void StateChangesAnimateWithTheClock()
+    {
+        var doc = QmlReader.Load(Door);
+        var session = new PlaySession(doc);
+        var door = doc.FindByName("door")!.Id;
+        session.Click(10, 10);
+        Assert.True(session.IsAnimating);
+        Assert.Equal(0, session.Layout.Geometry(door).X);
+        session.Advance(200); // 100 ms into the 200 ms move
+        Assert.Equal(100, session.Layout.Geometry(door).X, 3);
+        var color = session.Layout.Color(door, "color")!.Value;
+        Assert.InRange(color.B, 0.2, 0.3); // a quarter of the way through the 400 ms fade
+        session.Advance(400);
+        Assert.False(session.IsAnimating);
+        Assert.Equal(200, session.Layout.Geometry(door).X);
+        // Going back plays it reversed.
+        session.Click(210, 10);
+        session.Advance(250);
+        Assert.InRange(session.Layout.Geometry(door).X, 1, 199);
+        session.Advance(1000);
+        Assert.Equal(0, session.Layout.Geometry(door).X);
+    }
+
+    [Fact]
+    public void EasingCurvesFollowQt()
+    {
+        Assert.Equal(0.125, Easing.Value("InOutQuad", 0.25)!.Value, 9);
+        Assert.True(Easing.Value("Easing.OutBack", 0.7) > 1);
+        Assert.Null(Easing.Value("Wobble", 0.5));
+        Assert.Equal(41, Easing.NamedTypes().Count());
+    }
+}

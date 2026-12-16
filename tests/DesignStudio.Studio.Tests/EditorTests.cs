@@ -167,3 +167,18 @@ public class PlayModeTests
         Assert.False(editor.IsPlaying);
     }
 }
+
+public class TransitionsViewTests
+{
+    [AvaloniaFact]
+    public void TheTransitionsViewListsEachAnimationAsABar()
+    {
+        var editor = new EditorViewModel();
+        editor.ApplyCode(editor.CodeText.Replace("    property string userName: \"Ada\"",
+            "    property string userName: \"Ada\"\n    transitions: Transition { to: \"wide\"; NumberAnimation { target: card; property: \"width\"; duration: 300 } }"));
+        Assert.Null(editor.CodeError);
+        var row = editor.Transitions.Single();
+        Assert.Equal("any → wide", row.Title);
+        Assert.Equal(60, row.Bars.Single().Width);
+    }
+}

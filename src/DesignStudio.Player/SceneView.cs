@@ -134,7 +134,33 @@ public class SceneView : Control
             Refresh();
     }
 
-    private void OnDocumentChanged(object? sender, EventArgs e) => Refresh();
+    private void OnDocumentChanged(object? sender, EventArgs e)
+    {
+        Refresh();
+        if (Session is { IsAnimating: true } && !_ticking)
+            StartClock();
+    }
+
+    private bool _ticking;
+
+    /// <summary>Advances a running design's animations once a frame until they finish.</summary>
+    private void StartClock()
+    {
+        _ticking = true;
+        var last = System.Diagnostics.Stopwatch.GetTimestamp();
+        Avalonia.Threading.DispatcherTimer.Run(() =>
+        {
+            if (Session is not { IsAnimating: true } session)
+            {
+                _ticking = false;
+                return false;
+            }
+            var now = System.Diagnostics.Stopwatch.GetTimestamp();
+            session.Advance(System.Diagnostics.Stopwatch.GetElapsedTime(last, now).TotalMilliseconds);
+            last = now;
+            return true;
+        }, TimeSpan.FromMilliseconds(16));
+    }
 
     /// <summary>The scene's size at 100%.</summary>
     public Size SceneSize => Layout is { } l ? new Size(l.Geometry(l.Document.RootId).Width, l.Geometry(l.Document.RootId).Height) : default;

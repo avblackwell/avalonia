@@ -50,8 +50,12 @@ the rule that each layer below the UI has no UI dependency.
    12.2: drag a tab to another group, beside one, or out to float. Still to port: saving the
    layout, the built-in workspaces (Design, Animation, Code, Basic) and the Workspace Manager
    from `dock/workspaces.rs`.
-3. **Transitions, Timeline and Curves** (`scene::transition`, `scene::timeline`, `runtime::animate`,
-   `panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
+3. **Transitions, Timeline and Curves.** Done: Qt's easing curves (`Easing.cs`), reading
+   transitions (`TransitionSpec`: from, to, reversible, Parallel/Sequential/Pause, Number, Color,
+   Property and Rotation animations), playing them in Play mode, and a read-only Transitions
+   view. Still to port: editing transitions (drag bars, the `Transition` op), keyframe
+   timelines, the Curves view and the easing editor (`scene::timeline`, `panels/timeline.rs`,
+   `panels/curves.rs`, `easing_editor.rs`).
 4. **Connections, Bindings and custom Properties views** (`scene::logic`, `panels/connections.rs`).
 5. **Play mode beyond clicks**: hover, drag targets, the wheel, keys and focus, Timers, animations
    and Behaviors, text input, ListModel and views' delegates, Loader, StackView, popups

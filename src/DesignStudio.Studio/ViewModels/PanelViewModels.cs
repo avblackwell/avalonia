@@ -127,3 +127,15 @@ public sealed partial class StateChipViewModel(StateId? id, string name, bool is
     [ObservableProperty]
     public partial bool IsCurrent { get; set; }
 }
+
+/// <summary>A transition in the Transitions view: where it goes and a bar per animation.</summary>
+public sealed record TransitionRowViewModel(string Title, IReadOnlyList<TransitionBarViewModel> Bars);
+
+/// <summary>One animation as a bar on the time ruler, 1 px per 5 ms.</summary>
+public sealed record TransitionBarViewModel(string Label, double Delay, double Duration, string Easing)
+{
+    public const double Scale = 0.2;
+    public Avalonia.Thickness Offset => new(Delay * Scale, 0, 0, 0);
+    public double Width => Math.Max(4, Duration * Scale);
+    public string Tip => $"{Label}: {Duration:0} ms after {Delay:0} ms, {Easing}";
+}

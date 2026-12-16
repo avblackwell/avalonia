@@ -40,7 +40,92 @@ public sealed partial class PlaySession : IValueOverrides
     /// <summary>Raised after something the design shows changed.</summary>
     public event EventHandler? Changed;
 
-    public bool TryGet(ItemId id, string prop, out object? value) => _written.TryGetValue((id, prop), out value);
+    public bool TryGet(ItemId id, string prop, out object? value)
+    {
+        if (_animations.Count > 0 && _animations.LastOrDefault(a => a.Id == id && a.Prop == prop) is { } run)
+        {
+            value = run.ValueAt(_clock);
+            return true;
+        }
+        return _written.TryGetValue((id, prop), out value);
+    }
+
+    // ---- Transitions ----
+
+    private sealed record Run(ItemId Id, string Prop, object From, object To, double Start, double Duration, string Easing)
+    {
+        public bool Done(double now) => now >= Start + Duration;
+
+        public object ValueAt(double now)
+        {
+            var t = Duration <= 0 ? 1 : Math.Clamp((now - Start) / Duration, 0, 1);
+            var p = Scene.Easing.Value(Easing, t) ?? t;
+            return (From, To) switch
+            {
+                (double a, double b) => a + (b - a) * p,
+                (Rgba a, Rgba b) => new Rgba(
+                    (float)(a.R + (b.R - a.R) * p), (float)(a.G + (b.G - a.G) * p),
+                    (float)(a.B + (b.B - a.B) * p), (float)(a.A + (b.A - a.A) * p)),
+                _ => t >= 1 ? To : From,
+            };
+        }
+    }
+
+    private readonly List<Run> _animations = [];
+    private IReadOnlyList<TransitionSpec>? _transitions;
+    private double _clock;
+
+    /// <summary>Whether something is moving, so the view should keep advancing the clock.</summary>
+    public bool IsAnimating => _animations.Count > 0;
+
+    /// <summary>Moves the design's clock on by <paramref name="milliseconds"/>.</summary>
+    public void Advance(double milliseconds)
+    {
+        if (_animations.Count == 0)
+            return;
+        _clock += milliseconds;
+        _animations.RemoveAll(a => a.Done(_clock));
+        Layout = BuildLayout();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private string StateName(StateId? id) => id is { } sid ? Document.GetState(sid)?.Name ?? "" : "";
+
+    /// <summary>Every (item, property) a state or the states it extends change.</summary>
+    private IEnumerable<(ItemId Item, string Prop)> ChangedBy(StateId? state)
+    {
+        var seen = new HashSet<StateId>();
+        while (state is { } sid && seen.Add(sid) && Document.GetState(sid) is { } s)
+        {
+            foreach (var key in s.Overrides.Keys)
+                yield return key;
+            state = s.Extend;
+        }
+    }
+
+    /// <summary>Starts the transition between two states, if one matches, from what <paramref name="before"/> showed.</summary>
+    private void StartTransition(SceneLayout before, StateId? from, StateId? to)
+    {
+        _transitions ??= TransitionSpec.Read(Document.Root);
+        var (fromName, toName) = (StateName(from), StateName(to));
+        var match = _transitions.Select(t => (t, a: t.Applies(fromName, toName))).FirstOrDefault(x => x.a.Runs);
+        if (match.t is not { } transition)
+            return;
+        var after = new SceneLayout(Document, to, Runtime, _metrics, this);
+        var keys = ChangedBy(from).Concat(ChangedBy(to)).Distinct().ToList();
+        foreach (var (id, prop) in keys)
+        {
+            if (Document.Get(id) is not { } item)
+                continue;
+            var anim = transition.Animations.FirstOrDefault(a => a.Covers(item.Name, prop));
+            if (anim is null || before.Get(id, prop) is not { } start || after.Get(id, prop) is not { } end || Equals(start, end))
+                continue;
+            // A reversed transition plays its timing backwards.
+            var delay = match.a.Reversed ? transition.Length - anim.Delay - anim.Duration : anim.Delay;
+            _animations.RemoveAll(a => a.Id == id && a.Prop == prop);
+            _animations.Add(new Run(id, prop, start, end, _clock + delay, anim.Duration, anim.Easing));
+        }
+    }
 
     /// <summary>The state being shown: one code set on the root, else the first whose <c>when</c> holds, else the default.</summary>
     public StateId? CurrentState { get; private set; }
@@ -113,7 +198,14 @@ public sealed partial class PlaySession : IValueOverrides
 
     private void Refresh()
     {
+        var before = Layout;
+        var oldState = CurrentState;
         Layout = BuildLayout();
+        if (CurrentState != oldState)
+        {
+            StartTransition(before, oldState, CurrentState);
+            Layout = BuildLayout();
+        }
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
