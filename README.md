@@ -88,7 +88,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   ![examples/controls/gallery.qml in the Material style](docs/screenshots/controls-material.png)
 - **Properties**: generated from each type's description; geometry that anchors or a layout
   decide shows where the item actually is. Type a value and press Enter;
-  anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets.
+  anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets. A color's
+  swatch opens a picker (spectrum, value and alpha, palette) that previews on the canvas as you
+  drag and is one undo step.
 - **States**: a chip per state; edits made with a state selected are stored as that state's
   `PropertyChanges`. ☆ marks the state the design starts in.
 - **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom

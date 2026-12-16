@@ -333,8 +333,10 @@ public sealed partial class EditorViewModel : ObservableObject
     {
         if (_gesture is not null)
         {
-            // While dragging, only the canvas and the values shown change.
-            RefreshProperties();
+            // While dragging, only the canvas and the values shown change; a color picker shows its own value, and
+            // its row stays so the picker stays open.
+            if (!_colorEditing)
+                RefreshProperties();
             return;
         }
         RefreshAll();
@@ -549,6 +551,8 @@ public sealed partial class EditorViewModel : ObservableObject
             IsTranslated = translated,
             Tokens = TokensFor(kind),
             BindToken = BindToToken,
+            PreviewColor = PreviewColor,
+            FinishColor = () => EndColorGesture(),
             Resolved = kind is PropKind.ColorKind && value is PropValue.Binding && Document.Contains(item.Id) && LayoutProvider?.Invoke() is { } shown
                 ? shown.Color(item.Id, prop) : null,
         };
@@ -719,6 +723,40 @@ public sealed partial class EditorViewModel : ObservableObject
         catch (OpException e)
         {
             Status = e.Message;
+        }
+    }
+
+    /// <summary>Shows a color the picker is on, as part of one undo step that closing the picker ends.</summary>
+    private void PreviewColor(PropertyRowViewModel row, Rgba color)
+    {
+        if (Selection is not [var id])
+            return;
+        if (_gesture is null)
+        {
+            BeginGesture($"Set {row.Label}");
+            _colorEditing = true;
+        }
+        try
+        {
+            _gesture!.Update([new Op.SetProp(id, CurrentState, row.Name, new PropValue.Color(color))]);
+        }
+        catch (OpException e)
+        {
+            Status = e.Message;
+        }
+    }
+
+    /// <summary>Ends a color picker's edit as one undo step.</summary>
+    public void FinishColorEdit() => EndColorGesture();
+
+    private bool _colorEditing;
+
+    private void EndColorGesture()
+    {
+        if (_gesture is not null && _colorEditing)
+        {
+            _colorEditing = false;
+            EndGesture(commit: true);
         }
     }
 

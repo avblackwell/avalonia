@@ -97,6 +97,29 @@ public sealed partial class PropertyRowViewModel : ObservableObject
     /// <summary>For a bound color, the color the binding gives, as the canvas shows it.</summary>
     public Rgba? Resolved { get; init; }
 
+    /// <summary>The color the picker shows and edits. Each change previews on the canvas; closing the picker
+    /// makes all of them one undo step.</summary>
+    public Color PickerColor
+    {
+        get => Player.Painter.ToColor(Rgba.Parse(Text) ?? Resolved ?? new Rgba(0, 0, 0));
+        set
+        {
+            var rgba = new Rgba(value.R / 255f, value.G / 255f, value.B / 255f, value.A / 255f);
+            if (Rgba.Parse(Text) == rgba)
+                return;
+            Text = rgba.ToHex();
+            PreviewColor?.Invoke(this, rgba);
+            OnPropertyChanged(nameof(Swatch));
+        }
+    }
+
+    public Action<PropertyRowViewModel, Rgba>? PreviewColor { get; init; }
+
+    public Action? FinishColor { get; init; }
+
+    [RelayCommand]
+    private void ColorPickerClosed() => FinishColor?.Invoke();
+
     public bool Checked
     {
         get => Text == "true";

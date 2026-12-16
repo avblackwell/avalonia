@@ -140,6 +140,12 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
 
     private static readonly FilePickerFileType Json = new("JSON") { Patterns = ["*.json"] };
 
+    /// <summary>Closing a color picker ends its edit as one undo step.</summary>
+    private void OnColorFlyoutClosed(object? sender, EventArgs e)
+    {
+        (DataContext as ViewModels.EditorViewModel)?.FinishColorEdit();
+    }
+
     public async Task SetClipboardTextAsync(string text)
     {
         if (Clipboard is { } clipboard)

@@ -789,8 +789,15 @@
                                            PlaceholderText="{Binding IsBinding, Converter={x:Static c:Glyphs.BindingHint}}">
                                     <TextBox.InnerLeftContent>
                                       <StackPanel Orientation="Horizontal">
-                                        <Border Width="14" Height="14" Margin="6,0,0,0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
-                                                Background="{Binding Swatch}" IsVisible="{Binding IsColor}" />
+                                        <Button Width="16" Height="16" Margin="5,0,0,0" Padding="0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
+                                                Background="{Binding Swatch}" IsVisible="{Binding IsColor}" ToolTip.Tip="Pick a color">
+                                          <Button.Flyout>
+                                            <Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorFlyoutClosed">
+                                              <ColorView Color="{Binding PickerColor}" IsColorComponentsVisible="False"
+                                                         IsAccentColorsVisible="False" />
+                                            </Flyout>
+                                          </Button.Flyout>
+                                        </Button>
                                         <TextBlock Text="ƒ" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="#2d9cdb"
                                                    IsVisible="{Binding IsBinding}" ToolTip.Tip="Bound to an expression" />
                                       </StackPanel>
