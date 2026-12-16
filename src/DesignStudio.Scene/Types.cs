@@ -264,6 +264,19 @@ public sealed class TypeRegistry
         Add("ToolSeparator", QtQuickControls, "Indicators", container: false,
             S("Tool Separator", "orientation", "Orientation", orientation, E("Qt.Vertical")));
 
+        // Views that show a model through a delegate.
+        var model = S("View", "model", "Model", PropKind.String, Str(""));
+        Add("ListView", QtQuick, "Views", container: false, model,
+            S("View", "spacing", "Spacing", PropKind.Number, N(0)),
+            S("View", "orientation", "Orientation", PropKind.Enum("ListView.Vertical", "ListView.Horizontal"), E("ListView.Vertical")),
+            S("View", "clip", "Clip", PropKind.Bool, B(false)));
+        Add("GridView", QtQuick, "Views", container: false, model,
+            S("View", "cellWidth", "Cell width", PropKind.Number, N(100)),
+            S("View", "cellHeight", "Cell height", PropKind.Number, N(100)),
+            S("View", "flow", "Flow", PropKind.Enum("GridView.FlowLeftToRight", "GridView.FlowTopToBottom"), E("GridView.FlowLeftToRight")),
+            S("View", "clip", "Clip", PropKind.Bool, B(false)));
+        Add("Repeater", QtQuick, "Views", container: false, model);
+
         // Containers of Qt Quick Controls, as the New Project presets use them.
         Add("Pane", QtQuickControls, "Containers", container: true);
         Add("Frame", QtQuickControls, "Containers", container: true);

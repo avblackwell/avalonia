@@ -42,6 +42,121 @@ public sealed class SceneLayout
         Document.StateValue(id, prop, State) is not null || Document.BaseValue(id, prop) is not null
         || (Overrides?.TryGet(id, prop, out _) ?? false);
 
+    // ---- Views ----
+
+    /// <summary>Names a delegate sees besides its items, such as a model row's roles and <c>index</c>.</summary>
+    public IReadOnlyDictionary<string, object?>? Globals { get; init; }
+
+    /// <summary>The size of what holds this document's root when it has no item of its own above it, such as the
+    /// view a delegate is shown in; <c>parent.width</c> on the root reads it.</summary>
+    public Vec2? ParentSize { get; init; }
+
+    private readonly Dictionary<ItemId, List<(Rect Cell, SceneLayout Delegate)>> _cells = new();
+    private readonly Dictionary<string, SceneDocument?> _delegates = new();
+
+    /// <summary>What a ListView, GridView or Repeater shows: one delegate per model row, each laid out with the row's
+    /// roles in scope, and the box it takes relative to the view. Empty for other items.</summary>
+    public IReadOnlyList<(Rect Cell, SceneLayout Delegate)> ViewCells(ItemId id)
+    {
+        if (_cells.TryGetValue(id, out var cached))
+            return cached;
+        var cells = new List<(Rect, SceneLayout)>();
+        _cells[id] = cells;
+        var item = Document[id];
+        if (!Views.IsView(item.TypeName) || Depth >= 4 || Views.DelegateText(Document, item) is not { } text)
+            return cells;
+        if (!_delegates.TryGetValue(text, out var file))
+        {
+            try
+            {
+                file = Qml.QmlReader.Load(Document.Header + text, Document.Types);
+            }
+            catch (Exception e) when (e is Qml.QmlSyntaxException or Qml.QmlLoadException)
+            {
+                file = null;
+            }
+            _delegates[text] = file;
+        }
+        if (file is null)
+            return cells;
+        var model = Views.ListModel(Document, item) is null ? Get(id, "model") : null;
+        var rows = Views.Rows(Document, item, source => Bindings?.Evaluate(this, id, source), model);
+        var viewSize = item.TypeName == "Repeater" ? (Vec2?)null : new Vec2(Geometry(id).Width, Geometry(id).Height);
+        var delegates = rows.Select(row =>
+        {
+            var globals = new Dictionary<string, object?>(row) { ["model"] = row };
+            return new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1, Globals = globals, ParentSize = viewSize };
+        }).ToList();
+        var sizes = delegates.Select(d => d.Geometry(file.RootId)).Select(r => new Vec2(r.Width, r.Height)).ToList();
+        switch (item.TypeName)
+        {
+            case "ListView":
+            {
+                var horizontal = Text(id, "orientation") == "ListView.Horizontal";
+                var spacing = Number(id, "spacing");
+                double at = 0;
+                for (var i = 0; i < delegates.Count; i++)
+                {
+                    cells.Add((horizontal ? new Rect(at, 0, sizes[i].X, sizes[i].Y) : new Rect(0, at, sizes[i].X, sizes[i].Y), delegates[i]));
+                    at += (horizontal ? sizes[i].X : sizes[i].Y) + spacing;
+                }
+                break;
+            }
+            case "GridView":
+            {
+                var (cw, ch) = (Number(id, "cellWidth", 100), Number(id, "cellHeight", 100));
+                var view = Geometry(id);
+                var topToBottom = Text(id, "flow") == "GridView.FlowTopToBottom";
+                var per = Math.Max(1, (int)Math.Floor(topToBottom ? view.Height / Math.Max(ch, 1) : view.Width / Math.Max(cw, 1)));
+                for (var i = 0; i < delegates.Count; i++)
+                {
+                    var (major, minor) = (i / per, i % per);
+                    var (x, y) = topToBottom ? (major * cw, minor * ch) : (minor * cw, major * ch);
+                    cells.Add((new Rect(x, y, sizes[i].X, sizes[i].Y), delegates[i]));
+                }
+                break;
+            }
+            default:
+            {
+                // A Repeater's delegates go one after another along a Row or Column parent, in cells of a Grid
+                // parent, else at their own x and y.
+                var parent = item.Parent is { } p ? Document[p] : null;
+                var spacing = parent is null ? 0 : Number(parent.Id, "spacing");
+                double at = 0;
+                var columns = parent?.TypeName == "Grid" ? Math.Max(1, (int)Number(parent.Id, "columns", 4)) : 0;
+                var (cellW, cellH) = (sizes.Select(s => s.X).DefaultIfEmpty().Max(), sizes.Select(s => s.Y).DefaultIfEmpty().Max());
+                for (var i = 0; i < delegates.Count; i++)
+                {
+                    var size = sizes[i];
+                    Rect cell;
+                    switch (parent?.TypeName)
+                    {
+                        case "Row" or "RowLayout":
+                            cell = new Rect(at, 0, size.X, size.Y);
+                            at += size.X + spacing;
+                            break;
+                        case "Column" or "ColumnLayout":
+                            cell = new Rect(0, at, size.X, size.Y);
+                            at += size.Y + spacing;
+                            break;
+                        case "Grid":
+                            cell = new Rect(i % columns * (cellW + spacing), i / columns * (cellH + spacing), size.X, size.Y);
+                            break;
+                        default:
+                        {
+                            var own = delegates[i].Geometry(file.RootId);
+                            cell = new Rect(own.X, own.Y, size.X, size.Y);
+                            break;
+                        }
+                    }
+                    cells.Add((cell, delegates[i]));
+                }
+                break;
+            }
+        }
+        return cells;
+    }
+
     // ---- Component instances ----
 
     private readonly Dictionary<ItemId, SceneLayout?> _instances = new();
@@ -440,6 +555,17 @@ public sealed class SceneLayout
                 return Metrics.ImageSize(Text(id, "source")) ?? default;
             case "PageIndicator":
                 return new Vec2(Math.Max(0, Number(id, "count")) * 20, 20);
+            case "Repeater":
+            {
+                // As big as its delegates reach.
+                double right = 0, bottom = 0;
+                foreach (var (cell, _) in ViewCells(id))
+                {
+                    right = Math.Max(right, cell.Right);
+                    bottom = Math.Max(bottom, cell.Bottom);
+                }
+                return new Vec2(right, bottom);
+            }
             case "GroupItem":
             {
                 // A Group is as big as its children reach.

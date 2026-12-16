@@ -62,6 +62,12 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             new Painter(inner, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         var clips = layout.Bool(id, "clip") || item.TypeName is "SwipeView" or "ScrollView" or "StackView";
         using var ___ = clips ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
+        // A view's delegates, one per model row.
+        foreach (var (cell, row) in layout.ViewCells(id))
+        {
+            using var ____ = context.PushTransform(Matrix.CreateTranslation(cell.X, cell.Y));
+            new Painter(row, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
+        }
         if (item.TypeName == "FlipableItem")
         {
             // The front is the first child; turned past 90 degrees, the back (the second) shows.

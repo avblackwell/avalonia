@@ -87,7 +87,17 @@ internal sealed class ItemObject : ObjectInstance
             case "state":
                 return layout.State is { } sid ? layout.Document.GetState(sid)?.Name ?? "" : "";
             case "parent":
-                return item.Parent is { } p ? _runtime.ObjectFor(p) : JsValue.Null;
+                if (item.Parent is { } p)
+                    return _runtime.ObjectFor(p);
+                // A delegate's root sits in its view.
+                if (layout.ParentSize is { } size)
+                {
+                    var holder = new JsObject(Engine);
+                    holder.Set("width", size.X);
+                    holder.Set("height", size.Y);
+                    return holder;
+                }
+                return JsValue.Null;
             case "children" or "visibleChildren":
                 return new Jint.Native.JsArray(Engine, item.Children.Select(c => (JsValue)_runtime.ObjectFor(c)).ToArray());
             case "objectName":

@@ -52,6 +52,7 @@ public sealed class ScriptRuntime : IBindingEvaluator
         try
         {
             BindNames(layout.Document);
+            SyncGlobals(layout.Globals);
             var fn = Compile(source);
             var result = _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
             return FromJs(result);
@@ -61,7 +62,10 @@ public sealed class ScriptRuntime : IBindingEvaluator
             Layout = previous;
             // A component's file evaluated inside another binding names its own items: name the outer ones again.
             if (previous is not null)
+            {
                 BindNames(previous.Document);
+                SyncGlobals(previous.Globals);
+            }
         }
     }
 
@@ -78,13 +82,17 @@ public sealed class ScriptRuntime : IBindingEvaluator
         {
             Layout = previous;
             if (previous is not null)
+            {
                 BindNames(previous.Document);
+                SyncGlobals(previous.Globals);
+            }
         }
     }
 
     private void RunCore(SceneLayout layout, ItemId self, string script)
     {
         BindNames(layout.Document);
+        SyncGlobals(layout.Globals);
         var fn = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {{ {script}\n }} }})").AsFunctionInstance();
         _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
     }
@@ -109,6 +117,40 @@ public sealed class ScriptRuntime : IBindingEvaluator
             _engine.SetValue(item.Name, ObjectFor(item.Id));
         _namesFor = doc;
         _namesRevision = doc.Revision;
+    }
+
+    private IReadOnlyDictionary<string, object?>? _globals;
+
+    /// <summary>Defines the names a delegate sees, such as its row's roles, <c>index</c> and <c>model</c>, and removes
+    /// those of the last layout.</summary>
+    private void SyncGlobals(IReadOnlyDictionary<string, object?>? globals)
+    {
+        if (ReferenceEquals(globals, _globals))
+            return;
+        if (_globals is { } old)
+            foreach (var name in old.Keys)
+                _engine.Global.Delete(name);
+        _globals = globals;
+        if (globals is null)
+            return;
+        foreach (var (name, value) in globals)
+            _engine.SetValue(name, ToJsDeep(value));
+    }
+
+    private JsValue ToJsDeep(object? value) => value switch
+    {
+        IReadOnlyDictionary<string, object?> map => ObjectOf(map),
+        IEnumerable<object?> list when value is not string => new JsArray(_engine, list.Select(ToJsDeep).ToArray()),
+        _ => ToJs(value),
+    };
+
+    private JsObject ObjectOf(IEnumerable<KeyValuePair<string, object?>> map)
+    {
+        var obj = new JsObject(_engine);
+        foreach (var (key, v) in map)
+            if (v is not IReadOnlyDictionary<string, object?>)
+                obj.Set(key, ToJsDeep(v));
+        return obj;
     }
 
     private IReadOnlyList<DesignStudio.Scene.Projects.Singleton>? _singletons;

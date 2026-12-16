@@ -49,7 +49,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   box, combo box, tumbler, progress and busy indicators, page indicator, tab and tool bars, text
   fields and areas, frames, group boxes, panes, swipe views) and the Qt Quick Studio Components
   shapes (Rectangle with per-corner radii and bevels, Border, Ellipse, Triangle, Pie, Arc, Group,
-  Flipable) with fills, gradients, dashed strokes, joins and caps. Controls are drawn in the project's
+  Flipable) with fills, gradients, dashed strokes, joins and caps. ListView, GridView and
+  Repeater show a delegate per row of their model (a `ListModel` written inline or named by id,
+  an array or a count), with the row's roles, `index`, `modelData` and `model.*` in scope.
+  Controls are drawn in the project's
   style (Basic, Fusion, Material, Universal or Imagine), set with View > Controls Style and kept
   in `qtquickcontrols2.conf` as Qt does. Click to select (Shift or Ctrl adds), drag to move,
   drag a marker to resize, Escape cancels, Ctrl with the wheel zooms.
