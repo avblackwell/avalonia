@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DesignStudio.Scene/DesignStudio.Scene.csproj" />
+    <Project Path="src/DesignStudio.Runtime/DesignStudio.Runtime.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DesignStudio.Scene.Tests/DesignStudio.Scene.Tests.csproj" />
+    <Project Path="tests/DesignStudio.Runtime.Tests/DesignStudio.Runtime.Tests.csproj" />
+  </Folder>
+</Solution>

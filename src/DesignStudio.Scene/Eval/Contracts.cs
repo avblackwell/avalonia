@@ -1,0 +1,43 @@
+namespace DesignStudio.Scene.Eval;
+
+/// <summary>Evaluates binding expressions. The runtime implements it with a JavaScript engine;
+/// the scene model has no script engine of its own.</summary>
+public interface IBindingEvaluator
+{
+    /// <summary>Evaluates <paramref name="source"/> as a binding on <paramref name="self"/>.
+    /// Returns a double, bool, string or null when it fails.</summary>
+    object? Evaluate(SceneLayout layout, ItemId self, string source);
+}
+
+/// <summary>Sizes that need fonts or files: text and image sizes. The player implements it with Avalonia.</summary>
+public interface ISceneMetrics
+{
+    /// <summary>The size of <paramref name="text"/> in the given font, wrapped at <paramref name="wrapWidth"/> if set.</summary>
+    Vec2 MeasureText(string text, TextStyle style, double? wrapWidth);
+
+    /// <summary>The pixel size of the image at <paramref name="source"/>, or null if it cannot be read.</summary>
+    Vec2? ImageSize(string source);
+}
+
+public readonly record struct TextStyle(string Family, double PixelSize, bool Bold, bool Italic);
+
+/// <summary>Rough metrics for when no fonts are available, such as in tests.</summary>
+public sealed class ApproximateMetrics : ISceneMetrics
+{
+    public static readonly ApproximateMetrics Instance = new();
+
+    public Vec2 MeasureText(string text, TextStyle style, double? wrapWidth)
+    {
+        var lines = text.Split('\n');
+        var width = lines.Max(l => l.Length) * style.PixelSize * 0.55;
+        var lineCount = lines.Length;
+        if (wrapWidth is > 0 && width > wrapWidth)
+        {
+            lineCount = (int)Math.Ceiling(width / wrapWidth.Value);
+            width = wrapWidth.Value;
+        }
+        return new Vec2(Math.Ceiling(width), Math.Ceiling(lineCount * style.PixelSize * 1.2));
+    }
+
+    public Vec2? ImageSize(string source) => null;
+}

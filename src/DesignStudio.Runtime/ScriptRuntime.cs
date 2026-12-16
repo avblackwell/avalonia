@@ -1,0 +1,135 @@
+using System.Globalization;
+using DesignStudio.Scene;
+using DesignStudio.Scene.Eval;
+using Jint;
+using Jint.Native;
+using Jint.Native.Function;
+
+namespace DesignStudio.Runtime;
+
+/// <summary>One line printed by the design's code, for the Output view.</summary>
+public sealed record ConsoleMessage(string Level, string Text);
+
+/// <summary>
+/// Evaluates a design's bindings in an embedded JavaScript engine (Jint), with QML's helpers
+/// (<c>qsTr</c>, <c>"%1".arg()</c>, <c>Qt.lighter</c>, ...) and every item reachable by its id.
+/// </summary>
+public sealed class ScriptRuntime : IBindingEvaluator
+{
+    private readonly Engine _engine;
+    private readonly Dictionary<string, Function> _compiled = new();
+    private readonly Dictionary<ItemId, ItemObject> _objects = new();
+    private SceneDocument? _namesFor;
+    private long _namesRevision = -1;
+
+    public ScriptRuntime()
+    {
+        _engine = new Engine(options => options
+            .Strict(false)
+            .TimeoutInterval(TimeSpan.FromMilliseconds(250))
+            .MaxStatements(100_000)
+            .LimitRecursion(256));
+        _engine.SetValue("__print", new Action<string, string>((level, text) => Output.Add(new ConsoleMessage(level, text))));
+        _engine.SetValue("__parseColor", new Func<string, double[]?>(ParseColor));
+        using var stream = typeof(ScriptRuntime).Assembly.GetManifestResourceStream("prelude.js")!;
+        using var reader = new StreamReader(stream);
+        _engine.Execute(reader.ReadToEnd());
+    }
+
+    /// <summary>What <c>console.log</c> and friends printed.</summary>
+    public List<ConsoleMessage> Output { get; } = [];
+
+    /// <summary>The layout being evaluated; items read their values from it.</summary>
+    internal SceneLayout? Layout { get; private set; }
+
+    public object? Evaluate(SceneLayout layout, ItemId self, string source)
+    {
+        var previous = Layout;
+        Layout = layout;
+        try
+        {
+            BindNames(layout.Document);
+            var fn = Compile(source);
+            var result = _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
+            return FromJs(result);
+        }
+        finally
+        {
+            Layout = previous;
+        }
+    }
+
+    /// <summary>Runs a script, such as a handler body, with <paramref name="self"/> in scope.</summary>
+    public void Run(SceneLayout layout, ItemId self, string script)
+    {
+        Layout = layout;
+        BindNames(layout.Document);
+        var fn = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {{ {script}\n }} }})").AsFunctionInstance();
+        _engine.Call(fn, JsValue.Undefined, [ObjectFor(layout.Document.RootId), ObjectFor(self)]);
+    }
+
+    internal ItemObject ObjectFor(ItemId id)
+    {
+        if (!_objects.TryGetValue(id, out var obj))
+            _objects[id] = obj = new ItemObject(_engine, this, id);
+        return obj;
+    }
+
+    /// <summary>Makes every item reachable by its id, as QML's scope does.</summary>
+    private void BindNames(SceneDocument doc)
+    {
+        if (ReferenceEquals(doc, _namesFor) && doc.Revision == _namesRevision)
+            return;
+        if (_namesFor is { } old)
+            foreach (var item in old.AllItems())
+                _engine.Global.Delete(item.Name);
+        foreach (var item in doc.AllItems())
+            _engine.SetValue(item.Name, ObjectFor(item.Id));
+        _namesFor = doc;
+        _namesRevision = doc.Revision;
+    }
+
+    private Function Compile(string source)
+    {
+        if (_compiled.TryGetValue(source, out var fn))
+            return fn;
+        var trimmed = source.Trim();
+        // `{ ... return x }` is a block binding; anything else is an expression.
+        var body = trimmed.StartsWith('{') ? trimmed : $"return ({trimmed}\n);";
+        // The file's root comes after the item in scope, as in a QML component.
+        fn = _engine.Evaluate($"(function (__root, __self) {{ with (__root) with (__self) {body} }})").AsFunctionInstance();
+        _compiled[source] = fn;
+        return fn;
+    }
+
+    internal static JsValue ToJs(object? value) => value switch
+    {
+        null => JsValue.Undefined,
+        double d => d,
+        bool b => b,
+        string s => s,
+        Rgba c => c.ToHex(),
+        _ => value.ToString() ?? "",
+    };
+
+    private static object? FromJs(JsValue value)
+    {
+        if (value.IsNumber())
+            return value.AsNumber();
+        if (value.IsBoolean())
+            return value.AsBoolean();
+        if (value.IsString())
+            return value.AsString();
+        if (value.IsNull() || value.IsUndefined())
+            return null;
+        if (value is ItemObject item)
+            return item.Id;
+        return value.ToString();
+    }
+
+    private static double[]? ParseColor(string text) =>
+        Rgba.Parse(text) is { } c ? [c.R, c.G, c.B, c.A] : null;
+
+    /// <summary>Formats a number as QML's <c>toString</c> does, for tests and the Output view.</summary>
+    public static string Format(double d) => d.ToString(CultureInfo.InvariantCulture);
+}

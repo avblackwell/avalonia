@@ -1,0 +1,88 @@
+using DesignStudio.Scene;
+using Jint;
+using Jint.Native;
+using Jint.Native.Object;
+using Jint.Runtime.Descriptors;
+
+namespace DesignStudio.Runtime;
+
+/// <summary>An item as JavaScript sees it: reading a property evaluates it in the current layout,
+/// so bindings such as <c>parent.width / 2</c> or <c>root.online ? "lime" : "red"</c> work.</summary>
+internal sealed class ItemObject : ObjectInstance
+{
+    private readonly ScriptRuntime _runtime;
+
+    public ItemObject(Engine engine, ScriptRuntime runtime, ItemId id) : base(engine)
+    {
+        _runtime = runtime;
+        Id = id;
+    }
+
+    public ItemId Id { get; }
+
+    private string? Name(JsValue property) => property.IsString() ? property.AsString() : null;
+
+    private bool Knows(string name)
+    {
+        var layout = _runtime.Layout;
+        if (layout?.Document.Get(Id) is not { } item)
+            return false;
+        if (name is "parent" or "children" or "visibleChildren" or "objectName" or "implicitWidth" or "implicitHeight"
+            || item.Custom.Any(c => c.Name == name))
+            return true;
+        if (layout.Document.Types.Get(item.TypeName) is { } type
+            && type.Props.Any(p => p.Name == name || p.Name.StartsWith(name + ".", StringComparison.Ordinal)))
+            return true;
+        return item.Props.Keys.Any(k => k == name || k.StartsWith(name + ".", StringComparison.Ordinal));
+    }
+
+    public override bool HasProperty(JsValue property) =>
+        Name(property) is { } name ? Knows(name) : base.HasProperty(property);
+
+    public override PropertyDescriptor GetOwnProperty(JsValue property)
+    {
+        if (Name(property) is { } name && Knows(name))
+            return new PropertyDescriptor(Read(name), writable: false, enumerable: true, configurable: true);
+        return base.GetOwnProperty(property);
+    }
+
+    public override JsValue Get(JsValue property, JsValue receiver)
+    {
+        if (Name(property) is { } name && Knows(name))
+            return Read(name);
+        return base.Get(property, receiver);
+    }
+
+    private JsValue Read(string name)
+    {
+        var layout = _runtime.Layout!;
+        var item = layout.Document[Id];
+        switch (name)
+        {
+            case "parent":
+                return item.Parent is { } p ? _runtime.ObjectFor(p) : JsValue.Null;
+            case "children" or "visibleChildren":
+                return new Jint.Native.JsArray(Engine, item.Children.Select(c => (JsValue)_runtime.ObjectFor(c)).ToArray());
+            case "objectName":
+                return item.Name;
+            case "implicitWidth":
+                return layout.Implicit(Id).X;
+            case "implicitHeight":
+                return layout.Implicit(Id).Y;
+        }
+        // A group such as `font` or `anchors`: an object of its sub-properties.
+        var prefix = name + ".";
+        var type = layout.Document.Types.Get(item.TypeName);
+        var isLeaf = type?.Prop(name) is not null || item.Props.ContainsKey(name) || item.Custom.Any(c => c.Name == name);
+        if (!isLeaf)
+        {
+            var group = new JsObject(Engine);
+            var subs = (type?.Props.Select(p => p.Name) ?? []).Concat(item.Props.Keys)
+                .Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).Distinct();
+            foreach (var sub in subs)
+                group.Set(sub[prefix.Length..], ScriptRuntime.ToJs(layout.Get(Id, sub)));
+            return group;
+        }
+        return ScriptRuntime.ToJs(layout.Get(Id, name));
+    }
+}

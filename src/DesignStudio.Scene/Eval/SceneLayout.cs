@@ -1,0 +1,577 @@
+using System.Globalization;
+
+namespace DesignStudio.Scene.Eval;
+
+/// <summary>
+/// What a document shows in one state: every property's value with bindings evaluated, and
+/// every item's geometry with anchors, positioners and layouts applied. Values are computed on
+/// demand and cached, so build a new layout after each change.
+/// </summary>
+public sealed class SceneLayout
+{
+    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout"];
+    private static readonly HashSet<string> GeometryProps = ["x", "y", "width", "height"];
+
+    private readonly Dictionary<(ItemId, string), object?> _values = new();
+    private readonly HashSet<(ItemId, string)> _evaluating = [];
+    private readonly Dictionary<ItemId, Rect> _geometry = new();
+    private readonly HashSet<ItemId> _placing = [];
+    private readonly HashSet<ItemId> _sizing = [];
+    private readonly Dictionary<ItemId, Rect> _placedByParent = new();
+    private readonly HashSet<ItemId> _arranged = [];
+
+    public SceneLayout(SceneDocument doc, StateId? state = null, IBindingEvaluator? bindings = null, ISceneMetrics? metrics = null)
+    {
+        Document = doc;
+        State = state;
+        Bindings = bindings;
+        Metrics = metrics ?? ApproximateMetrics.Instance;
+    }
+
+    public SceneDocument Document { get; }
+    public StateId? State { get; }
+    public IBindingEvaluator? Bindings { get; }
+    public ISceneMetrics Metrics { get; }
+
+    /// <summary>Problems found while evaluating, such as a binding that failed. For the Issues view.</summary>
+    public List<string> Problems { get; } = [];
+
+    // ---- Values ----
+
+    /// <summary>A property's value with its binding evaluated: a double, bool, string, <see cref="Rgba"/> or null.
+    /// Geometry (x, y, width, height) comes from the layout. Custom properties are included.</summary>
+    public object? Get(ItemId id, string prop)
+    {
+        if (GeometryProps.Contains(prop) && Document.Get(id) is { } item && IsVisual(item))
+        {
+            // A value the item sets itself is its value, unless anchors or a layout decide it;
+            // reading it so keeps bindings like `height: width` from waiting on placement.
+            if (!_geometry.ContainsKey(id) && SetsOwn(item, prop))
+                return Raw(id, prop);
+            var r = Geometry(id);
+            return prop switch { "x" => r.X, "y" => r.Y, "width" => r.Width, _ => r.Height };
+        }
+        return Raw(id, prop);
+    }
+
+    private bool SetsOwn(Item item, string prop)
+    {
+        if (Document.StateValue(item.Id, prop, State) is null && Document.BaseValue(item.Id, prop) is null)
+            return false;
+        if (item.Parent is { } p && Positioners.Contains(Document[p].TypeName) && prop is "x" or "y")
+            return false;
+        bool Has(string a) => Document.Value(item.Id, $"anchors.{a}", State) is not null;
+        if (Has("fill"))
+            return false;
+        return prop switch
+        {
+            "width" => !(Has("left") && Has("right")),
+            "height" => !(Has("top") && Has("bottom")),
+            "x" => !(Has("left") || Has("right") || Has("horizontalCenter") || Has("centerIn")),
+            _ => !(Has("top") || Has("bottom") || Has("verticalCenter") || Has("centerIn")),
+        };
+    }
+
+    /// <summary>The value without layout: what the property is set or bound to.</summary>
+    public object? Raw(ItemId id, string prop)
+    {
+        var key = (id, prop);
+        if (_values.TryGetValue(key, out var cached))
+            return cached;
+        if (!_evaluating.Add(key))
+            return null; // A binding loop: Qt reports it and leaves the value unset.
+        try
+        {
+            var value = Compute(id, prop);
+            _values[key] = value;
+            return value;
+        }
+        finally
+        {
+            _evaluating.Remove(key);
+        }
+    }
+
+    private object? Compute(ItemId id, string prop)
+    {
+        var item = Document.Get(id);
+        if (item is null)
+            return null;
+        var kind = Document.Types.Get(item.TypeName)?.Prop(prop)?.Kind;
+        if (Document.Value(id, prop, State) is { } value)
+            return value is PropValue.Binding b ? Convert(Evaluate(id, b.Source), kind) : Plain(value);
+        if (item.Custom.FirstOrDefault(c => c.Name == prop) is { } custom)
+        {
+            if (custom.Value is null)
+                return DefaultFor(custom.Type);
+            var parsed = Qml.QmlReader.ParseValue(custom.Value, null);
+            return parsed is PropValue.Binding cb ? Evaluate(id, cb.Source) : Plain(parsed);
+        }
+        return null;
+    }
+
+    private object? Evaluate(ItemId id, string source)
+    {
+        if (Bindings is null)
+            return null;
+        try
+        {
+            return Bindings.Evaluate(this, id, source);
+        }
+        catch (Exception e)
+        {
+            Problems.Add($"{Document.Get(id)?.Name}: {source}: {e.Message}");
+            return null;
+        }
+    }
+
+    private static object? DefaultFor(string type) => type switch
+    {
+        "int" or "real" or "double" => 0.0,
+        "bool" => false,
+        "string" or "url" => "",
+        _ => null,
+    };
+
+    private static object? Plain(PropValue value) => value switch
+    {
+        PropValue.Number n => n.Value,
+        PropValue.Int i => (double)i.Value,
+        PropValue.Bool b => b.Value,
+        PropValue.Color c => c.Value,
+        _ => value.AsString(),
+    };
+
+    /// <summary>Converts an evaluated value to what a property of <paramref name="kind"/> holds.</summary>
+    private static object? Convert(object? value, PropKind? kind) => (kind, value) switch
+    {
+        (_, null) => null,
+        (PropKind.ColorKind, string s) => Rgba.Parse(s),
+        (PropKind.NumberKind or PropKind.IntKind, string s) =>
+            double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null,
+        (PropKind.StringKind or PropKind.UrlKind, double d) => PropValue.FormatNumber(d),
+        (PropKind.StringKind or PropKind.UrlKind, bool b) => b ? "true" : "false",
+        (PropKind.EnumKind, string s) => Qml.QmlReader.Unqualified(s),
+        _ => value,
+    };
+
+    public double Number(ItemId id, string prop, double fallback = 0) => Get(id, prop) switch
+    {
+        double d when double.IsFinite(d) => d,
+        bool b => b ? 1 : 0,
+        _ => fallback,
+    };
+
+    /// <summary>A number as set or bound, without layout: for x, y, width and height while placing.</summary>
+    private double RawNumber(ItemId id, string prop) => Raw(id, prop) is double d && double.IsFinite(d) ? d : 0;
+
+    public bool Bool(ItemId id, string prop, bool fallback = false) => Get(id, prop) switch
+    {
+        bool b => b,
+        double d => d != 0,
+        string s => s.Length > 0,
+        _ => fallback,
+    };
+
+    public string Text(ItemId id, string prop) => Get(id, prop) switch
+    {
+        null => "",
+        double d => PropValue.FormatNumber(d),
+        bool b => b ? "true" : "false",
+        Rgba c => c.ToHex(),
+        var v => v.ToString() ?? "",
+    };
+
+    public Rgba? Color(ItemId id, string prop) => Get(id, prop) switch
+    {
+        Rgba c => c,
+        string s => Rgba.Parse(s),
+        _ => null,
+    };
+
+    public bool IsVisual(Item item) => Document.Types.Get(item.TypeName)?.Visual ?? false;
+
+    /// <summary>Whether the item is shown: visible, and every parent visible.</summary>
+    public bool IsShown(ItemId id) =>
+        Bool(id, "visible", true) && (Document[id].Parent is not { } p || IsShown(p));
+
+    // ---- Geometry ----
+
+    /// <summary>The item's rectangle in its parent's coordinates (rotation not applied).</summary>
+    public Rect Geometry(ItemId id)
+    {
+        if (_geometry.TryGetValue(id, out var cached))
+            return cached;
+        if (!_placing.Add(id))
+            return new Rect(RawNumber(id, "x"), RawNumber(id, "y"), 0, 0);
+        try
+        {
+            var rect = Place(id);
+            _geometry[id] = rect;
+            return rect;
+        }
+        finally
+        {
+            _placing.Remove(id);
+        }
+    }
+
+    /// <summary>The item's rectangle in the root's coordinates (rotation not applied).</summary>
+    public Rect SceneRect(ItemId id)
+    {
+        var r = Geometry(id);
+        if (id == Document.RootId)
+            return r with { X = 0, Y = 0 };
+        var parent = Document[id].Parent is { } p ? SceneRect(p) : default;
+        return r with { X = r.X + parent.X, Y = r.Y + parent.Y };
+    }
+
+    private Rect Place(ItemId id)
+    {
+        var item = Document[id];
+        if (id == Document.RootId)
+        {
+            var size = OwnSize(id, null, null);
+            var w = size.X > 0 ? size.X : item.TypeName is "Window" or "ApplicationWindow" ? 640 : size.X;
+            var h = size.Y > 0 ? size.Y : item.TypeName is "Window" or "ApplicationWindow" ? 480 : size.Y;
+            return new Rect(0, 0, w, h);
+        }
+        var parent = Document[item.Parent!.Value];
+        if (Positioners.Contains(parent.TypeName))
+        {
+            Arrange(parent.Id);
+            if (_placedByParent.TryGetValue(id, out var placed))
+                return placed;
+        }
+        var (x, width) = Axis(id, horizontal: true);
+        var (y, height) = Axis(id, horizontal: false);
+        return new Rect(x, y, width, height);
+    }
+
+    /// <summary>Position and size along one axis, from anchors or the item's own values.</summary>
+    private (double Pos, double Size) Axis(ItemId id, bool horizontal)
+    {
+        var (start, end, center, sizeProp, posProp) = horizontal
+            ? ("left", "right", "horizontalCenter", "width", "x")
+            : ("top", "bottom", "verticalCenter", "height", "y");
+        var margins = Number(id, "anchors.margins");
+        double Margin(string side) => Document.Value(id, $"anchors.{side}Margin", State) is not null ? Number(id, $"anchors.{side}Margin") : margins;
+
+        if (AnchorTarget(id, "anchors.fill") is { } fill)
+        {
+            var (a, b) = Edges(id, fill, horizontal);
+            return (a + Margin(start), Math.Max(0, b - a - Margin(start) - Margin(end)));
+        }
+        var startEdge = AnchorLine(id, start, horizontal);
+        var endEdge = AnchorLine(id, end, horizontal);
+        double size;
+        if (startEdge is { } s0 && endEdge is { } e0)
+            return (s0 + Margin(start), Math.Max(0, e0 - Margin(end) - s0 - Margin(start)));
+        size = OwnSizeAlong(id, horizontal);
+        if (startEdge is { } s)
+            return (s + Margin(start), size);
+        if (endEdge is { } e)
+            return (e - Margin(end) - size, size);
+        var offset = Number(id, horizontal ? "anchors.horizontalCenterOffset" : "anchors.verticalCenterOffset");
+        if (AnchorLine(id, center, horizontal) is { } c)
+            return (c - size / 2 + offset, size);
+        if (AnchorTarget(id, "anchors.centerIn") is { } centerIn)
+        {
+            var (a, b) = Edges(id, centerIn, horizontal);
+            return ((a + b) / 2 - size / 2 + offset, size);
+        }
+        return (RawNumber(id, posProp), size);
+    }
+
+    /// <summary>The item another item's anchor names: <c>parent</c> or an id.</summary>
+    private ItemId? AnchorTarget(ItemId id, string prop)
+    {
+        if (Document.Value(id, prop, State) is not PropValue.Binding { Source: var source })
+            return null;
+        return ResolveName(id, source.Trim());
+    }
+
+    private ItemId? ResolveName(ItemId id, string name) =>
+        name == "parent" ? Document[id].Parent : Document.FindByName(name)?.Id;
+
+    /// <summary>The position, in the item's parent's coordinates, of the line an anchor such as <c>anchors.left: card.right</c> names.</summary>
+    private double? AnchorLine(ItemId id, string side, bool horizontal)
+    {
+        if (Document.Value(id, $"anchors.{side}", State) is not PropValue.Binding { Source: var source })
+            return null;
+        var dot = source.LastIndexOf('.');
+        if (dot <= 0 || ResolveName(id, source[..dot].Trim()) is not { } target)
+            return null;
+        var (a, b) = Edges(id, target, horizontal);
+        return source[(dot + 1)..].Trim() switch
+        {
+            "left" or "top" => a,
+            "right" or "bottom" => b,
+            "horizontalCenter" or "verticalCenter" => (a + b) / 2,
+            _ => null,
+        };
+    }
+
+    /// <summary>The start and end of <paramref name="target"/> along one axis, in <paramref name="id"/>'s parent's coordinates.</summary>
+    private (double, double) Edges(ItemId id, ItemId target, bool horizontal)
+    {
+        var parent = Document[id].Parent;
+        Rect r;
+        if (target == parent)
+        {
+            var size = Geometry(target);
+            r = size with { X = 0, Y = 0 };
+            // Containers keep children inside their padding.
+            var pad = Padding(target);
+            r = new Rect(pad, pad, Math.Max(0, r.Width - 2 * pad), Math.Max(0, r.Height - 2 * pad));
+        }
+        else if (Document.Get(target)?.Parent == parent)
+            r = Geometry(target);
+        else
+        {
+            var t = SceneRect(target);
+            var p = parent is { } pid ? SceneRect(pid) : default;
+            r = t with { X = t.X - p.X, Y = t.Y - p.Y };
+        }
+        return horizontal ? (r.X, r.Right) : (r.Y, r.Bottom);
+    }
+
+    private static double Padding(ItemId id) => 0;
+
+    private double OwnSizeAlong(ItemId id, bool horizontal)
+    {
+        var horizontalSize = horizontal ? (double?)null : AnchoredWidth(id);
+        var size = OwnSize(id, horizontalSize, null);
+        return horizontal ? size.X : size.Y;
+    }
+
+    /// <summary>The width anchors give the item, so wrapped text can be measured at it.</summary>
+    private double? AnchoredWidth(ItemId id) =>
+        Document.Value(id, "anchors.fill", State) is not null
+        || (Document.Value(id, "anchors.left", State) is not null && Document.Value(id, "anchors.right", State) is not null)
+            ? Geometry(id).Width : null;
+
+    /// <summary>The item's width and height from its own values, else its implicit size.</summary>
+    private Vec2 OwnSize(ItemId id, double? knownWidth, double? knownHeight)
+    {
+        if (!_sizing.Add(id))
+            return default;
+        try
+        {
+            var explicitW = Document.Value(id, "width", State) is { } w && !(w is PropValue.Number { Value: 0 } && Document.BaseValue(id, "width") is null)
+                ? RawNumber(id, "width") : (double?)null;
+            var explicitH = Document.Value(id, "height", State) is { } h && !(h is PropValue.Number { Value: 0 } && Document.BaseValue(id, "height") is null)
+                ? RawNumber(id, "height") : (double?)null;
+            if (explicitW is { } ew && explicitH is { } eh)
+                return new Vec2(ew, eh);
+            var implicitSize = Implicit(id, explicitW ?? knownWidth);
+            return new Vec2(explicitW ?? implicitSize.X, explicitH ?? knownHeight ?? implicitSize.Y);
+        }
+        finally
+        {
+            _sizing.Remove(id);
+        }
+    }
+
+    /// <summary>Qt's implicit size: what the item's content needs.</summary>
+    public Vec2 Implicit(ItemId id, double? width = null)
+    {
+        var item = Document[id];
+        switch (item.TypeName)
+        {
+            case "Text" or "Label":
+            {
+                var wrap = Text(id, "wrapMode") is not ("" or "NoWrap") ? width : null;
+                return Metrics.MeasureText(Text(id, "text"), Style(id), wrap);
+            }
+            case "Image":
+                return Metrics.ImageSize(Text(id, "source")) ?? default;
+            case "Button":
+            {
+                var t = Metrics.MeasureText(Text(id, "text"), Style(id), null);
+                return new Vec2(t.X + 24, Math.Max(40, t.Y + 12));
+            }
+            case "CheckBox" or "Switch":
+            {
+                var t = Metrics.MeasureText(Text(id, "text"), Style(id), null);
+                return new Vec2(t.X + (item.TypeName == "Switch" ? 60 : 40), 40);
+            }
+            case "TextField":
+                return new Vec2(200, 40);
+            case "Slider":
+                return new Vec2(200, 40);
+            case "ProgressBar":
+                return new Vec2(200, 6);
+            case "Row" or "RowLayout" or "Column" or "ColumnLayout" or "Flow" or "Grid":
+                return ContentSize(id);
+            default:
+                return default;
+        }
+    }
+
+    public TextStyle Style(ItemId id) => new(
+        Text(id, "font.family"),
+        Number(id, "font.pixelSize", 14) is > 0 and var px ? px : 14,
+        Bool(id, "font.bold") || Text(id, "font.weight") is "Font.Bold" or "Font.DemiBold" or "Font.Black",
+        Bool(id, "font.italic"));
+
+    // ---- Positioners and layouts ----
+
+    private IEnumerable<ItemId> LaidOutChildren(ItemId parent) =>
+        Document[parent].Children.Where(c => IsVisual(Document[c]) && Bool(c, "visible", true));
+
+    private double Spacing(ItemId id) =>
+        Number(id, "spacing", Document[id].TypeName.EndsWith("Layout", StringComparison.Ordinal) ? 5 : 0);
+
+    /// <summary>A child's preferred size inside a layout or positioner.</summary>
+    private Vec2 Preferred(ItemId child)
+    {
+        var size = OwnSize(child, null, null);
+        var pw = Document.Value(child, "Layout.preferredWidth", State) is not null ? Number(child, "Layout.preferredWidth") : size.X;
+        var ph = Document.Value(child, "Layout.preferredHeight", State) is not null ? Number(child, "Layout.preferredHeight") : size.Y;
+        return new Vec2(pw, ph);
+    }
+
+    private Vec2 ContentSize(ItemId id)
+    {
+        var item = Document[id];
+        var children = LaidOutChildren(id).ToList();
+        if (children.Count == 0)
+            return default;
+        var sizes = children.Select(Preferred).ToList();
+        var gaps = Spacing(id) * (children.Count - 1);
+        return item.TypeName switch
+        {
+            "Row" or "RowLayout" or "Flow" => new Vec2(sizes.Sum(s => s.X) + gaps, sizes.Max(s => s.Y)),
+            "Grid" => GridSize(id, sizes),
+            _ => new Vec2(sizes.Max(s => s.X), sizes.Sum(s => s.Y) + gaps),
+        };
+    }
+
+    private int GridColumns(ItemId id) => Math.Max(1, (int)Number(id, "columns", 4));
+
+    private Vec2 GridSize(ItemId id, List<Vec2> sizes)
+    {
+        var columns = GridColumns(id);
+        var spacing = Spacing(id);
+        var colWidths = Enumerable.Range(0, columns).Select(c => sizes.Where((_, i) => i % columns == c).DefaultIfEmpty().Max(s => s.X)).ToList();
+        var rows = (sizes.Count + columns - 1) / columns;
+        var rowHeights = Enumerable.Range(0, rows).Select(r => sizes.Skip(r * columns).Take(columns).Max(s => s.Y)).ToList();
+        return new Vec2(colWidths.Sum() + spacing * (columns - 1), rowHeights.Sum() + spacing * (rows - 1));
+    }
+
+    /// <summary>Places the children of a positioner or layout.</summary>
+    private void Arrange(ItemId parentId)
+    {
+        if (!_arranged.Add(parentId))
+            return;
+        var parent = Document[parentId];
+        var children = LaidOutChildren(parentId).ToList();
+        if (children.Count == 0)
+            return;
+        var spacing = Spacing(parentId);
+        var bounds = Geometry(parentId);
+        var sizes = children.Select(Preferred).ToList();
+        bool Fill(ItemId c, string axis) => Bool(c, $"Layout.fill{axis}");
+        switch (parent.TypeName)
+        {
+            case "Row":
+            case "Column":
+            {
+                var horizontal = parent.TypeName == "Row";
+                double pos = 0;
+                for (var i = 0; i < children.Count; i++)
+                {
+                    var s = sizes[i];
+                    _placedByParent[children[i]] = horizontal ? new Rect(pos, 0, s.X, s.Y) : new Rect(0, pos, s.X, s.Y);
+                    pos += (horizontal ? s.X : s.Y) + spacing;
+                }
+                break;
+            }
+            case "Flow":
+            {
+                double x = 0, y = 0, rowHeight = 0;
+                for (var i = 0; i < children.Count; i++)
+                {
+                    var s = sizes[i];
+                    if (x > 0 && x + s.X > bounds.Width && bounds.Width > 0)
+                    {
+                        x = 0;
+                        y += rowHeight + spacing;
+                        rowHeight = 0;
+                    }
+                    _placedByParent[children[i]] = new Rect(x, y, s.X, s.Y);
+                    x += s.X + spacing;
+                    rowHeight = Math.Max(rowHeight, s.Y);
+                }
+                break;
+            }
+            case "Grid":
+            {
+                var columns = GridColumns(parentId);
+                var colWidths = Enumerable.Range(0, columns).Select(c => sizes.Where((_, i) => i % columns == c).DefaultIfEmpty().Max(s => s.X)).ToList();
+                double y = 0;
+                for (var row = 0; row * columns < children.Count; row++)
+                {
+                    double x = 0, rowHeight = 0;
+                    for (var col = 0; col < columns && row * columns + col < children.Count; col++)
+                    {
+                        var i = row * columns + col;
+                        _placedByParent[children[i]] = new Rect(x, y, sizes[i].X, sizes[i].Y);
+                        x += colWidths[col] + spacing;
+                        rowHeight = Math.Max(rowHeight, sizes[i].Y);
+                    }
+                    y += rowHeight + spacing;
+                }
+                break;
+            }
+            case "RowLayout":
+            case "ColumnLayout":
+            {
+                var horizontal = parent.TypeName == "RowLayout";
+                var (main, cross) = horizontal ? ("Width", "Height") : ("Height", "Width");
+                var available = (horizontal ? bounds.Width : bounds.Height) - spacing * (children.Count - 1);
+                var crossSize = horizontal ? bounds.Height : bounds.Width;
+                var fixedTotal = children.Select((c, i) => Fill(c, main) ? 0 : (horizontal ? sizes[i].X : sizes[i].Y)).Sum();
+                var fillers = children.Count(c => Fill(c, main));
+                var share = fillers > 0 ? Math.Max(0, (available - fixedTotal) / fillers) : 0;
+                double pos = 0;
+                for (var i = 0; i < children.Count; i++)
+                {
+                    var c = children[i];
+                    var along = Fill(c, main) ? share : horizontal ? sizes[i].X : sizes[i].Y;
+                    var across = Fill(c, cross) ? crossSize : horizontal ? sizes[i].Y : sizes[i].X;
+                    var offset = (crossSize - across) / 2; // Layouts center items across by default.
+                    _placedByParent[c] = horizontal ? new Rect(pos, offset, along, across) : new Rect(offset, pos, across, along);
+                    pos += along + spacing;
+                }
+                break;
+            }
+        }
+    }
+
+    // ---- Hit testing ----
+
+    /// <summary>The topmost shown item at a point in scene coordinates, skipping locked and hidden ones.</summary>
+    public ItemId? HitTest(double x, double y, Func<Item, bool>? selectable = null)
+    {
+        return Visit(Document.RootId);
+
+        ItemId? Visit(ItemId id)
+        {
+            var item = Document[id];
+            if (item.Editor.Hidden || !Bool(id, "visible", true))
+                return null;
+            foreach (var child in OrderedChildren(id).Reverse())
+                if (Visit(child) is { } hit)
+                    return hit;
+            if (!IsVisual(item) || item.Editor.Locked || Document.Ancestors(id).Any(a => a.Editor.Locked))
+                return null;
+            return SceneRect(id).Contains(x, y) && (selectable?.Invoke(item) ?? true) ? id : null;
+        }
+    }
+
+    /// <summary>Children in paint order: by z, then file order.</summary>
+    public IEnumerable<ItemId> OrderedChildren(ItemId id) =>
+        Document[id].Children.Select((c, i) => (c, i)).OrderBy(p => Number(p.c, "z")).ThenBy(p => p.i).Select(p => p.c);
+}

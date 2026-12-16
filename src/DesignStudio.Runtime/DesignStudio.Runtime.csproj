@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs a scene's JavaScript without Qt: bindings now; handlers, timers and states in
+       Play mode later (the `runtime` crate). No UI dependency. -->
+  <ItemGroup>
+    <PackageReference Include="Jint" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DesignStudio.Scene/DesignStudio.Scene.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="prelude.js" LogicalName="prelude.js" />
+  </ItemGroup>
+</Project>

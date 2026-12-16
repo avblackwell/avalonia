@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The scene document model: items, typed properties, states, reversible ops, undo,
+       and QML reading and writing. No UI dependency (the `scene` crate). -->
+  <PropertyGroup>
+    <RootNamespace>DesignStudio.Scene</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DesignStudio.Scene.Tests" />
+  </ItemGroup>
+</Project>
