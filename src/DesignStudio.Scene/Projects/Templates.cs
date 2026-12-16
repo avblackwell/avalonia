@@ -309,7 +309,7 @@ public static class Templates
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, text);
         }
-        return Path.Combine(folder, MainUiFile);
+        return Path.GetFullPath(Path.Combine(folder, MainUiFile));
     }
 
     /// <summary>The file a <c>.qmlproject</c> opens on: its <c>mainUiFile</c>, else its <c>mainFile</c>.</summary>
