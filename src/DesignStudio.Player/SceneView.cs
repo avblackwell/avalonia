@@ -28,6 +28,16 @@ public class SceneView : Control
     public static readonly StyledProperty<DesignStudio.Scene.Projects.ControlStyle> ControlStyleProperty =
         AvaloniaProperty.Register<SceneView, DesignStudio.Scene.Projects.ControlStyle>(nameof(ControlStyle));
 
+    public static readonly StyledProperty<TimelinePosition?> TimelineProperty =
+        AvaloniaProperty.Register<SceneView, TimelinePosition?>(nameof(Timeline));
+
+    /// <summary>A timeline and frame to show, as the Timeline view does while editing keyframes.</summary>
+    public TimelinePosition? Timeline
+    {
+        get => GetValue(TimelineProperty);
+        set => SetValue(TimelineProperty, value);
+    }
+
     /// <summary>The Qt Quick Controls style controls are drawn in.</summary>
     public DesignStudio.Scene.Projects.ControlStyle ControlStyle
     {
@@ -41,8 +51,8 @@ public class SceneView : Control
 
     static SceneView()
     {
-        AffectsMeasure<SceneView>(DocumentProperty, StateProperty, ZoomProperty);
-        AffectsRender<SceneView>(DocumentProperty, StateProperty, ZoomProperty, ControlStyleProperty);
+        AffectsMeasure<SceneView>(DocumentProperty, StateProperty, ZoomProperty, TimelineProperty);
+        AffectsRender<SceneView>(DocumentProperty, StateProperty, ZoomProperty, ControlStyleProperty, TimelineProperty);
     }
 
     public SceneView()
@@ -101,7 +111,10 @@ public class SceneView : Control
             if (_layout is null && Document is { } doc)
             {
                 Images.BaseDirectory = BaseDirectory ?? Environment.CurrentDirectory;
-                _layout = new SceneLayout(doc, State ?? (NullStateIsDefault ? doc.DefaultState : null), Runtime, new AvaloniaMetrics(Images));
+                _layout = new SceneLayout(doc, State ?? (NullStateIsDefault ? doc.DefaultState : null), Runtime, new AvaloniaMetrics(Images))
+                {
+                    TimelineFrame = Timeline is { } shown ? (shown.Timeline, shown.Frame) : null,
+                };
                 LayoutChanged?.Invoke(this, EventArgs.Empty);
             }
             return _layout;
@@ -143,7 +156,7 @@ public class SceneView : Control
         }
         if (change.Property == BaseDirectoryProperty)
             Images.Clear();
-        if (change.Property == DocumentProperty || change.Property == StateProperty || change.Property == BaseDirectoryProperty)
+        if (change.Property == DocumentProperty || change.Property == StateProperty || change.Property == BaseDirectoryProperty || change.Property == TimelineProperty)
             Refresh();
     }
 

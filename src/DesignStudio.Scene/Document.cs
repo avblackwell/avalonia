@@ -113,20 +113,28 @@ public sealed class State
     /// <summary>The state this one builds on.</summary>
     public StateId? Extend { get; internal set; }
     public Dictionary<(ItemId Item, string Prop), PropValue> Overrides { get; } = new();
+    /// <summary>Changes to objects kept as code, such as a timeline's <c>currentFrame</c> or an animation's
+    /// <c>running</c>, as written.</summary>
+    public List<KeptChange> Kept { get; } = [];
 
     public State Clone()
     {
         var copy = new State(Name, Id) { When = When, Extend = Extend };
         foreach (var (k, v) in Overrides)
             copy.Overrides[k] = v;
+        copy.Kept.AddRange(Kept);
         return copy;
     }
 
     internal bool ContentEquals(State other) =>
         Id == other.Id && Name == other.Name && When == other.When && Extend == other.Extend
         && Overrides.Count == other.Overrides.Count
-        && Overrides.All(o => other.Overrides.TryGetValue(o.Key, out var v) && v == o.Value);
+        && Overrides.All(o => other.Overrides.TryGetValue(o.Key, out var v) && v == o.Value)
+        && Kept.SequenceEqual(other.Kept);
 }
+
+/// <summary>A state's change to an object the editor keeps as code, named by its id: <c>PropertyChanges { target: timeline; currentFrame: 1000 }</c>.</summary>
+public sealed record KeptChange(string Target, string Prop, string Value);
 
 /// <summary>A deep copy of a document's content, for whole-document edits such as typing in Code.</summary>
 public sealed record DocumentContent(

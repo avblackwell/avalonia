@@ -119,6 +119,10 @@ public sealed class ScriptRuntime : IBindingEvaluator
         _namesRevision = doc.Revision;
     }
 
+    /// <summary>Names an object kept as code, such as a timeline, whose members the session reads and writes.</summary>
+    public void DefineHostObject(string name, Func<string, object?> get, Action<string, object?> set, IReadOnlyDictionary<string, Action> methods) =>
+        _engine.SetValue(name, new HostObject(_engine, get, set, methods));
+
     /// <summary>Sets a global such as <c>mouse</c> or <c>event</c> that a handler reads, as a plain object.</summary>
     public void SetEventGlobal(string name, IReadOnlyDictionary<string, object?> values) => _engine.SetValue(name, ToJsDeep(values));
 

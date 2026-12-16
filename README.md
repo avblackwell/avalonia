@@ -68,6 +68,14 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Connections**: the selected item's signal handlers (`onClicked: ...`), bindings and custom
   properties, each editable as one undo step.
 - **Transitions**: each transition between states, with a bar per animation on a time ruler.
+- **Timeline**: keyframe animation as Qt Design Studio's `QtQuick.Timeline` writes it. Add a
+  timeline, scrub its frames to see the canvas animate, key the selected item's properties
+  (◆ Key), or turn on Record so typed values and drags become keyframes at the current frame.
+  Pick a keyframe to change its easing or delete it; set the frame range. Play mode runs its
+  `TimelineAnimation`s, follows `currentFrame` bindings, and switches state when an animation
+  with `onFinished` ends. Try `examples/timeline/intro.qml`.
+
+  ![The Timeline view with examples/timeline/intro.qml](docs/screenshots/studio-timeline.png)
 - **Code**: the scene as QML, kept in step both ways. Typed code applies once it parses, as one
   undo step; a syntax error names its line and the design stays as it was.
 - **Play** (F5): runs the design on the canvas. Clicks go to its MouseAreas, buttons and check

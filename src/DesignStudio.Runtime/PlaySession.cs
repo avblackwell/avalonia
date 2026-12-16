@@ -41,10 +41,13 @@ public sealed partial class PlaySession : IValueOverrides
         _metrics = metrics;
         Runtime = runtime ?? new ScriptRuntime();
         Runtime.Session = this;
+        StartTimeline();
         Layout = BuildLayout();
         foreach (var item in Document.AllItems())
             RunHandler(item.Id, "Component.onCompleted");
         StartTimers();
+        Layout = BuildLayout();
+        EnterTimelineState(CurrentState);
         Layout = BuildLayout();
     }
 
@@ -96,7 +99,7 @@ public sealed partial class PlaySession : IValueOverrides
     public bool IsAnimating => _animations.Count > 0;
 
     /// <summary>Whether the view should keep advancing the clock: something moves or a Timer runs.</summary>
-    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running);
+    public bool NeedsClock => _animations.Count > 0 || _timers.Any(t => t.Running) || TimelinePlaying;
 
     /// <summary>Moves the design's clock on by <paramref name="milliseconds"/>.</summary>
     public void Advance(double milliseconds)
@@ -111,15 +114,12 @@ public sealed partial class PlaySession : IValueOverrides
             timer.Next += Math.Max(1, timer.Interval);
             timer.Running = timer.Repeat;
             RunCode(timer.Owner, "onTriggered", timer.OnTriggered);
-            var before = Layout;
-            var oldState = CurrentState;
-            Layout = BuildLayout();
-            if (CurrentState != oldState)
-                StartTransition(before, oldState, CurrentState);
+            Rebuild();
         }
         _clock = end;
         _animations.RemoveAll(a => a.Done(_clock));
-        Layout = BuildLayout();
+        StepTimeline();
+        Rebuild();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -224,7 +224,7 @@ public sealed partial class PlaySession : IValueOverrides
         var match = _transitions.Select(t => (t, a: t.Applies(fromName, toName))).FirstOrDefault(x => x.a.Runs);
         if (match.t is not { } transition)
             return;
-        var after = new SceneLayout(Document, to, Runtime, _metrics, this);
+        var after = Timelined(new SceneLayout(Document, to, Runtime, _metrics, this));
         var keys = ChangedBy(from).Concat(ChangedBy(to)).Distinct().ToList();
         foreach (var (id, prop) in keys)
         {
@@ -246,7 +246,27 @@ public sealed partial class PlaySession : IValueOverrides
     private SceneLayout BuildLayout()
     {
         CurrentState = ChooseState();
-        return new SceneLayout(Document, CurrentState, Runtime, _metrics, this);
+        return Timelined(new SceneLayout(Document, CurrentState, Runtime, _metrics, this));
+    }
+
+    /// <summary>The layout with the timeline's frame shown, when there is a timeline.</summary>
+    private SceneLayout Timelined(SceneLayout layout) =>
+        _timeline is { } timeline
+            ? new SceneLayout(Document, layout.State, Runtime, _metrics, this) { TimelineFrame = (timeline, FrameFor(layout)) }
+            : layout;
+
+    /// <summary>A new layout; on a state change, the transition and what the state does with the timeline start.</summary>
+    private void Rebuild()
+    {
+        var before = Layout;
+        var oldState = CurrentState;
+        Layout = BuildLayout();
+        if (CurrentState != oldState)
+        {
+            StartTransition(before, oldState, CurrentState);
+            EnterTimelineState(CurrentState);
+            Layout = BuildLayout();
+        }
     }
 
     private StateId? ChooseState()
@@ -609,14 +629,7 @@ public sealed partial class PlaySession : IValueOverrides
 
     private void Refresh()
     {
-        var before = Layout;
-        var oldState = CurrentState;
-        Layout = BuildLayout();
-        if (CurrentState != oldState)
-        {
-            StartTransition(before, oldState, CurrentState);
-            Layout = BuildLayout();
-        }
+        Rebuild();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

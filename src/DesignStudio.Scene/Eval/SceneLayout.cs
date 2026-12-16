@@ -37,10 +37,16 @@ public sealed class SceneLayout
     /// <summary>Values a running design's code wrote, which win over the file's.</summary>
     public IValueOverrides? Overrides { get; }
 
-    /// <summary>Whether the property has a value of its own: set or bound in the file, or written by code.</summary>
+    /// <summary>A timeline and the frame it shows: its keyframed values win over the file's.</summary>
+    public (Timeline Timeline, double Frame)? TimelineFrame { get; init; }
+
+    private PropValue? Animated(ItemId id, string prop) =>
+        TimelineFrame is var (timeline, frame) && Document.Get(id) is { } item ? timeline.ValueAt(item.Name, prop, frame) : null;
+
+    /// <summary>Whether the property has a value of its own: set or bound in the file, keyframed, or written by code.</summary>
     private bool HasOwn(ItemId id, string prop) =>
         Document.StateValue(id, prop, State) is not null || Document.BaseValue(id, prop) is not null
-        || (Overrides?.TryGet(id, prop, out _) ?? false);
+        || (Overrides?.TryGet(id, prop, out _) ?? false) || Animated(id, prop) is not null;
 
     // ---- Views ----
 
@@ -267,7 +273,7 @@ public sealed class SceneLayout
         if (item is null)
             return null;
         var kind = Document.Types.Get(item.TypeName)?.Prop(prop)?.Kind;
-        if (Document.Value(id, prop, State) is { } value)
+        if ((Animated(id, prop) ?? Document.Value(id, prop, State)) is { } value)
             return value is PropValue.Binding b ? Convert(Evaluate(id, b.Source), kind) : Plain(value);
         if (item.Custom.FirstOrDefault(c => c.Name == prop) is { } custom)
         {

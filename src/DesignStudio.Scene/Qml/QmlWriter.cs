@@ -279,6 +279,14 @@ public static class QmlWriter
                     Line(sb, s + 2, $"{key.Prop}: {ValueText(new Item(target.TypeName, target.Name), key.Prop, value)}");
                 Line(sb, s + 1, "}");
             }
+            foreach (var group in state.Kept.GroupBy(k => k.Target))
+            {
+                Line(sb, s + 1, "PropertyChanges {");
+                Line(sb, s + 2, $"target: {group.Key}");
+                foreach (var change in group)
+                    Line(sb, s + 2, $"{change.Prop}: {change.Value}");
+                Line(sb, s + 1, "}");
+            }
             Line(sb, s, i + 1 < doc.States.Count ? "}," : "}");
         }
         Line(sb, depth, "]");

@@ -218,6 +218,7 @@
                                       State="{Binding CurrentState}"
                                       Zoom="{Binding Zoom}"
                                       Session="{Binding Session}"
+                                      Timeline="{Binding CanvasTimeline}"
                                       BaseDirectory="{Binding BaseDirectory}"
                                       ControlStyle="{Binding ControlStyle}" />
                     </Border>
@@ -244,7 +245,7 @@
               </Tool>
             </ToolDock>
             <ProportionalDockSplitter />
-            <ToolDock Id="StatesDock" Alignment="Bottom" Proportion="0.22" ActiveDockable="States">
+            <ToolDock Id="StatesDock" Alignment="Bottom" Proportion="0.3" ActiveDockable="States">
               <Tool Id="States" Title="States" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
                   <Border Padding="8,6" BorderThickness="0,1,0,0" BorderBrush="#30808080">
@@ -305,6 +306,71 @@
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Timeline" Title="Timeline" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="8,4,8,0">
+                    <ComboBox ItemsSource="{Binding TimelineNames}" SelectedItem="{Binding CurrentTimeline}" MinWidth="120" PlaceholderText="No timeline" Margin="0,0,4,4" />
+                    <Button Classes="flat" Content="+ Timeline" Command="{Binding AddTimelineCommand}" Margin="0,0,2,4" />
+                    <Button Classes="flat" Content="Remove" Command="{Binding RemoveTimelineCommand}" IsEnabled="{Binding HasTimeline}" Margin="0,0,8,4" />
+                    <ToggleButton Content="● Record" IsChecked="{Binding Recording}" IsEnabled="{Binding HasTimeline}" Padding="8,4" Margin="0,0,8,4"
+                                  ToolTip.Tip="Edits in the base state set keyframes at the current frame" />
+                    <Button Classes="flat" Content="◀◆" Command="{Binding PreviousKeyframeCommand}" ToolTip.Tip="Previous keyframe" Margin="0,0,0,4" />
+                    <Button Classes="flat" Content="◆▶" Command="{Binding NextKeyframeCommand}" ToolTip.Tip="Next keyframe" Margin="0,0,4,4" />
+                    <TextBlock Text="{Binding FrameText, StringFormat='Frame {0}'}" VerticalAlignment="Center" MinWidth="76" Margin="0,0,8,4" />
+                    <ComboBox ItemsSource="{Binding KeyableProperties}" SelectedItem="{Binding PropertyToKey}" MinWidth="100" PlaceholderText="Property" Margin="0,0,2,4" />
+                    <Button Classes="flat" Content="◆ Key" Command="{Binding AddKeyframeCommand}" IsEnabled="{Binding HasTimeline}"
+                            ToolTip.Tip="Key the selected item's property at this frame" Margin="0,0,8,4" />
+                    <TextBlock Text="Frames" VerticalAlignment="Center" Classes="dim" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding StartFrameText, UpdateSourceTrigger=LostFocus}" Width="56" Margin="0,0,2,4" IsEnabled="{Binding HasTimeline}" />
+                    <TextBox Text="{Binding EndFrameText, UpdateSourceTrigger=LostFocus}" Width="56" Margin="0,0,8,4" IsEnabled="{Binding HasTimeline}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4" IsVisible="{Binding HasSelectedKeyframe}">
+                      <ComboBox ItemsSource="{Binding KeyframeEasings}" SelectedItem="{Binding SelectedEasing}" MinWidth="110" ToolTip.Tip="{Binding SelectedKeyframe.Tip, FallbackValue=''}" />
+                      <Button Classes="flat" Content="✕ Keyframe" Command="{Binding RemoveKeyframeCommand}" ToolTip.Tip="Delete the selected keyframe" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !HasTimeline}"
+                             Text="No timelines. + Timeline adds one; then key properties of the selected item, or turn on Record and edit the design." />
+                  <ScrollViewer IsVisible="{Binding HasTimeline}" HorizontalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8,0,8,8">
+                      <Grid ColumnDefinitions="160,Auto">
+                        <Slider Grid.Column="1" Width="612" Margin="-6,0" Minimum="{Binding StartFrame}" Maximum="{Binding EndFrame}"
+                                Value="{Binding CurrentFrame}" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Tracks}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:KeyframeTrackViewModel">
+                            <Grid ColumnDefinitions="160,Auto" Height="22">
+                              <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                              <Border Grid.Column="1" Width="612" Height="18" Background="#20808080" CornerRadius="2">
+                                <ItemsControl ItemsSource="{Binding Keys}" Margin="0,0,12,0">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                      <Canvas />
+                                    </ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.Styles>
+                                    <Style Selector="ContentPresenter" x:DataType="vm:KeyframeViewModel">
+                                      <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                      <Setter Property="Canvas.Top" Value="3" />
+                                    </Style>
+                                  </ItemsControl.Styles>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:KeyframeViewModel">
+                                      <Button Classes="keyframe" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}"
+                                              Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SelectKeyframeCommand}"
+                                              CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                              </Border>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
                   </ScrollViewer>
                 </DockPanel>
               </Tool>

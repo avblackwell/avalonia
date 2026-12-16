@@ -53,9 +53,16 @@ the rule that each layer below the UI has no UI dependency.
 3. **Transitions, Timeline and Curves.** Done: Qt's easing curves (`Easing.cs`), reading
    transitions (`TransitionSpec`: from, to, reversible, Parallel/Sequential/Pause, Number, Color,
    Property and Rotation animations), playing them in Play mode, and a read-only Transitions
-   view. Still to port: editing transitions (drag bars, the `Transition` op), keyframe
-   timelines, the Curves view and the easing editor (`scene::timeline`, `panels/timeline.rs`,
-   `panels/curves.rs`, `easing_editor.rs`).
+   view. Keyframe timelines (`Scene/Timelines.cs` for `scene::timeline` and `qml/timeline.rs`):
+   `Timeline`, `KeyframeGroup`, `Keyframe` (easing types and bezier curves) and
+   `TimelineAnimation` read from the file and written back as Qt Design Studio writes them, as
+   one `ReplacePreserved` op per edit; states that hold a frame or run an animation
+   (`State.Kept`); the canvas showing a frame; a Timeline view (add and remove timelines, key a
+   property, Record mode for typed values and drags, easing per keyframe, frame range); and Play
+   mode running animations, `onFinished` states, `currentFrame` bindings and
+   `timeline.currentFrame`/`anim.start()` from code. Still to port: editing transitions (drag
+   bars, the `Transition` op), dragging keyframes, the Curves view and the easing editor
+   (`panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
 4. **Connections.** Done: a Connections view with the selected item's signal handlers (add,
    edit, remove), bindings and custom properties (`property real speed: 1.5`). Still to port:
    `Connections { target: ... }` objects and the action builder (Call Function, Assign, Change

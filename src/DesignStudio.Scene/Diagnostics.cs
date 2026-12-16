@@ -26,6 +26,7 @@ public static partial class Diagnostics
         "ColorDialog", "FontDialog", "TapHandler", "DragHandler", "HoverHandler", "PointHandler", "WheelHandler",
         "PinchHandler", "ButtonGroup", "Action", "ActionGroup", "Settings", "SoundEffect", "MediaPlayer", "Gradient",
         "GradientStop", "ListModel", "ListElement", "XmlListModel", "PositionSource", "DropArea", "State", "Transition",
+        "Timeline", "TimelineAnimation", "KeyframeGroup", "Keyframe",
     ];
 
     public static bool IsNonVisual(string type) => NonVisual.Contains(type);

@@ -100,6 +100,7 @@ public sealed partial class EditorViewModel : ObservableObject
 
     private readonly Dictionary<ItemId, bool> _expanded = new();
     private Gesture<EditorSelection>? _gesture;
+    private Scene.Timelines.Kept? _gestureTimeline;
     private bool _applyingCode;
     private CancellationTokenSource? _codeDebounce;
 
@@ -358,6 +359,7 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshProperties();
         RefreshStates();
         RefreshTransitions();
+        RefreshTimelines();
         RefreshIssues();
         if (!_applyingCode)
         {
@@ -384,6 +386,7 @@ public sealed partial class EditorViewModel : ObservableObject
                 if (Find(Tree, ancestor.Id) is { } node)
                     node.IsExpanded = true;
         RefreshProperties();
+        RefreshKeyable();
         OnPropertyChanged(nameof(SelectionText));
         DeleteCommand.NotifyCanExecuteChanged();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -547,6 +550,8 @@ public sealed partial class EditorViewModel : ObservableObject
         }
         if (Document.Value(id, row.Name, CurrentState) == value)
             return;
+        if (value is not PropValue.Binding && RecordKeyframes($"Keyframe {row.Label} at {FrameText}", [(id, row.Name, value)]))
+            return;
         Edit($"Set {row.Label}", [new Op.SetProp(id, CurrentState, row.Name, value)]);
     }
 
@@ -661,6 +666,7 @@ public sealed partial class EditorViewModel : ObservableObject
     {
         _gesture?.Cancel();
         _gesture = new Gesture<EditorSelection>(Document, label, Snapshot());
+        _gestureTimeline = Recording ? ActiveTimeline : null;
     }
 
     /// <summary>Shows the drag's current effect: <paramref name="changes"/> are the values for each item.</summary>
@@ -670,7 +676,8 @@ public sealed partial class EditorViewModel : ObservableObject
             return;
         try
         {
-            _gesture.Update(changes.Select(c => (Op)new Op.SetProp(c.Id, CurrentState, c.Prop, new PropValue.Number(Math.Round(c.Value)))).ToList());
+            _gesture.Update(RecordGesture(_gestureTimeline, changes)
+                ?? changes.Select(c => (Op)new Op.SetProp(c.Id, CurrentState, c.Prop, new PropValue.Number(Math.Round(c.Value)))).ToList());
         }
         catch (OpException e)
         {
@@ -826,6 +833,8 @@ public sealed partial class EditorViewModel : ObservableObject
     public partial PlaySession? Session { get; private set; }
 
     public bool IsPlaying => Session is not null;
+
+    partial void OnSessionChanged(PlaySession? value) => OnPropertyChanged(nameof(CanvasTimeline));
     public string PlayLabel => IsPlaying ? "■ Design" : "▶ Play";
 
     /// <summary>What the running design printed, and the editor's own messages.</summary>
