@@ -122,7 +122,7 @@ public class TransitionTests
         var move = t.Animations[0];
         Assert.Equal(["door"], move.Targets);
         Assert.Equal(["x"], move.Properties);
-        Assert.Equal((100.0, 200.0, "Easing.Linear"), (move.Delay, move.Duration, move.Easing));
+        Assert.Equal((100.0, 200.0, "Linear"), (move.Delay, move.Duration, move.Easing));
         Assert.True(t.Animations[1].Covers("door", "color"));
         Assert.Equal(500, t.Length);
         Assert.Equal((true, true), t.Applies("open", ""));
