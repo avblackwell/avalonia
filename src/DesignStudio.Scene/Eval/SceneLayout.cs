@@ -9,7 +9,7 @@ namespace DesignStudio.Scene.Eval;
 /// </summary>
 public sealed class SceneLayout
 {
-    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout", "SwipeView"];
+    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout", "SwipeView", "TabBar"];
     private static readonly HashSet<string> GeometryProps = ["x", "y", "width", "height"];
 
     private readonly Dictionary<(ItemId, string), object?> _values = new();
@@ -438,26 +438,15 @@ public sealed class SceneLayout
             }
             case "Image":
                 return Metrics.ImageSize(Text(id, "source")) ?? default;
-            case "Button":
-            {
-                var t = Metrics.MeasureText(Text(id, "text"), Style(id), null);
-                return new Vec2(t.X + 24, Math.Max(40, t.Y + 12));
-            }
-            case "CheckBox" or "Switch":
-            {
-                var t = Metrics.MeasureText(Text(id, "text"), Style(id), null);
-                return new Vec2(t.X + (item.TypeName == "Switch" ? 60 : 40), 40);
-            }
-            case "TextField":
-                return new Vec2(200, 40);
-            case "Slider":
-                return new Vec2(200, 40);
-            case "ProgressBar":
-                return new Vec2(200, 6);
             case "PageIndicator":
                 return new Vec2(Math.Max(0, Number(id, "count")) * 20, 20);
             case "Row" or "RowLayout" or "Column" or "ColumnLayout" or "Flow" or "Grid":
                 return ContentSize(id);
+            case var type when ControlMetrics.ImplicitSize(type, 0) is not null:
+            {
+                var text = ControlMetrics.HasText(type) ? Metrics.MeasureText(Text(id, "text"), Style(id), null).X : 0;
+                return ControlMetrics.ImplicitSize(type, text)!.Value;
+            }
             default:
                 // A project component is as big as its file's root.
                 if (Document.Types.Source(item.TypeName) is { } source && Depth < 4 && source.Document(Document.Types) is { } file)
@@ -564,6 +553,14 @@ public sealed class SceneLayout
                         ? new Rect(0, offset * bounds.Height, bounds.Width, bounds.Height)
                         : new Rect(offset * bounds.Width, 0, bounds.Width, bounds.Height);
                 }
+                break;
+            }
+            case "TabBar":
+            {
+                // Tabs share the bar's width equally.
+                var each = bounds.Width / children.Count;
+                for (var i = 0; i < children.Count; i++)
+                    _placedByParent[children[i]] = new Rect(i * each, 0, each, bounds.Height);
                 break;
             }
             case "Flow":

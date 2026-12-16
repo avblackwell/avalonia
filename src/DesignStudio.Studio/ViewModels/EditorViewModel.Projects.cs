@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DesignStudio.Scene;
 using DesignStudio.Scene.Projects;
+using ControlStyles_ = DesignStudio.Scene.Projects.ControlStyles;
 
 namespace DesignStudio.Studio.ViewModels;
 
@@ -23,6 +24,51 @@ public sealed partial class EditorViewModel
         Components.Clear();
         foreach (var group in Document.Types.Types.GroupBy(t => t.Category))
             Components.Add(new ComponentGroup(group.Key, group.Select(t => new ComponentEntry(t.Name, t.Module.Length == 0 ? "Project component" : t.Module)).ToList()));
+    }
+
+    // ---- Controls style ----
+
+    /// <summary>The Qt Quick Controls style the canvas draws controls in: the project's <c>qtquickcontrols2.conf</c>.</summary>
+    [ObservableProperty]
+    public partial ControlStyle ControlStyle { get; private set; }
+
+    public ObservableCollection<ControlStyleChoice> ControlStyles { get; } = [];
+
+    partial void OnControlStyleChanged(ControlStyle value) => RefreshStyleChoices();
+
+    private void RefreshStyleChoices()
+    {
+        ControlStyles.Clear();
+        foreach (var style in Enum.GetValues<ControlStyle>())
+            ControlStyles.Add(new ControlStyleChoice(style, style == ControlStyle));
+    }
+
+    private void RefreshControlStyle()
+    {
+        ControlStyle = ControlStyles_.StyleFor(BaseDirectory);
+        if (ControlStyles.Count == 0)
+            RefreshStyleChoices();
+    }
+
+    /// <summary>Draws controls in <paramref name="style"/> and saves it to the project's <c>qtquickcontrols2.conf</c>
+    /// (beside the file when there is none), as Qt Design Studio does.</summary>
+    [RelayCommand]
+    public void SetControlStyle(ControlStyle style)
+    {
+        ControlStyle = style;
+        if (BaseDirectory is not { } dir)
+            return;
+        var conf = ControlStyles_.FindConf(dir) ?? Path.Combine(Scene.Components.ProjectRoot(dir) ?? dir, ControlStyles_.ConfFile);
+        try
+        {
+            var text = File.Exists(conf) ? File.ReadAllText(conf) : "";
+            File.WriteAllText(conf, ControlStyles_.WriteStyle(text, style));
+            Status = $"Controls use the {style} style";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Could not save the style: {e.Message}";
+        }
     }
 
     // ---- Assets ----

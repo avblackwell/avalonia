@@ -156,3 +156,17 @@ public sealed class ProjectTests : IDisposable
         }
     }
 }
+
+public class ControlStyleTests
+{
+    [Fact]
+    public void TheStyleIsReadAndWrittenInTheControlsSection()
+    {
+        Assert.Equal(ControlStyle.Material, ControlStyles.ReadStyle("[Controls]\nStyle=Material\n"));
+        Assert.Null(ControlStyles.ReadStyle("[Other]\nStyle=Material\n"));
+        Assert.Equal("[Controls]\nStyle=Fusion\n", ControlStyles.WriteStyle("[Controls]\nStyle=Basic\n", ControlStyle.Fusion));
+        Assert.Equal("[Material]\nTheme=Dark\n\n[Controls]\nStyle=Imagine\n", ControlStyles.WriteStyle("[Material]\nTheme=Dark\n", ControlStyle.Imagine));
+        Assert.Equal("[Controls]\nStyle=Universal\n[Material]\nTheme=Dark\n", ControlStyles.WriteStyle("[Controls]\n[Material]\nTheme=Dark\n", ControlStyle.Universal));
+        Assert.Equal("[Controls]\nStyle=Basic\n", ControlStyles.WriteStyle("", ControlStyle.Basic));
+    }
+}

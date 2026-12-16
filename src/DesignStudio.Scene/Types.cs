@@ -183,28 +183,86 @@ public sealed class TypeRegistry
         Add("RowLayout", QtQuickLayouts, "Layout", container: true, layoutSpacing);
         Add("ColumnLayout", QtQuickLayouts, "Layout", container: true, layoutSpacing);
 
-        Add("Button", QtQuickControls, "Controls", container: false,
-            S("Button", "text", "Text", PropKind.String, Str("Button")),
-            S("Button", "checkable", "Checkable", PropKind.Bool, B(false)),
-            S("Button", "enabled", "Enabled", PropKind.Bool, B(true)));
+        var orientation = PropKind.Enum("Qt.Horizontal", "Qt.Vertical");
+        PropSpec Text(string group, string def) => S(group, "text", "Text", PropKind.String, Str(def));
+        PropSpec Checked(string group) => S(group, "checked", "Checked", PropKind.Bool, B(false));
+        PropSpec Enabled(string group) => S(group, "enabled", "Enabled", PropKind.Bool, B(true));
+        PropSpec[] Range(string group, double to, double value) =>
+        [
+            S(group, "from", "From", PropKind.Number, N(0)),
+            S(group, "to", "To", PropKind.Number, N(to)),
+            S(group, "value", "Value", PropKind.Number, N(value)),
+        ];
+
+        // Buttons
+        Add("Button", QtQuickControls, "Controls", container: false, Text("Button", "Button"),
+            S("Button", "checkable", "Checkable", PropKind.Bool, B(false)), Checked("Button"), Enabled("Button"),
+            S("Button", "flat", "Flat", PropKind.Bool, B(false)), S("Button", "highlighted", "Highlighted", PropKind.Bool, B(false)));
+        Add("DelayButton", QtQuickControls, "Controls", container: false, Text("Delay Button", "Delay Button"),
+            S("Delay Button", "delay", "Delay", PropKind.Int, new PropValue.Int(300)), Checked("Delay Button"), Enabled("Delay Button"));
+        Add("RoundButton", QtQuickControls, "Controls", container: false, Text("Round Button", "+"),
+            S("Round Button", "radius", "Radius", PropKind.Number, N(20)), Checked("Round Button"), Enabled("Round Button"));
+        Add("ToolButton", QtQuickControls, "Controls", container: false, Text("Tool Button", "Tool Button"),
+            S("Tool Button", "checkable", "Checkable", PropKind.Bool, B(false)), Checked("Tool Button"), Enabled("Tool Button"));
+        Add("TabButton", QtQuickControls, "Controls", container: false, Text("Tab Button", "Tab Button"), Checked("Tab Button"), Enabled("Tab Button"));
+        Add("CheckBox", QtQuickControls, "Controls", container: false, Text("Check Box", "Check Box"), Checked("Check Box"),
+            S("Check Box", "tristate", "Tristate", PropKind.Bool, B(false)), Enabled("Check Box"));
+        Add("RadioButton", QtQuickControls, "Controls", container: false, Text("Radio Button", "Radio Button"), Checked("Radio Button"), Enabled("Radio Button"));
+        Add("Switch", QtQuickControls, "Controls", container: false, Text("Switch", "Switch"), Checked("Switch"), Enabled("Switch"));
+
+        // Delegates
+        Add("ItemDelegate", QtQuickControls, "Delegates", container: false, Text("Delegate", "Item Delegate"),
+            S("Delegate", "highlighted", "Highlighted", PropKind.Bool, B(false)), Enabled("Delegate"));
+        Add("SwipeDelegate", QtQuickControls, "Delegates", container: false, Text("Delegate", "Swipe Delegate"), Enabled("Delegate"));
+        Add("CheckDelegate", QtQuickControls, "Delegates", container: false, Text("Delegate", "Check Delegate"), Checked("Delegate"), Enabled("Delegate"));
+        Add("RadioDelegate", QtQuickControls, "Delegates", container: false, Text("Delegate", "Radio Delegate"), Checked("Delegate"), Enabled("Delegate"));
+        Add("SwitchDelegate", QtQuickControls, "Delegates", container: false, Text("Delegate", "Switch Delegate"), Checked("Delegate"), Enabled("Delegate"));
+
+        // Input
         Add("Label", QtQuickControls, "Controls", container: false, TextProps("Label", "Label"));
         Add("TextField", QtQuickControls, "Controls", container: false,
             S("Text Field", "text", "Text", PropKind.String, Str("")),
-            S("Text Field", "placeholderText", "Placeholder", PropKind.String, Str("Text Field")));
-        Add("CheckBox", QtQuickControls, "Controls", container: false,
-            S("Check Box", "text", "Text", PropKind.String, Str("Check Box")),
-            S("Check Box", "checked", "Checked", PropKind.Bool, B(false)));
-        Add("Switch", QtQuickControls, "Controls", container: false,
-            S("Switch", "text", "Text", PropKind.String, Str("Switch")),
-            S("Switch", "checked", "Checked", PropKind.Bool, B(false)));
-        Add("Slider", QtQuickControls, "Controls", container: false,
-            S("Slider", "from", "From", PropKind.Number, N(0)),
-            S("Slider", "to", "To", PropKind.Number, N(1)),
-            S("Slider", "value", "Value", PropKind.Number, N(0)));
-        Add("ProgressBar", QtQuickControls, "Controls", container: false,
-            S("Progress Bar", "from", "From", PropKind.Number, N(0)),
-            S("Progress Bar", "to", "To", PropKind.Number, N(1)),
-            S("Progress Bar", "value", "Value", PropKind.Number, N(0)));
+            S("Text Field", "placeholderText", "Placeholder", PropKind.String, Str("Text Field")),
+            S("Text Field", "readOnly", "Read only", PropKind.Bool, B(false)), Enabled("Text Field"));
+        Add("TextArea", QtQuickControls, "Controls", container: false,
+            S("Text Area", "text", "Text", PropKind.String, Str("")),
+            S("Text Area", "placeholderText", "Placeholder", PropKind.String, Str("Text Area")),
+            S("Text Area", "wrapMode", "Wrap mode", PropKind.Enum("NoWrap", "WordWrap", "Wrap", "WrapAnywhere"), E("NoWrap")),
+            S("Text Area", "readOnly", "Read only", PropKind.Bool, B(false)), Enabled("Text Area"));
+        Add("Slider", QtQuickControls, "Controls", container: false, [.. Range("Slider", 1, 0),
+            S("Slider", "stepSize", "Step size", PropKind.Number, N(0)),
+            S("Slider", "orientation", "Orientation", orientation, E("Qt.Horizontal")), Enabled("Slider")]);
+        Add("RangeSlider", QtQuickControls, "Controls", container: false,
+            S("Range Slider", "from", "From", PropKind.Number, N(0)),
+            S("Range Slider", "to", "To", PropKind.Number, N(1)),
+            S("Range Slider", "first.value", "First value", PropKind.Number, N(0)),
+            S("Range Slider", "second.value", "Second value", PropKind.Number, N(1)),
+            S("Range Slider", "orientation", "Orientation", orientation, E("Qt.Horizontal")), Enabled("Range Slider"));
+        Add("Dial", QtQuickControls, "Controls", container: false, [.. Range("Dial", 1, 0), Enabled("Dial")]);
+        Add("SpinBox", QtQuickControls, "Controls", container: false,
+            S("Spin Box", "from", "From", PropKind.Int, new PropValue.Int(0)),
+            S("Spin Box", "to", "To", PropKind.Int, new PropValue.Int(99)),
+            S("Spin Box", "value", "Value", PropKind.Int, new PropValue.Int(0)),
+            S("Spin Box", "stepSize", "Step size", PropKind.Int, new PropValue.Int(1)),
+            S("Spin Box", "editable", "Editable", PropKind.Bool, B(false)), Enabled("Spin Box"));
+        Add("ComboBox", QtQuickControls, "Controls", container: false,
+            S("Combo Box", "model", "Model", PropKind.String, Str("")),
+            S("Combo Box", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)),
+            S("Combo Box", "displayText", "Display text", PropKind.String, Str("")),
+            S("Combo Box", "editable", "Editable", PropKind.Bool, B(false)), Enabled("Combo Box"));
+        Add("Tumbler", QtQuickControls, "Controls", container: false,
+            S("Tumbler", "model", "Model", PropKind.String, Str("")),
+            S("Tumbler", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)),
+            S("Tumbler", "visibleItemCount", "Visible items", PropKind.Int, new PropValue.Int(5)),
+            S("Tumbler", "wrap", "Wrap", PropKind.Bool, B(true)));
+
+        // Indicators
+        Add("ProgressBar", QtQuickControls, "Indicators", container: false, [.. Range("Progress Bar", 1, 0),
+            S("Progress Bar", "indeterminate", "Indeterminate", PropKind.Bool, B(false))]);
+        Add("BusyIndicator", QtQuickControls, "Indicators", container: false,
+            S("Busy Indicator", "running", "Running", PropKind.Bool, B(true)));
+        Add("ToolSeparator", QtQuickControls, "Indicators", container: false,
+            S("Tool Separator", "orientation", "Orientation", orientation, E("Qt.Vertical")));
 
         // Containers of Qt Quick Controls, as the New Project presets use them.
         Add("Pane", QtQuickControls, "Containers", container: true);
@@ -217,7 +275,11 @@ public sealed class TypeRegistry
         Add("SwipeView", QtQuickControls, "Containers", container: true,
             S("Swipe View", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)),
             S("Swipe View", "orientation", "Orientation", PropKind.Enum("Qt.Horizontal", "Qt.Vertical"), E("Qt.Horizontal")));
-        Add("PageIndicator", QtQuickControls, "Controls", container: false,
+        Add("TabBar", QtQuickControls, "Containers", container: true,
+            S("Tab Bar", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)));
+        Add("GroupBox", QtQuickControls, "Containers", container: true,
+            S("Group Box", "title", "Title", PropKind.String, Str("Group Box")));
+        Add("PageIndicator", QtQuickControls, "Indicators", container: false,
             S("Page Indicator", "count", "Count", PropKind.Int, new PropValue.Int(0)),
             S("Page Indicator", "currentIndex", "Current index", PropKind.Int, new PropValue.Int(0)));
         return registry;

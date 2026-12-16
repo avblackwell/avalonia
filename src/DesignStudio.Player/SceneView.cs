@@ -25,6 +25,16 @@ public class SceneView : Control
     public static readonly StyledProperty<PlaySession?> SessionProperty =
         AvaloniaProperty.Register<SceneView, PlaySession?>(nameof(Session));
 
+    public static readonly StyledProperty<DesignStudio.Scene.Projects.ControlStyle> ControlStyleProperty =
+        AvaloniaProperty.Register<SceneView, DesignStudio.Scene.Projects.ControlStyle>(nameof(ControlStyle));
+
+    /// <summary>The Qt Quick Controls style controls are drawn in.</summary>
+    public DesignStudio.Scene.Projects.ControlStyle ControlStyle
+    {
+        get => GetValue(ControlStyleProperty);
+        set => SetValue(ControlStyleProperty, value);
+    }
+
     private SceneLayout? _layout;
     private PlaySession? _subscribedSession;
     private SceneDocument? _subscribed;
@@ -32,7 +42,7 @@ public class SceneView : Control
     static SceneView()
     {
         AffectsMeasure<SceneView>(DocumentProperty, StateProperty, ZoomProperty);
-        AffectsRender<SceneView>(DocumentProperty, StateProperty, ZoomProperty);
+        AffectsRender<SceneView>(DocumentProperty, StateProperty, ZoomProperty, ControlStyleProperty);
     }
 
     public SceneView()
@@ -174,7 +184,7 @@ public class SceneView : Control
         if (Layout is not { } layout)
             return;
         using var _ = context.PushTransform(Matrix.CreateScale(Zoom, Zoom));
-        new Painter(layout, Images).Draw(context);
+        new Painter(layout, Images) { Style = ControlStyle }.Draw(context);
         RenderOverlay(context, layout);
     }
 

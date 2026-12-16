@@ -10,11 +10,12 @@ namespace DesignStudio.Player;
 /// <summary>Draws a laid-out scene the way Qt Quick shows it.</summary>
 public sealed class Painter(SceneLayout layout, ImageCache images)
 {
-    private static readonly Color ControlFace = Color.Parse("#e0e0e0");
-    private static readonly Color ControlAccent = Color.Parse("#21be2b");
-    private static readonly Color ControlBorder = Color.Parse("#bdbdbd");
-    private static readonly Color ControlText = Color.Parse("#26282a");
-    private static readonly Color PaneFace = Color.Parse("#ffffff");
+
+    /// <summary>The Qt Quick Controls style controls are drawn in.</summary>
+    public DesignStudio.Scene.Projects.ControlStyle Style { get; init; }
+
+    private ControlPainter? _controls;
+    private ControlPainter Controls => _controls ??= new ControlPainter(layout, Style);
 
     /// <summary>Whether items the editor hides (◉ in the Navigator) are skipped.</summary>
     public bool HonorEditorFlags { get; init; } = true;
@@ -58,7 +59,7 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
         DrawContent(context, item, bounds);
         // A project component's instance shows its file, at the instance's size.
         if (layout.Instance(id) is { } inner)
-            new Painter(inner, images) { HonorEditorFlags = false }.Draw(context);
+            new Painter(inner, images) { HonorEditorFlags = false, Style = Style }.Draw(context);
         var clips = layout.Bool(id, "clip") || item.TypeName is "SwipeView" or "ScrollView" or "StackView";
         using var ___ = clips ? context.PushClip(bounds) : default(DrawingContext.PushedState?);
         foreach (var child in layout.OrderedChildren(id))
@@ -71,6 +72,8 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
     private void DrawContent(DrawingContext context, Item item, Avalonia.Rect bounds)
     {
         var id = item.Id;
+        if (item.TypeName != "Label" && Controls.Draw(context, item, bounds))
+            return;
         switch (item.TypeName)
         {
             case "Rectangle":
@@ -87,90 +90,13 @@ public sealed class Painter(SceneLayout layout, ImageCache images)
             case "Window" or "ApplicationWindow":
                 context.DrawRectangle(Brush(id, "color"), null, bounds);
                 break;
-            case "Pane" or "Page":
-                context.DrawRectangle(new SolidColorBrush(PaneFace), null, bounds);
-                break;
-            case "Frame":
-                context.DrawRectangle(new SolidColorBrush(PaneFace), new Pen(new SolidColorBrush(ControlBorder), 1), bounds.Deflate(0.5), 2, 2);
-                break;
-            case "ToolBar":
-                context.DrawRectangle(new SolidColorBrush(ControlFace), null, bounds);
-                break;
-            case "PageIndicator":
-            {
-                var count = (int)Math.Max(0, layout.Number(id, "count"));
-                var current = (int)layout.Number(id, "currentIndex");
-                for (var i = 0; i < count; i++)
-                {
-                    var brush = new SolidColorBrush(ControlText, i == current ? 0.95 : 0.35);
-                    context.DrawEllipse(brush, null, new Point(10 + i * 20, bounds.Height / 2), 4, 4);
-                }
-                break;
-            }
             case "Text" or "Label":
                 DrawText(context, id, layout.Text(id, "text"), bounds, Brush(id, "color") ?? Brushes.Black);
                 break;
             case "Image":
                 DrawImage(context, id, bounds);
                 break;
-            case "Button":
-            {
-                context.DrawRectangle(new SolidColorBrush(ControlFace), null, bounds, 2, 2);
-                DrawCentered(context, id, layout.Text(id, "text"), bounds);
-                break;
-            }
-            case "CheckBox" or "Switch":
-            {
-                var on = layout.Bool(id, "checked");
-                var indicator = item.TypeName == "Switch"
-                    ? new Avalonia.Rect(6, bounds.Height / 2 - 10, 40, 20)
-                    : new Avalonia.Rect(6, bounds.Height / 2 - 14, 28, 28);
-                var r = item.TypeName == "Switch" ? 10 : 2;
-                context.DrawRectangle(new SolidColorBrush(on && item.TypeName == "Switch" ? ControlAccent : Colors.White),
-                    new Pen(new SolidColorBrush(on ? ControlAccent : ControlBorder), 1), indicator, r, r);
-                if (item.TypeName == "Switch")
-                {
-                    var knob = new Avalonia.Rect(on ? indicator.Right - 20 : indicator.X, indicator.Y, 20, 20);
-                    context.DrawEllipse(Brushes.White, new Pen(new SolidColorBrush(ControlBorder), 1), knob);
-                }
-                else if (on)
-                    context.DrawRectangle(new SolidColorBrush(ControlAccent), null, indicator.Deflate(7), 1, 1);
-                var label = Format(layout.Text(id, "text"), layout.Style(id), new SolidColorBrush(ControlText));
-                context.DrawText(label, new Point(indicator.Right + 8, (bounds.Height - label.Height) / 2));
-                break;
-            }
-            case "Slider" or "ProgressBar":
-            {
-                var from = layout.Number(id, "from");
-                var to = layout.Number(id, "to", 1);
-                var t = to == from ? 0 : Math.Clamp((layout.Number(id, "value") - from) / (to - from), 0, 1);
-                var track = item.TypeName == "Slider"
-                    ? new Avalonia.Rect(8, bounds.Height / 2 - 2, Math.Max(0, bounds.Width - 16), 4)
-                    : bounds;
-                context.DrawRectangle(new SolidColorBrush(ControlFace), null, track, 2, 2);
-                context.DrawRectangle(new SolidColorBrush(ControlAccent), null, track.WithWidth(track.Width * t), 2, 2);
-                if (item.TypeName == "Slider")
-                    context.DrawEllipse(Brushes.White, new Pen(new SolidColorBrush(ControlBorder), 1),
-                        new Point(track.X + track.Width * t, bounds.Height / 2), 13, 13);
-                break;
-            }
-            case "TextField":
-            {
-                context.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(ControlBorder), 1), bounds.Deflate(0.5), 2, 2);
-                var text = layout.Text(id, "text");
-                var placeholder = text.Length == 0;
-                var formatted = Format(placeholder ? layout.Text(id, "placeholderText") : text, layout.Style(id),
-                    new SolidColorBrush(placeholder ? Color.Parse("#7f888888") : ControlText));
-                context.DrawText(formatted, new Point(10, (bounds.Height - formatted.Height) / 2));
-                break;
-            }
         }
-    }
-
-    private void DrawCentered(DrawingContext context, ItemId id, string text, Avalonia.Rect bounds)
-    {
-        var formatted = Format(text, layout.Style(id), new SolidColorBrush(ControlText));
-        context.DrawText(formatted, new Point((bounds.Width - formatted.Width) / 2, (bounds.Height - formatted.Height) / 2));
     }
 
     private void DrawText(DrawingContext context, ItemId id, string text, Avalonia.Rect bounds, IBrush brush)

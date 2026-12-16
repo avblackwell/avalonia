@@ -236,3 +236,9 @@ public sealed class AssetViewModel(DesignStudio.Scene.Projects.Asset asset)
         }
     }
 }
+
+/// <summary>An entry of View > Controls Style.</summary>
+public sealed record ControlStyleChoice(DesignStudio.Scene.Projects.ControlStyle Style, bool Current)
+{
+    public string Label => Current ? $"✓ {Style}" : $"   {Style}";
+}

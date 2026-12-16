@@ -183,6 +183,7 @@ public sealed partial class EditorViewModel : ObservableObject
         Selection = [];
         RefreshComponents();
         RefreshAssets();
+        RefreshControlStyle();
         RefreshAll();
     }
 

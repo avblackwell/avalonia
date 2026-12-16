@@ -56,8 +56,13 @@ public sealed class PlayerWindow : Window
     {
         try
         {
-            var doc = QmlReader.Load(File.ReadAllText(path));
+            // A project opens on its main screen.
+            if (path.EndsWith(".qmlproject", StringComparison.OrdinalIgnoreCase)
+                && DesignStudio.Scene.Projects.Templates.ProjectMainFile(path) is { } main)
+                path = main;
+            var doc = QmlReader.Load(File.ReadAllText(path), DesignStudio.Scene.Projects.Modules.FileTypes(path, DesignStudio.Scene.TypeRegistry.Builtin));
             _view.BaseDirectory = Path.GetDirectoryName(Path.GetFullPath(path));
+            _view.ControlStyle = DesignStudio.Scene.Projects.ControlStyles.StyleFor(_view.BaseDirectory);
             _view.Document = doc;
             _view.Session = _view.StartSession(doc);
             _printed = 0;

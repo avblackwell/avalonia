@@ -198,6 +198,15 @@ public sealed class ScriptRuntime : IBindingEvaluator
             return null;
         if (value is ItemObject item)
             return item.Id;
+        // A model such as ["Red", "Green"]: its entries.
+        if (value.IsArray())
+        {
+            var array = value.AsArray();
+            var list = new List<object?>((int)array.Length);
+            for (uint i = 0; i < array.Length; i++)
+                list.Add(FromJs(array[i]));
+            return list;
+        }
         return value.ToString();
     }
 

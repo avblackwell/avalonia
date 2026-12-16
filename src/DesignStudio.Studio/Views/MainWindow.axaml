@@ -50,6 +50,16 @@
         <MenuItem Header="Zoom _In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
         <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
         <MenuItem Header="_100%" Command="{Binding ZoomResetCommand}" InputGesture="Ctrl+D1" />
+        <Separator />
+        <MenuItem Header="Controls _Style" ItemsSource="{Binding ControlStyles}">
+          <MenuItem.Styles>
+            <Style Selector="MenuItem > MenuItem" x:DataType="vm:ControlStyleChoice">
+              <Setter Property="Header" Value="{Binding Label}" />
+              <Setter Property="Command" Value="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SetControlStyleCommand}" />
+              <Setter Property="CommandParameter" Value="{Binding Style}" />
+            </Style>
+          </MenuItem.Styles>
+        </MenuItem>
       </MenuItem>
     </Menu>
 
@@ -204,7 +214,8 @@
                                       State="{Binding CurrentState}"
                                       Zoom="{Binding Zoom}"
                                       Session="{Binding Session}"
-                                      BaseDirectory="{Binding BaseDirectory}" />
+                                      BaseDirectory="{Binding BaseDirectory}"
+                                      ControlStyle="{Binding ControlStyle}" />
                     </Border>
                   </ScrollViewer>
                 </DockPanel>

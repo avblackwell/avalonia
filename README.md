@@ -44,9 +44,15 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   ＋ copies files into `images/`, `fonts/` and so on; double-click an image to add it as an
   `Image` at its pixel size.
 - **2D canvas**: drawn as Qt would show it, with bindings evaluated, anchors, Row / Column /
-  Flow / Grid, RowLayout / ColumnLayout, gradients, images, text and basic controls. Click to
-  select (Shift or Ctrl adds), drag to move, drag a marker to resize, Escape cancels, Ctrl with
-  the wheel zooms.
+  Flow / Grid, RowLayout / ColumnLayout, gradients, images, text and 30 Qt Quick Controls
+  (buttons, check boxes, radio buttons, switches, delegates, sliders, range sliders, dial, spin
+  box, combo box, tumbler, progress and busy indicators, page indicator, tab and tool bars, text
+  fields and areas, frames, group boxes, panes, swipe views). Controls are drawn in the project's
+  style (Basic, Fusion, Material, Universal or Imagine), set with View > Controls Style and kept
+  in `qtquickcontrols2.conf` as Qt does. Click to select (Shift or Ctrl adds), drag to move,
+  drag a marker to resize, Escape cancels, Ctrl with the wheel zooms.
+
+  ![examples/controls/gallery.qml in the Material style](docs/screenshots/controls-material.png)
 - **Properties**: generated from each type's description; geometry that anchors or a layout
   decide shows where the item actually is. Type a value and press Enter;
   anything that is not a plain value becomes a binding (shown with ƒ). ↺ resets.
