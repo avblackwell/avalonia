@@ -216,3 +216,41 @@ public class ConnectionsViewTests
         Assert.Contains("arg(root.userName)", editor.CodeText);
     }
 }
+
+public class TransitionEditingTests
+{
+    [AvaloniaFact]
+    public void TransitionsAreAddedAndEditedAsOneStepEach()
+    {
+        var editor = new EditorViewModel();
+        editor.AddStateCommand.Execute(null);
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "width").Commit("300");
+        editor.AddTransitionCommand.Execute(null);
+        var row = editor.Transitions.Single();
+        Assert.True(row.Editable);
+        Assert.Equal("any → any", row.Title);
+        var bar = row.Bars.Single();
+        Assert.Equal("card · width", bar.Label);
+        Assert.Contains("PropertyAnimation {", editor.CodeText);
+
+        var state = editor.Document.States[0].Name;
+        editor.Transitions.Single().To = state;
+        editor.Transitions.Single().Bars.Single().DurationText = "400";
+        editor.Transitions.Single().Bars.Single().DelayText = "100";
+        editor.Transitions.Single().Bars.Single().Easing = "OutBack";
+        editor.Transitions.Single().Reversible = true;
+        var spec = TransitionSpec.Read(editor.Document.Root).Single();
+        Assert.Equal(("*", state, true), (spec.From, spec.To, spec.Reversible));
+        var anim = spec.Animations.Single();
+        Assert.Equal((100.0, 400.0, "OutBack"), (anim.Delay, anim.Duration, anim.Easing));
+        Assert.Equal(100 * TransitionBarViewModel.Scale, editor.Transitions.Single().Bars.Single().Offset.Left);
+
+        editor.UndoCommand.Execute(null);
+        Assert.False(TransitionSpec.Read(editor.Document.Root).Single().Reversible);
+        editor.DeleteTransitionCommand.Execute(editor.Transitions.Single());
+        Assert.Empty(editor.Transitions);
+        Assert.DoesNotContain("transitions", editor.CodeText);
+    }
+}

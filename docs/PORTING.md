@@ -60,8 +60,10 @@ the rule that each layer below the UI has no UI dependency.
    (`State.Kept`); the canvas showing a frame; a Timeline view (add and remove timelines, key a
    property, Record mode for typed values and drags, easing per keyframe, frame range); and Play
    mode running animations, `onFinished` states, `currentFrame` bindings and
-   `timeline.currentFrame`/`anim.start()` from code. Still to port: editing transitions (drag
-   bars, the `Transition` op), dragging keyframes, the Curves view and the easing editor
+   `timeline.currentFrame`/`anim.start()` from code. Editing transitions: add, delete, from/to,
+   reversible, and each bar's delay, duration and easing, writing unchanged transitions back as
+   read and edited ones in Qt Design Studio's form (`TransitionSpec.WriteMember`). Still to port:
+   dragging bars and keyframes, the Curves view and the easing editor
    (`panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
 4. **Connections.** Done: a Connections view with the selected item's signal handlers (add,
    edit, remove), bindings and custom properties (`property real speed: 1.5`). Still to port:

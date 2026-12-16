@@ -128,16 +128,95 @@ public sealed partial class StateChipViewModel(StateId? id, string name, bool is
     public partial bool IsCurrent { get; set; }
 }
 
-/// <summary>A transition in the Transitions view: where it goes and a bar per animation.</summary>
-public sealed record TransitionRowViewModel(string Title, IReadOnlyList<TransitionBarViewModel> Bars);
+/// <summary>A transition in the Transitions view: where it goes, a bar per animation, and whether it can be
+/// edited (one the editor can write back without losing anything).</summary>
+public sealed partial class TransitionRowViewModel(int index, string from, string to, bool reversible, bool editable,
+    IReadOnlyList<TransitionBarViewModel> bars, Action<int, Func<Scene.TransitionSpec, Scene.TransitionSpec>> edit) : ObservableObject
+{
+    public int Index { get; } = index;
+    public bool Editable { get; } = editable;
+    public IReadOnlyList<TransitionBarViewModel> Bars { get; } = bars;
 
-/// <summary>One animation as a bar on the time ruler, 1 px per 5 ms.</summary>
-public sealed record TransitionBarViewModel(string Label, double Delay, double Duration, string Easing)
+    public static string Display(string state) => state switch { "*" => "any", "" => "base", _ => state };
+    public static string Spec(string display) => display switch { "any" => "*", "base" => "", _ => display };
+
+    public string Title => $"{Display(from)} → {Display(to)}{(reversible ? " (reversible)" : "")}";
+
+    public string From
+    {
+        get => Display(from);
+        set
+        {
+            if (Spec(value) != from)
+                edit(Index, t => t with { From = Spec(value) });
+        }
+    }
+
+    public string To
+    {
+        get => Display(to);
+        set
+        {
+            if (Spec(value) != to)
+                edit(Index, t => t with { To = Spec(value) });
+        }
+    }
+
+    public bool Reversible
+    {
+        get => reversible;
+        set
+        {
+            if (value != reversible)
+                edit(Index, t => t with { Reversible = value });
+        }
+    }
+}
+
+/// <summary>One animation as a bar on the time ruler, 1 px per 5 ms, with its timing and easing editable.</summary>
+public sealed class TransitionBarViewModel(string label, double delay, double duration, string easing, Action<Func<Scene.TransitionAnimation, Scene.TransitionAnimation>>? edit = null)
 {
     public const double Scale = 0.2;
+    public string Label { get; } = label;
+    public double Delay { get; } = delay;
+    public double Duration { get; } = duration;
+    public bool Editable => edit is not null;
     public Avalonia.Thickness Offset => new(Delay * Scale, 0, 0, 0);
     public double Width => Math.Max(4, Duration * Scale);
-    public string Tip => $"{Label}: {Duration:0} ms after {Delay:0} ms, {Easing}";
+    public string Tip => $"{Label}: {Duration:0} ms after {Delay:0} ms, {easing}";
+
+    private static double? Parse(string text) =>
+        double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v >= 0 ? Math.Round(v) : null;
+
+    public string DelayText
+    {
+        get => Scene.Timelines.Format(Delay);
+        set
+        {
+            if (Parse(value) is { } v && v != Delay)
+                edit?.Invoke(a => a with { Delay = v });
+        }
+    }
+
+    public string DurationText
+    {
+        get => Scene.Timelines.Format(Duration);
+        set
+        {
+            if (Parse(value) is { } v && v != Duration)
+                edit?.Invoke(a => a with { Duration = v });
+        }
+    }
+
+    public string Easing
+    {
+        get => easing;
+        set
+        {
+            if (value != easing)
+                edit?.Invoke(a => a with { Easing = value });
+        }
+    }
 }
 
 /// <summary>A signal handler in the Connections view, such as <c>onClicked</c>, with its code.</summary>

@@ -283,20 +283,43 @@
               </Tool>
               <Tool Id="Transitions" Title="Transitions" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="No transitions. They are read from the root's transitions list."
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8,6,8,2">
+                    <Button Classes="flat" Content="+ Transition" Command="{Binding AddTransitionCommand}"
+                            ToolTip.Tip="Animate every property the states change, between any states" />
+                    <TextBlock Classes="dim" VerticalAlignment="Center" Text="Delay and duration are in milliseconds." />
+                  </StackPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="No transitions. + Transition adds one that animates what the states change."
                              IsVisible="{Binding !Transitions.Count}" />
                   <ScrollViewer HorizontalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Transitions}" Margin="8,4">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TransitionRowViewModel">
-                          <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                          <StackPanel Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding !Editable}" />
+                              <TextBlock Text="(kept as code)" Classes="dim" VerticalAlignment="Center" IsVisible="{Binding !Editable}" />
+                              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Editable}">
+                                <TextBlock Text="From" VerticalAlignment="Center" Classes="dim" />
+                                <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionStates}" SelectedItem="{Binding From}" MinWidth="90" />
+                                <TextBlock Text="to" VerticalAlignment="Center" Classes="dim" />
+                                <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionStates}" SelectedItem="{Binding To}" MinWidth="90" />
+                                <CheckBox Content="Reversible" IsChecked="{Binding Reversible}" />
+                                <Button Classes="flat" Content="✕" ToolTip.Tip="Delete transition"
+                                        Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).DeleteTransitionCommand}" CommandParameter="{Binding}" />
+                              </StackPanel>
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding Bars}">
                               <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TransitionBarViewModel">
-                                  <Grid ColumnDefinitions="180,*" Margin="0,1">
+                                  <Grid ColumnDefinitions="180,Auto,*" Margin="0,1">
                                     <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    <Border Grid.Column="1" Height="14" HorizontalAlignment="Left" CornerRadius="3" Background="#2d9cdb"
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding Editable}">
+                                      <TextBox Text="{Binding DelayText, UpdateSourceTrigger=LostFocus}" Width="56" FontSize="12" ToolTip.Tip="Delay (ms)" />
+                                      <TextBox Text="{Binding DurationText, UpdateSourceTrigger=LostFocus}" Width="56" FontSize="12" ToolTip.Tip="Duration (ms)" />
+                                      <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionEasings}"
+                                                SelectedItem="{Binding Easing}" MinWidth="110" FontSize="12" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Height="14" HorizontalAlignment="Left" CornerRadius="3" Background="#2d9cdb"
                                             Margin="{Binding Offset}" Width="{Binding Width}" ToolTip.Tip="{Binding Tip}" />
                                   </Grid>
                                 </DataTemplate>

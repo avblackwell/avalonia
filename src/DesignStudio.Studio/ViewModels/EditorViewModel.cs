@@ -702,20 +702,6 @@ public sealed partial class EditorViewModel : ObservableObject
 
     // ---- States ----
 
-    private void RefreshTransitions()
-    {
-        Transitions.Clear();
-        foreach (var t in TransitionSpec.Read(Document.Root))
-        {
-            static string Name(string s) => s switch { "*" => "any", "" => "base", _ => s };
-            var title = $"{Name(t.From)} → {Name(t.To)}{(t.Reversible ? " (reversible)" : "")}";
-            var bars = t.Animations.Select(a => new TransitionBarViewModel(
-                $"{(a.Targets.Count == 0 ? "all" : string.Join(", ", a.Targets))} · {(a.Properties.Count == 0 ? "changed" : string.Join(", ", a.Properties))}",
-                a.Delay, a.Duration, a.Easing.Replace("Easing.", ""))).ToList();
-            Transitions.Add(new TransitionRowViewModel(title, bars));
-        }
-    }
-
     private void RefreshStates()
     {
         States.Clear();

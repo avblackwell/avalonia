@@ -124,6 +124,30 @@ public class TimelineScreenshotTests
 #pragma warning restore CS0618
     }
 
+    [AvaloniaFact]
+    public void TheTransitionsViewEditsTransitions()
+    {
+        var editor = new EditorViewModel();
+        var window = new MainWindow { DataContext = editor, Width = 1400, Height = 860 };
+        window.Show();
+        editor.AddStateCommand.Execute(null);
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "width").Commit("300");
+        editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "color").Commit("#2d9cdb");
+        editor.AddTransitionCommand.Execute(null);
+        editor.Transitions.Single().Bars[1].DelayText = "150";
+        editor.Transitions.Single().Bars[1].Easing = "OutCubic";
+        var dock = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<Dock.Avalonia.Controls.DockControl>().First();
+        var view = Find(dock.Layout!, "Transitions")!;
+        ((Dock.Model.Core.IDock)view.Owner!).ActiveDockable = view;
+        Dispatcher.UIThread.RunJobs();
+        var frame = window.CaptureRenderedFrame();
+#pragma warning disable CS0618 // The default PNG encoding is what we want.
+        frame!.Save(Path.Combine(Environment.GetEnvironmentVariable("SCREENSHOT_DIR") ?? AppContext.BaseDirectory, "studio-transitions.png"));
+#pragma warning restore CS0618
+    }
+
     private static Dock.Model.Core.IDockable? Find(Dock.Model.Core.IDockable dockable, string id)
     {
         if (dockable.Id == id)
