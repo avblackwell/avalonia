@@ -247,6 +247,25 @@ public sealed partial class EditorViewModel
     [RelayCommand]
     private void SelectKeyframe(KeyframeViewModel key) => SelectedKeyframe = key;
 
+    /// <summary>The frame at a distance along the track, in whole frames within the range.</summary>
+    public double FrameAtTrack(double left) =>
+        Math.Clamp(Math.Round(StartFrame + left / TrackWidth * Math.Max(1, EndFrame - StartFrame)), StartFrame, EndFrame);
+
+    /// <summary>Moves a keyframe to another frame, as one undo step; one already there is replaced.</summary>
+    public void MoveKeyframe(KeyframeViewModel key, double frame)
+    {
+        frame = Math.Clamp(Math.Round(frame), StartFrame, EndFrame);
+        if (Timelines.SameFrame(frame, key.Frame))
+        {
+            RefreshTracks();
+            return;
+        }
+        var (target, prop) = (key.Track.Target, key.Track.Property);
+        EditTimeline($"Move keyframe of {key.Track.Label}", t => t.WithKeyframeMoved(target, prop, key.Frame, frame));
+        SelectedKeyframe = Tracks.SelectMany(t => t.Keys)
+            .FirstOrDefault(k => k.Track.Target == target && k.Track.Property == prop && Timelines.SameFrame(k.Frame, frame));
+    }
+
     [RelayCommand]
     private void PreviousKeyframe()
     {
@@ -308,7 +327,9 @@ public sealed partial class KeyframeViewModel(KeyframeTrackViewModel track, doub
     public KeyframeTrackViewModel Track { get; } = track;
     public double Frame { get; } = frame;
     public string Easing { get; } = easing;
-    public double Left { get; } = left;
+    /// <summary>Where the keyframe sits on its track; a drag moves it before the move is made.</summary>
+    [ObservableProperty]
+    public partial double Left { get; set; } = left;
     public string Tip => $"{Track.Label} = {value} at frame {Timelines.Format(Frame)} ({Easing})";
 
     [ObservableProperty]

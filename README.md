@@ -72,12 +72,13 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Transitions**: each transition between states, with a bar per animation on a time ruler.
   + Transition adds one that animates every property the states change, as Qt Design Studio
   does; pick its from and to states, make it reversible, and set each bar's delay, duration and
-  easing. Edited transitions are written in Qt Design Studio's form; ones that use more than
+  easing, or drag a bar to delay it and its end to change its duration. Edited transitions are written in Qt Design Studio's form; ones that use more than
   the view models (such as a `ScriptAction`) are shown and kept as written.
 - **Timeline**: keyframe animation as Qt Design Studio's `QtQuick.Timeline` writes it. Add a
   timeline, scrub its frames to see the canvas animate, key the selected item's properties
   (◆ Key), or turn on Record so typed values and drags become keyframes at the current frame.
-  Pick a keyframe to change its easing or delete it; set the frame range. Play mode runs its
+  Pick a keyframe to change its easing or delete it, or drag it to another frame; set the frame
+  range. Play mode runs its
   `TimelineAnimation`s, follows `currentFrame` bindings, and switches state when an animation
   with `onFinished` ends. Try `examples/timeline/intro.qml`.
 

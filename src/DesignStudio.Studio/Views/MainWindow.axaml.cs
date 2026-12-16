@@ -58,6 +58,44 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
             editor.AddAsset(asset);
     }
 
+    // ---- Dragging keyframes and transition bars ----
+
+    private void OnKeyframeDragStarted(object? sender, Avalonia.Input.VectorEventArgs e)
+    {
+        if (DataContext is EditorViewModel editor && sender is Control { DataContext: KeyframeViewModel key })
+            editor.SelectKeyframeCommand.Execute(key);
+    }
+
+    private void OnKeyframeDrag(object? sender, Avalonia.Input.VectorEventArgs e)
+    {
+        if (sender is Control { DataContext: KeyframeViewModel key })
+            key.Left = Math.Clamp(key.Left + e.Vector.X, 0, EditorViewModel.TrackWidth);
+    }
+
+    private void OnKeyframeDragCompleted(object? sender, Avalonia.Input.VectorEventArgs e)
+    {
+        if (DataContext is EditorViewModel editor && sender is Control { DataContext: KeyframeViewModel key })
+            editor.MoveKeyframe(key, editor.FrameAtTrack(key.Left));
+    }
+
+    private void OnBarDrag(object? sender, Avalonia.Input.VectorEventArgs e)
+    {
+        if (sender is Control { DataContext: TransitionBarViewModel bar })
+            bar.DragBy(e.Vector.X, end: false);
+    }
+
+    private void OnBarEndDrag(object? sender, Avalonia.Input.VectorEventArgs e)
+    {
+        if (sender is Control { DataContext: TransitionBarViewModel bar })
+            bar.DragBy(e.Vector.X, end: true);
+    }
+
+    private void OnBarDragCompleted(object? sender, Avalonia.Input.VectorEventArgs e)
+    {
+        if (sender is Control { DataContext: TransitionBarViewModel bar })
+            bar.EndDrag();
+    }
+
     public async Task<string?> OpenAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

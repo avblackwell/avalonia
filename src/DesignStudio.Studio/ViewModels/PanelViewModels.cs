@@ -174,15 +174,45 @@ public sealed partial class TransitionRowViewModel(int index, string from, strin
 }
 
 /// <summary>One animation as a bar on the time ruler, 1 px per 5 ms, with its timing and easing editable.</summary>
-public sealed class TransitionBarViewModel(string label, double delay, double duration, string easing, Action<Func<Scene.TransitionAnimation, Scene.TransitionAnimation>>? edit = null)
+public sealed partial class TransitionBarViewModel(string label, double delay, double duration, string easing, Action<Func<Scene.TransitionAnimation, Scene.TransitionAnimation>>? edit = null)
+    : ObservableObject
 {
     public const double Scale = 0.2;
     public string Label { get; } = label;
     public double Delay { get; } = delay;
     public double Duration { get; } = duration;
     public bool Editable => edit is not null;
-    public Avalonia.Thickness Offset => new(Delay * Scale, 0, 0, 0);
-    public double Width => Math.Max(4, Duration * Scale);
+    public Avalonia.Thickness Offset => new(ShownDelay * Scale, 0, 0, 0);
+    public double Width => Math.Max(4, ShownDuration * Scale);
+
+    /// <summary>The timing a drag shows before it is applied.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Offset))]
+    public partial double ShownDelay { get; set; } = delay;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Width))]
+    public partial double ShownDuration { get; set; } = duration;
+
+    /// <summary>Drags the bar along the ruler by <paramref name="dx"/> pixels, or its end when
+    /// <paramref name="end"/>; whole 10 ms steps.</summary>
+    public void DragBy(double dx, bool end)
+    {
+        if (end)
+            ShownDuration = Math.Max(0, ShownDuration + dx / Scale);
+        else
+            ShownDelay = Math.Max(0, ShownDelay + dx / Scale);
+    }
+
+    /// <summary>Applies a drag as one edit, or puts the bar back when nothing changed.</summary>
+    public void EndDrag()
+    {
+        var (d, l) = (Math.Round(ShownDelay / 10) * 10, Math.Round(ShownDuration / 10) * 10);
+        if (d != Delay || l != Duration)
+            edit?.Invoke(a => a with { Delay = d, Duration = l });
+        else
+            (ShownDelay, ShownDuration) = (Delay, Duration);
+    }
     public string Tip => $"{Label}: {Duration:0} ms after {Delay:0} ms, {easing}";
 
     private static double? Parse(string text) =>

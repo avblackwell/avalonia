@@ -53,6 +53,17 @@ public sealed record KeyframeGroup(string Target, string Property, IReadOnlyList
         return this with { Keyframes = list.OrderBy(k => k.Frame).ToList() };
     }
 
+    /// <summary>A copy with the keyframe at <paramref name="from"/> moved to <paramref name="to"/>, replacing one
+    /// there.</summary>
+    public KeyframeGroup Moved(double from, double to)
+    {
+        if (At(from) is not { } key || Timelines.SameFrame(from, to))
+            return this;
+        var list = Keyframes.Where(k => !Timelines.SameFrame(k.Frame, from) && !Timelines.SameFrame(k.Frame, to)).ToList();
+        list.Add(key with { Frame = to });
+        return this with { Keyframes = list.OrderBy(k => k.Frame).ToList() };
+    }
+
     public KeyframeGroup Without(double frame) =>
         this with { Keyframes = Keyframes.Where(k => !Timelines.SameFrame(k.Frame, frame)).ToList() };
 }
@@ -108,6 +119,10 @@ public sealed record Timeline(
             Groups = Groups.Select(g => g.Target == target && g.Property == property ? g.Without(frame) : g)
                 .Where(g => g.Keyframes.Count > 0).ToList(),
         };
+
+    /// <summary>A copy with one keyframe moved to another frame.</summary>
+    public Timeline WithKeyframeMoved(string target, string property, double from, double to) =>
+        this with { Groups = Groups.Select(g => g.Target == target && g.Property == property ? g.Moved(from, to) : g).ToList() };
 
     /// <summary>A copy with one keyframe's easing changed.</summary>
     public Timeline WithEasing(string target, string property, double frame, string easing, IReadOnlyList<double>? bezier = null) =>

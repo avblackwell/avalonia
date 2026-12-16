@@ -342,8 +342,11 @@
                                       <Button Classes="flat" Content="∿" FontSize="12" ToolTip.Tip="Edit the easing curve"
                                               Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).EditBarCurveCommand}" CommandParameter="{Binding}" />
                                     </StackPanel>
-                                    <Border Grid.Column="2" Height="14" HorizontalAlignment="Left" CornerRadius="3" Background="#2d9cdb"
-                                            Margin="{Binding Offset}" Width="{Binding Width}" ToolTip.Tip="{Binding Tip}" />
+                                    <Panel Grid.Column="2" Height="14" HorizontalAlignment="Left" Margin="{Binding Offset}" Width="{Binding Width}"
+                                           ToolTip.Tip="{Binding Tip}">
+                                      <Thumb Classes="bar" IsEnabled="{Binding Editable}" DragDelta="OnBarDrag" DragCompleted="OnBarDragCompleted" />
+                                      <Thumb Classes="barEnd" IsEnabled="{Binding Editable}" DragDelta="OnBarEndDrag" DragCompleted="OnBarDragCompleted" />
+                                    </Panel>
                                   </Grid>
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
@@ -406,9 +409,8 @@
                                   </ItemsControl.Styles>
                                   <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:KeyframeViewModel">
-                                      <Button Classes="keyframe" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}"
-                                              Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SelectKeyframeCommand}"
-                                              CommandParameter="{Binding}" />
+                                      <Thumb Classes="keyframe" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}"
+                                             DragStarted="OnKeyframeDragStarted" DragDelta="OnKeyframeDrag" DragCompleted="OnKeyframeDragCompleted" />
                                     </DataTemplate>
                                   </ItemsControl.ItemTemplate>
                                 </ItemsControl>
