@@ -191,6 +191,9 @@ public sealed class ScriptRuntime : IBindingEvaluator
     /// <summary>Sets a global such as <c>mouse</c> or <c>event</c> that a handler reads, as a plain object.</summary>
     public void SetEventGlobal(string name, IReadOnlyDictionary<string, object?> values) => _engine.SetValue(name, ToJsDeep(values));
 
+    /// <summary>Sets a global, such as a signal's parameter for its handler.</summary>
+    public void SetGlobal(string name, object? value) => _engine.SetValue(name, ToJs(value));
+
     /// <summary>Reads back a field of a global set by <see cref="SetEventGlobal"/>, such as <c>event.accepted</c>.</summary>
     public object? ReadEventGlobal(string name, string field) =>
         _engine.Global.Get(name) is { } obj && obj.IsObject() ? FromJs(obj.AsObject().Get(field)) : null;

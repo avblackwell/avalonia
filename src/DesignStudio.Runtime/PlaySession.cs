@@ -402,6 +402,16 @@ public sealed partial class PlaySession : IValueOverrides, IClock, IStackTransit
                 Refresh();
                 return true;
             }
+            // A component instance's own items are above the instance.
+            if (Layout.Instance(hit) is not null)
+            {
+                var r = Layout.SceneRect(hit);
+                if (PressInstance(Layout, hit, x - r.X, y - r.Y))
+                {
+                    Refresh();
+                    return true;
+                }
+            }
             if (Accepts(hit))
             {
                 target = hit;

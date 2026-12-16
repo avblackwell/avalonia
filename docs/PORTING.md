@@ -97,7 +97,8 @@ the rule that each layer below the UI has no UI dependency.
    button drives. Design tokens and the Design Tokens view are done
    (`Scene/Projects/DesignTokens.cs`), and so is importing Figma variables (`Scene/Projects/TokenImport.cs` for `token_import.rs`).
    Translations and the Translations view are done (`Scene/Projects/Translations.cs`).
-   Still to port: CMake modules, clicks inside instances in Play mode.
+   Clicks inside component instances in Play mode, with signals the component's root emits
+   reaching the instance's handlers (`Runtime/PlaySession.Instances.cs`), are done too. Still to port: CMake modules.
 7. **More types and styles**: Qt Quick Controls in the five styles are done
    (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their

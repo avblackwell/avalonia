@@ -46,7 +46,7 @@ internal sealed class ItemObject : ObjectInstance
         var layout = CurrentLayout;
         if (layout?.Document.Get(Id) is not { } item)
             return false;
-        if (Function(item, name) is not null)
+        if (Function(item, name) is not null || PlaySession.SignalParameters(item, name) is not null)
             return true;
         if (name == "state" && Id == layout.Document.RootId)
             return true;
@@ -182,6 +182,12 @@ internal sealed class ItemObject : ObjectInstance
             return ScriptRuntime.ToJs(written);
         if (Function(item, name) is { } declaration)
             return _runtime.FunctionFor(Id, declaration);
+        if (_runtime.Session is { } emitting && PlaySession.SignalParameters(item, name) is not null)
+            return new Jint.Runtime.Interop.ClrFunction(Engine, name, (_, args) =>
+            {
+                emitting.Emit(layout, Id, name, args.Select(ScriptRuntime.FromJsValue).ToList());
+                return JsValue.Undefined;
+            });
         if (Session is { } running && Popups.IsPopup(item.TypeName) && PopupMethods.Contains(name))
             return PopupMethod(running, name);
         if (Session is { } stacking && item.TypeName == "StackView" && StackMembers.Contains(name))

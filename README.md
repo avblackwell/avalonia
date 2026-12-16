@@ -183,7 +183,9 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Code**: the scene as QML, kept in step both ways. Typed code applies once it parses, as one
   undo step; a syntax error names its line and the design stays as it was.
 - **Play** (F5): runs the design on the canvas. Clicks go to its MouseAreas, buttons and check
-  boxes; `onClicked`, functions and `Component.onCompleted` run; values code writes break their
+  boxes, including those inside project components' instances; `onClicked`, functions and
+  `Component.onCompleted` run, and declared signals (`signal picked(string label)`) run their
+  handlers and Connections, so a component's `root.clicked()` reaches `MyButton { onClicked: ... }`; values code writes break their
   bindings, as in Qt; states follow their `when` and `state = "..."`, and the root's
   `transitions` animate between them with Qt's easing curves; running `Timer`s fire, and hovered
   MouseAreas (`hoverEnabled`) and controls set `containsMouse`/`hovered` and run `onEntered` and
