@@ -159,7 +159,8 @@ public sealed class ScriptRuntime : IBindingEvaluator
     {
         var obj = new JsObject(_engine);
         foreach (var (key, v) in map)
-            if (v is not IReadOnlyDictionary<string, object?>)
+            // A row's `model` is the row itself; other nested maps, such as wheel.angleDelta, are objects.
+            if (!ReferenceEquals(v, map))
                 obj.Set(key, ToJsDeep(v));
         return obj;
     }

@@ -276,6 +276,13 @@ public sealed class TypeRegistry
             S("View", "flow", "Flow", PropKind.Enum("GridView.FlowLeftToRight", "GridView.FlowTopToBottom"), E("GridView.FlowLeftToRight")),
             S("View", "clip", "Clip", PropKind.Bool, B(false)));
         Add("Repeater", QtQuick, "Views", container: false, model);
+        Add("Flickable", QtQuick, "Views", container: true,
+            S("Flickable", "contentWidth", "Content width", PropKind.Number, N(-1)),
+            S("Flickable", "contentHeight", "Content height", PropKind.Number, N(-1)),
+            S("Flickable", "contentX", "Content x", PropKind.Number, N(0)),
+            S("Flickable", "contentY", "Content y", PropKind.Number, N(0)),
+            S("Flickable", "interactive", "Interactive", PropKind.Bool, B(true)),
+            S("Flickable", "clip", "Clip", PropKind.Bool, B(false)));
 
         // Containers of Qt Quick Controls, as the New Project presets use them.
         Add("Pane", QtQuickControls, "Containers", container: true);

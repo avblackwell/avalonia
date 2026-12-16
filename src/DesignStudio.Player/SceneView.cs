@@ -229,6 +229,18 @@ public class SceneView : Control
         }
     }
 
+    protected override void OnPointerWheelChanged(Avalonia.Input.PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        if (Session is { } session)
+        {
+            var p = ToScene(e.GetPosition(this));
+            // Qt counts a wheel notch as 120 eighths of a degree.
+            if (session.Wheel(p.X, p.Y, e.Delta.X * 120, e.Delta.Y * 120))
+                e.Handled = true;
+        }
+    }
+
     protected override void OnPointerMoved(Avalonia.Input.PointerEventArgs e)
     {
         base.OnPointerMoved(e);

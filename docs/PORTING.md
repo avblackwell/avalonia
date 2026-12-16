@@ -75,9 +75,10 @@ the rule that each layer below the UI has no UI dependency.
    signals. Still to port: the action builder (Call Function, Assign, Change State, conditions)
    from `scene::logic` and `panels/connections.rs`.
 5. **Play mode beyond clicks**: hover, Timers, press/move/release, drag targets, sliders,
-   keys and focus, text input, and popups (Popup, Dialog, Menu, Drawer, tool tips;
-   `Scene/Popups.cs` for `scene/src/qml/popups.rs`) are done. Still to port: the wheel, animations
-   and Behaviors, ListModel and views' delegates, Loader, StackView
+   keys and focus, text input, popups (Popup, Dialog, Menu, Drawer, tool tips;
+   `Scene/Popups.cs` for `scene/src/qml/popups.rs`), Behaviors (`Scene/Behaviors.cs`) and wheel
+   scrolling with `onWheel` are done. Still to port: standalone animations (`NumberAnimation on x`,
+   `running`), dynamic ListModel, clicks in views' delegates, Loader, StackView
    (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
 6. **Projects**: New Project presets, New File templates, `.qmlproject`, project components and
    the Assets view, `qmldir` modules and singletons such as `Constants` are done
@@ -88,9 +89,9 @@ the rule that each layer below the UI has no UI dependency.
 7. **More types and styles**: Qt Quick Controls in the five styles are done
    (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
    Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their
-   models and delegates (`Scene/Views.cs`), and popups kept as code until opened
+   models and delegates (`Scene/Views.cs`), Flickable, and popups kept as code until opened
    (`Scene/Popups.cs`). Still to port: logic helpers, PathView, the list model editor,
-   placeholder models from `dummydata/`, scrolling views in Play mode, Flickable, TextEdit, AnimatedImage, BorderImage.
+   placeholder models from `dummydata/`, flicking by drag, TextEdit, AnimatedImage, BorderImage.
 8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
    (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
    Linux, x64 and Arm64, and a draft release on `v*` tags). **QML debugger, Performance view** (`diagnostics.rs`, `debugger/`,

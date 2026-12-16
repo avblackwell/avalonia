@@ -99,6 +99,18 @@ public sealed record TransitionSpec(string From, string To, bool Reversible, IRe
         obj.Members.Select(m => m.Kind).OfType<QmlMemberKind.Property>()
             .FirstOrDefault(p => p.Name == name)?.Value is QmlValue.Expr e ? e.Source.Trim() : null;
 
+    /// <summary>The animations an object such as a <c>Behavior</c> holds, with their delays.</summary>
+    internal static List<TransitionAnimation> AnimationsIn(QmlObject holder)
+    {
+        var animations = new List<TransitionAnimation>();
+        var lossless = new[] { true };
+        foreach (var child in Children(holder))
+            Walk(child, 0, animations, lossless);
+        return animations;
+    }
+
+    internal static string? ExprOf(QmlObject obj, string name) => Expr(obj, name);
+
     private static TransitionSpec ReadTransition(QmlObject t)
     {
         var animations = new List<TransitionAnimation>();

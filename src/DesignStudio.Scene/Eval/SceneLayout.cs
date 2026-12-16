@@ -160,7 +160,44 @@ public sealed class SceneLayout
                 break;
             }
         }
+        var (scrollX, scrollY) = (Number(id, "contentX"), Number(id, "contentY"));
+        if (item.TypeName != "Repeater" && (scrollX != 0 || scrollY != 0))
+            for (var i = 0; i < cells.Count; i++)
+                cells[i] = (cells[i].Item1 with { X = cells[i].Item1.X - scrollX, Y = cells[i].Item1.Y - scrollY }, cells[i].Item2);
         return cells;
+    }
+
+    /// <summary>Items whose children or delegates scroll: Flickable, ScrollView, ListView and GridView.</summary>
+    public static bool Scrolls(string typeName) => typeName is "Flickable" or "ScrollView" or "ListView" or "GridView";
+
+    /// <summary>How big what a scrolling item shows is: <c>contentWidth</c> and <c>contentHeight</c> when set, else
+    /// the extent of its children or delegates, unscrolled.</summary>
+    public Vec2 ScrollExtent(ItemId id)
+    {
+        var item = Document[id];
+        var (scrollX, scrollY) = (Number(id, "contentX"), Number(id, "contentY"));
+        double w = 0, h = 0;
+        if (Views.IsView(item.TypeName))
+        {
+            foreach (var (cell, _) in ViewCells(id))
+            {
+                w = Math.Max(w, cell.X + cell.Width + scrollX);
+                h = Math.Max(h, cell.Y + cell.Height + scrollY);
+            }
+        }
+        else
+        {
+            foreach (var child in item.Children)
+            {
+                if (Document[child] is var c && (!IsVisual(c) || Popups.IsPopup(c.TypeName)))
+                    continue;
+                var r = Geometry(child);
+                w = Math.Max(w, r.X + r.Width + scrollX);
+                h = Math.Max(h, r.Y + r.Height + scrollY);
+            }
+        }
+        var (cw, ch) = (Number(id, "contentWidth", -1), Number(id, "contentHeight", -1));
+        return new Vec2(cw >= 0 ? cw : w, ch >= 0 ? ch : h);
     }
 
     // ---- Component instances ----
@@ -420,6 +457,12 @@ public sealed class SceneLayout
         }
         var (x, width) = Axis(id, horizontal: true);
         var (y, height) = Axis(id, horizontal: false);
+        // A Flickable's children move with its content.
+        if (Scrolls(parent.TypeName))
+        {
+            x -= Number(parent.Id, "contentX");
+            y -= Number(parent.Id, "contentY");
+        }
         // A popup's children sit in its content area, below a dialog's title.
         if (Popups.IsPopup(parent.TypeName))
         {

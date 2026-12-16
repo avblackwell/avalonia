@@ -97,7 +97,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   and `Drawer` (kept as code in the editor) open with `open()` and `menu.popup()`, draw above the
   design over a dim when modal, and close on Escape, a press outside, `close()`, or a dialog's
   standard buttons (`onAccepted`/`onRejected`); menu items run `onTriggered`, and attached
-  `ToolTip.visible`/`ToolTip.text` show tool tips. The file never changes.
+  `ToolTip.visible`/`ToolTip.text` show tool tips. `Behavior on x { NumberAnimation { ... } }`
+  animates what code writes (numbers and colors). The wheel scrolls the `Flickable`,
+  `ScrollView`, `ListView` or `GridView` under the pointer within its content, after a
+  MouseArea's `onWheel` (with `wheel.angleDelta`) has had it. The file never changes.
   `console.log` goes to the Output view.
 
   ![examples/controls/popups.qml running, with its dialog open](docs/screenshots/play-popups.png)

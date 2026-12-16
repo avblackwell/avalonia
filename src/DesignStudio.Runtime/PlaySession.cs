@@ -289,7 +289,33 @@ public sealed partial class PlaySession : IValueOverrides
             _stateWritten = true;
             return;
         }
+        AnimateBehavior(id, prop, value);
         _written[(id, prop)] = value;
+    }
+
+    // ---- Behaviors ----
+
+    private Dictionary<ItemId, IReadOnlyList<BehaviorSpec>>? _behaviors;
+
+    /// <summary>With a <c>Behavior on prop</c>, a new value moves there over the behavior's time, from what shows now.</summary>
+    private void AnimateBehavior(ItemId id, string prop, object? value)
+    {
+        _behaviors ??= Document.AllItems().Select(i => (i.Id, List: Behaviors.Read(i))).Where(x => x.List.Count > 0)
+            .ToDictionary(x => x.Id, x => x.List);
+        if (_behaviors.Count == 0 || !_behaviors.TryGetValue(id, out var list) || list.FirstOrDefault(b => b.Property == prop) is not { } behavior)
+            return;
+        if (Layout is null)
+            return;
+        var from = TryGet(id, prop, out var current) ? current : Layout.Get(id, prop);
+        object? to = value;
+        if (from is Rgba && to is string text)
+            to = Rgba.Parse(text);
+        from = from is int i ? (double)i : from;
+        to = to is int j ? (double)j : to;
+        if (from is null || to is null || from.GetType() != to.GetType() || from is not (double or Rgba) || Equals(from, to))
+            return;
+        _animations.RemoveAll(a => a.Id == id && a.Prop == prop);
+        _animations.Add(new Run(id, prop, from, to, _clock, behavior.Duration, behavior.Easing));
     }
 
     /// <summary>A value code wrote, so a handler reads its own writes at once.</summary>
@@ -620,6 +646,72 @@ public sealed partial class PlaySession : IValueOverrides
         return handled;
     }
 
+    // ---- Wheel ----
+
+    /// <summary>Pixels a wheel notch (120 eighths of a degree) scrolls.</summary>
+    public const double WheelStep = 50;
+
+    /// <summary>A wheel turn at a point in scene coordinates; <paramref name="deltaX"/> and <paramref name="deltaY"/>
+    /// are Qt's angle delta, positive away from the user. A MouseArea's <c>onWheel</c> gets it first, unless it
+    /// leaves <c>wheel.accepted</c> false; else the topmost Flickable, ScrollView, ListView or GridView that can
+    /// still move scrolls.</summary>
+    public bool Wheel(double x, double y, double deltaX, double deltaY)
+    {
+        foreach (var id in ItemsAt(x, y))
+        {
+            var item = Document[id];
+            if (item.TypeName == "MouseArea" && Layout.Bool(id, "enabled", true) && Handler(item, "onWheel") is { } body)
+            {
+                var r = Layout.SceneRect(id);
+                Runtime.SetEventGlobal("wheel", new Dictionary<string, object?>
+                {
+                    ["angleDelta"] = new Dictionary<string, object?> { ["x"] = deltaX, ["y"] = deltaY },
+                    ["pixelDelta"] = new Dictionary<string, object?> { ["x"] = 0.0, ["y"] = 0.0 },
+                    ["x"] = x - r.X, ["y"] = y - r.Y, ["modifiers"] = 0.0, ["accepted"] = true,
+                });
+                RunCode(id, "onWheel", body, "wheel");
+                if (Runtime.ReadEventGlobal("wheel", "accepted") is not false)
+                {
+                    Refresh();
+                    return true;
+                }
+                continue;
+            }
+            if (SceneLayout.Scrolls(item.TypeName) && Layout.Bool(id, "interactive", true) && Scroll(id, deltaX, deltaY))
+            {
+                Refresh();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Moves a scrolling item's content, within its extent. False when it is already at the end.</summary>
+    private bool Scroll(ItemId id, double deltaX, double deltaY)
+    {
+        var view = Layout.Geometry(id);
+        var content = Layout.ScrollExtent(id);
+        var horizontal = Layout.Text(id, "orientation") == "ListView.Horizontal";
+        // A plain wheel moves a horizontal list sideways.
+        if (horizontal && deltaX == 0)
+            (deltaX, deltaY) = (deltaY, 0);
+        var moved = false;
+        foreach (var (prop, delta, extent, size) in new[] { ("contentX", deltaX, content.X, view.Width), ("contentY", deltaY, content.Y, view.Height) })
+        {
+            if (delta == 0)
+                continue;
+            var max = Math.Max(0, extent - size);
+            var current = Layout.Number(id, prop);
+            var next = Math.Clamp(current - delta / 120 * WheelStep, 0, max);
+            if (Math.Abs(next - current) < 0.01)
+                continue;
+            Write(id, prop, next);
+            RunHandler(id, $"on{char.ToUpperInvariant(prop[0])}{prop[1..]}Changed");
+            moved = true;
+        }
+        return moved;
+    }
+
     /// <summary>Runs code against the running design, as the Output view's prompt would.</summary>
     public void Execute(ItemId self, string script)
     {
@@ -660,8 +752,12 @@ public sealed partial class PlaySession : IValueOverrides
             var item = Document[id];
             if (!Layout.IsVisual(item) || !Layout.Bool(id, "visible", true) || (!top && Popups.IsPopup(item.TypeName)))
                 return;
-            if (Layout.SceneRect(id).Contains(x, y))
+            var inside = Layout.SceneRect(id).Contains(x, y);
+            if (inside)
                 found.Add(id);
+            // What a clipping item cuts off takes no pointer.
+            if (!inside && (Layout.Bool(id, "clip") || item.TypeName is "ScrollView" or "SwipeView" or "StackView"))
+                return;
             foreach (var child in Layout.OrderedChildren(id))
                 Visit(child);
         }
