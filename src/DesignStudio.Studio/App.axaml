@@ -4,6 +4,7 @@
              RequestedThemeVariant="Dark">
   <Application.Styles>
     <Fluent2Theme />
+    <DockFluentTheme />
     <StyleInclude Source="/Views/StudioStyles.axaml" />
   </Application.Styles>
 </Application>

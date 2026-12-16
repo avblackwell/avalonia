@@ -24,7 +24,10 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   byte for byte; an edit changes only the objects it touches, and within them keeps the order,
   comments, blank lines and the text of unchanged values. Everything the editor does not model
   (handlers, functions, `Timer`s, gradients) is kept and written back in place.
-- **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas.
+- **Docking**: every view sits in a dock tab ([Dock.Avalonia](https://github.com/wieslawsoltes/Dock));
+  drag tabs to regroup, split or float views.
+- **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
+  (saved in the file's Designer block, as Qt Design Studio does).
 - **Components**: the built-in types grouped like Qt Design Studio (Basic, Controls, Positioner,
   Layout). Adding one imports its module (`import QtQuick.Layouts`) if the file lacks it.
 - **2D canvas**: drawn as Qt would show it, with bindings evaluated, anchors, Row / Column /

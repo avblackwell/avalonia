@@ -20,10 +20,6 @@ public partial class MainWindow : Window, IFileDialogs
         if (DataContext is EditorViewModel editor)
         {
             editor.Dialogs = this;
-            Canvas.Editor = editor;
-            editor.SessionFactory = Canvas.StartSession;
-            editor.LayoutProvider = () => Canvas.Layout;
-            Canvas.LayoutChanged += (_, _) => editor.RefreshPropertiesSoon();
         }
     }
 

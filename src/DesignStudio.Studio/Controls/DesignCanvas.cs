@@ -48,6 +48,19 @@ public sealed class DesignCanvas : SceneView
         }
     }
 
+    /// <summary>The canvas connects itself to the editor it shows: Play sessions and Properties use its layout.</summary>
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is EditorViewModel editor && editor != _editor)
+        {
+            Editor = editor;
+            editor.SessionFactory = StartSession;
+            editor.LayoutProvider = () => Layout;
+            LayoutChanged += (_, _) => editor.RefreshPropertiesSoon();
+        }
+    }
+
     private void OnSelectionChanged(object? sender, EventArgs e) => InvalidateVisual();
 
     protected override void RenderOverlay(DrawingContext context, SceneLayout layout)

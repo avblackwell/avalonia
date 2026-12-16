@@ -33,7 +33,10 @@ the rule that each layer below the UI has no UI dependency.
   (fill modes), Window, and the Basic style's Button, CheckBox, Switch, Slider, ProgressBar and
   TextField; opacity, rotation, clip, z order.
 - Editor: Navigator, Components, 2D canvas (select, move, resize, hover, zoom), Properties,
-  Code (two-way), States, Output, Play mode, menus and shortcuts, open and save.
+  Code (two-way), States, Output, Play mode, menus and shortcuts, open and save, all docked
+  with Dock.Avalonia.
+- Designer block: hidden and locked items saved as `D{i:N;locked:true}` / `invisible:true`,
+  other keys kept.
 - Design Player app.
 
 ## Next, in order
@@ -43,9 +46,10 @@ the rule that each layer below the UI has no UI dependency.
    port from `qml/write.rs`: members written together on one line (`width: 160; height: 90`)
    and trailing `// comments` in a changed object, and the Designer block
    (`D{i:N;locked:true}`) for hidden, locked and annotated items.
-2. **Docking and workspaces.** The Rust editor docks every view in tab groups with saved
-   workspaces (Design, Animation, Code, Basic). Use [Dock.Avalonia](https://github.com/wieslawsoltes/Dock)
-   (12.x supports Avalonia 12) and port `dock/workspaces.rs`'s JSON format.
+2. **Workspaces.** Every view now docks with [Dock.Avalonia](https://github.com/wieslawsoltes/Dock)
+   12.2: drag a tab to another group, beside one, or out to float. Still to port: saving the
+   layout, the built-in workspaces (Design, Animation, Code, Basic) and the Workspace Manager
+   from `dock/workspaces.rs`.
 3. **Transitions, Timeline and Curves** (`scene::transition`, `scene::timeline`, `runtime::animate`,
    `panels/timeline.rs`, `panels/curves.rs`, `easing_editor.rs`).
 4. **Connections, Bindings and custom Properties views** (`scene::logic`, `panels/connections.rs`).

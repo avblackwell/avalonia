@@ -109,7 +109,7 @@ public class EditorTests
         var (window, editor) = Open();
         editor.Zoom = 1;
         Dispatcher.UIThread.RunJobs();
-        var canvas = window.FindControl<DesignCanvas>("Canvas")!;
+        var canvas = window.GetVisualDescendants().OfType<DesignCanvas>().Single();
         var card = editor.Document.FindByName("card")!.Id;
         var origin = canvas.TranslatePoint(new Avalonia.Point(0, 0), window)!.Value;
         // The card's label sits at (40, 96); press beside it, inside the card.
@@ -152,7 +152,7 @@ public class PlayModeTests
         Dispatcher.UIThread.RunJobs();
         editor.TogglePlayCommand.Execute(null);
         Assert.True(editor.IsPlaying);
-        var canvas = window.FindControl<DesignCanvas>("Canvas")!;
+        var canvas = window.GetVisualDescendants().OfType<DesignCanvas>().Single();
         var origin = canvas.TranslatePoint(new Point(0, 0), window)!.Value;
         var revision = editor.Document.Revision;
         window.MouseDown(origin + new Point(40, 235), MouseButton.Left);
