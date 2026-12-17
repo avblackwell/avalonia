@@ -31,6 +31,10 @@ public sealed class Item
     /// <summary>Members the editor does not model (handlers, functions, unknown objects), kept verbatim and written back.</summary>
     public List<string> Preserved { get; } = [];
     public EditorFlags Editor { get; internal set; }
+    /// <summary>The item's annotation from the Designer block, or null.</summary>
+    public Annotation? Annotation { get; internal set; }
+    /// <summary>On the root, the whole file's annotation and review status, or null.</summary>
+    public FileAnnotation? FileAnnotation { get; internal set; }
     /// <summary>Whether the file gave the item no id, so the name was made up and is not written back.</summary>
     public bool ImplicitName { get; internal set; }
     /// <summary>The object's text as read (continuation lines dedented), written back unchanged while
@@ -60,7 +64,8 @@ public sealed class Item
     /// <summary>A copy with the same id.</summary>
     public Item Clone()
     {
-        var copy = new Item(TypeName, Name, Id) { Parent = Parent, Editor = Editor, ImplicitName = ImplicitName ,
+        var copy = new Item(TypeName, Name, Id) { Parent = Parent, Editor = Editor, ImplicitName = ImplicitName,
+            Annotation = Annotation, FileAnnotation = FileAnnotation,
             ReadText = ReadText, ReadFingerprint = ReadFingerprint, Slots = Slots };
         foreach (var (k, v) in SourceText)
             copy.SourceText[k] = v;
@@ -75,7 +80,7 @@ public sealed class Item
     /// <summary>A copy under another id, with parent and child links mapped through <paramref name="map"/>.</summary>
     internal Item WithId(ItemId id, IReadOnlyDictionary<ItemId, ItemId> map)
     {
-        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName ,
+        var copy = new Item(TypeName, Name, id) { Editor = Editor, ImplicitName = ImplicitName, Annotation = Annotation,
             ReadText = ReadText, ReadFingerprint = ReadFingerprint, Slots = Slots };
         copy.Parent = Parent is { } p ? map.GetValueOrDefault(p, p) : null;
         copy.Children.AddRange(Children.Select(c => map.GetValueOrDefault(c, c)));
@@ -90,7 +95,8 @@ public sealed class Item
 
     internal bool ContentEquals(Item other) =>
         Id == other.Id && TypeName == other.TypeName && Name == other.Name && Parent == other.Parent
-        && Editor == other.Editor && Children.SequenceEqual(other.Children)
+        && Editor == other.Editor && Equals(Annotation, other.Annotation) && Equals(FileAnnotation, other.FileAnnotation)
+        && Children.SequenceEqual(other.Children)
         && Props.Count == other.Props.Count
         && Props.All(p => other.Props.TryGetValue(p.Key, out var v) && v == p.Value)
         && Custom.SequenceEqual(other.Custom) && Preserved.SequenceEqual(other.Preserved);
@@ -113,20 +119,28 @@ public sealed class State
     /// <summary>The state this one builds on.</summary>
     public StateId? Extend { get; internal set; }
     public Dictionary<(ItemId Item, string Prop), PropValue> Overrides { get; } = new();
+    /// <summary>Changes to objects kept as code, such as a timeline's <c>currentFrame</c> or an animation's
+    /// <c>running</c>, as written.</summary>
+    public List<KeptChange> Kept { get; } = [];
 
     public State Clone()
     {
         var copy = new State(Name, Id) { When = When, Extend = Extend };
         foreach (var (k, v) in Overrides)
             copy.Overrides[k] = v;
+        copy.Kept.AddRange(Kept);
         return copy;
     }
 
     internal bool ContentEquals(State other) =>
         Id == other.Id && Name == other.Name && When == other.When && Extend == other.Extend
         && Overrides.Count == other.Overrides.Count
-        && Overrides.All(o => other.Overrides.TryGetValue(o.Key, out var v) && v == o.Value);
+        && Overrides.All(o => other.Overrides.TryGetValue(o.Key, out var v) && v == o.Value)
+        && Kept.SequenceEqual(other.Kept);
 }
+
+/// <summary>A state's change to an object the editor keeps as code, named by its id: <c>PropertyChanges { target: timeline; currentFrame: 1000 }</c>.</summary>
+public sealed record KeptChange(string Target, string Prop, string Value);
 
 /// <summary>A deep copy of a document's content, for whole-document edits such as typing in Code.</summary>
 public sealed record DocumentContent(
@@ -294,6 +308,10 @@ public sealed partial class SceneDocument
         doc.Restore(content);
         return doc;
     }
+
+    /// <summary>Tells views the file shows differently though it did not change, as when its project's design
+    /// tokens change.</summary>
+    public void NotifyOutsideChange() => Touch();
 
     private void Touch()
     {

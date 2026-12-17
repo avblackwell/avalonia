@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesignStudio.Studio.ViewModels"
+        x:Class="DesignStudio.Studio.Views.PreferencesWindow"
+        x:DataType="vm:PreferencesViewModel"
+        Title="Preferences" Width="460" Height="440" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Close" IsDefault="True" IsCancel="True" Click="OnClose" />
+    <StackPanel Spacing="10">
+      <TextBlock Text="Appearance" FontWeight="SemiBold" />
+      <Grid ColumnDefinitions="160,*">
+        <TextBlock Text="Theme" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" MinWidth="140" ItemsSource="{x:Static vm:PreferencesViewModel.Themes}" SelectedItem="{Binding Theme}" />
+      </Grid>
+      <Grid ColumnDefinitions="160,*">
+        <TextBlock Text="Interface scale" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" MinWidth="140" Name="ScaleBox" ItemsSource="{x:Static vm:PreferencesViewModel.Scales}" SelectedItem="{Binding UiScale}" />
+      </Grid>
+      <TextBlock Text="Snapping" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <Grid ColumnDefinitions="160,*">
+        <TextBlock Text="Parent item padding" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Column="1" Width="140" HorizontalAlignment="Left" Minimum="0" Maximum="100" Increment="1"
+                       FormatString="0" Value="{Binding SnapPadding}" ToolTip.Tip="The gap kept from the parent's edges" />
+      </Grid>
+      <Grid ColumnDefinitions="160,*">
+        <TextBlock Text="Sibling item spacing" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Column="1" Width="140" HorizontalAlignment="Left" Minimum="0" Maximum="100" Increment="1"
+                       FormatString="0" Value="{Binding SnapSpacing}" ToolTip.Tip="The gap kept between siblings" />
+      </Grid>
+      <TextBlock Text="General" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <CheckBox Content="Show the Welcome page when starting without a file" IsChecked="{Binding ShowWelcome}" />
+      <CheckBox Content="Wrap typed text in qsTr() for translation" IsChecked="{Binding WrapQsTr}" />
+    </StackPanel>
+  </DockPanel>
+</Window>

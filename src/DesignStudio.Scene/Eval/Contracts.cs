@@ -47,3 +47,40 @@ public interface IValueOverrides
 {
     bool TryGet(ItemId id, string prop, out object? value);
 }
+
+/// <summary>A running design's clock, in milliseconds since it started, for what moves by time alone, such as an
+/// AnimatedImage.</summary>
+public interface IClock
+{
+    double Clock { get; }
+}
+
+/// <summary>A StackView moving between pages: the page it is leaving, how far along it is (0 to 1, before easing),
+/// and whether it is a pop, which slides the other way.</summary>
+public sealed record StackTransition(string From, double Progress, bool Pop)
+{
+    /// <summary>Qt Quick Controls' StackView takes 400 ms with an OutCubic curve.</summary>
+    public const double DurationMs = 400;
+
+    /// <summary>How far the pages have slid, eased.</summary>
+    public double Eased => 1 - Math.Pow(1 - Math.Clamp(Progress, 0, 1), 3);
+}
+
+/// <summary>A running design's StackView transitions, by StackView.</summary>
+public interface IStackTransitions
+{
+    StackTransition? StackTransition(ItemId id);
+}
+
+/// <summary>ListModels whose rows code changed while the design runs (<c>fruits.append({...})</c>), by id.</summary>
+public interface ILiveModels
+{
+    /// <summary>The model's rows now, or null when code has not changed it.</summary>
+    IReadOnlyList<IReadOnlyDictionary<string, object?>>? Rows(string name);
+}
+
+/// <summary>A fixed set of values, such as those an instance passes to its component's file.</summary>
+public sealed class FixedValues(IReadOnlyDictionary<(ItemId, string), object?> values) : IValueOverrides
+{
+    public bool TryGet(ItemId id, string prop, out object? value) => values.TryGetValue((id, prop), out value);
+}

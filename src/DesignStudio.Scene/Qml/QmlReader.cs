@@ -12,7 +12,7 @@ public sealed class QmlLoadException(string message) : Exception(message);
 public static partial class QmlReader
 {
     [GeneratedRegex(@"^(?:(?<ro>readonly)\s+)?(?:(?:default|required)\s+)?property\s+(?<type>[\w.<>]+)\s+(?<name>\w+)\s*(?::\s*(?<value>[\s\S]*))?$")]
-    private static partial Regex PropertyDeclaration();
+    public static partial Regex PropertyDeclaration();
 
     /// <exception cref="QmlSyntaxException">The text does not parse.</exception>
     /// <exception cref="QmlLoadException">It parses but its root is not an editable type.</exception>
@@ -278,6 +278,7 @@ public static partial class QmlReader
                 return null;
             string? name = null, when = null, extend = null;
             var changes = new List<(Item, string, string)>();
+            var kept = new List<KeptChange>();
             foreach (var m in obj.Members)
             {
                 switch (m.Kind)
@@ -293,15 +294,28 @@ public static partial class QmlReader
                         break;
                     case QmlMemberKind.Object { Value: { TypeName: "PropertyChanges" } pc }:
                         Item? target = null;
+                        string? keptTarget = null;
                         var props = new List<(string, string)>();
                         foreach (var c in pc.Members)
                         {
                             if (c.Kind is not QmlMemberKind.Property { Value: QmlValue.Expr v } p)
                                 return null;
                             if (p.Name == "target")
+                            {
                                 target = byName.GetValueOrDefault(v.Source.Trim());
+                                // A target that is no item, such as a Timeline kept as code.
+                                if (target is null && SceneDocument.IsValidName(v.Source.Trim()))
+                                    keptTarget = v.Source.Trim();
+                            }
                             else
                                 props.Add((p.Name, Dedent(v.Source.Trim(), c.Column)));
+                        }
+                        if (keptTarget is not null)
+                        {
+                            if (props.Count == 0)
+                                return null;
+                            kept.AddRange(props.Select(p => new KeptChange(keptTarget, p.Item1, p.Item2)));
+                            break;
                         }
                         foreach (var (prop, value) in props)
                         {
@@ -330,6 +344,7 @@ public static partial class QmlReader
             }
             foreach (var (target, prop, value) in changes)
                 state.Overrides[(target.Id, prop)] = ParseValue(value, types.Get(target.TypeName)?.Prop(prop)?.Kind);
+            state.Kept.AddRange(kept);
             return state;
         }
     }

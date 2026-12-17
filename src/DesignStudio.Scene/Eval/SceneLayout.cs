@@ -9,7 +9,7 @@ namespace DesignStudio.Scene.Eval;
 /// </summary>
 public sealed class SceneLayout
 {
-    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout"];
+    private static readonly HashSet<string> Positioners = ["Row", "Column", "Flow", "Grid", "RowLayout", "ColumnLayout", "SwipeView", "TabBar", "Menu"];
     private static readonly HashSet<string> GeometryProps = ["x", "y", "width", "height"];
 
     private readonly Dictionary<(ItemId, string), object?> _values = new();
@@ -37,10 +37,326 @@ public sealed class SceneLayout
     /// <summary>Values a running design's code wrote, which win over the file's.</summary>
     public IValueOverrides? Overrides { get; }
 
-    /// <summary>Whether the property has a value of its own: set or bound in the file, or written by code.</summary>
+    /// <summary>A timeline and the frame it shows: its keyframed values win over the file's.</summary>
+    public (Timeline Timeline, double Frame)? TimelineFrame { get; init; }
+
+    private PropValue? Animated(ItemId id, string prop) =>
+        TimelineFrame is var (timeline, frame) && Document.Get(id) is { } item ? timeline.ValueAt(item.Name, prop, frame) : null;
+
+    /// <summary>Whether the property has a value of its own: set or bound in the file, keyframed, or written by code.</summary>
     private bool HasOwn(ItemId id, string prop) =>
         Document.StateValue(id, prop, State) is not null || Document.BaseValue(id, prop) is not null
-        || (Overrides?.TryGet(id, prop, out _) ?? false);
+        || (Overrides?.TryGet(id, prop, out _) ?? false) || Animated(id, prop) is not null;
+
+    // ---- Views ----
+
+    /// <summary>Names a delegate sees besides its items, such as a model row's roles and <c>index</c>.</summary>
+    public IReadOnlyDictionary<string, object?>? Globals { get; init; }
+
+    /// <summary>The size of what holds this document's root when it has no item of its own above it, such as the
+    /// view a delegate is shown in; <c>parent.width</c> on the root reads it.</summary>
+    public Vec2? ParentSize
+    {
+        // The file's own root reads the stand-in parent from dummydata/context, when there is one.
+        get => _parentSize ?? (Outer is null && Depth == 0 ? Document.Types.Placeholders.ParentSize : null);
+        init => _parentSize = value;
+    }
+
+    private readonly Vec2? _parentSize;
+
+    /// <summary>For a delegate, the layout of the view it is shown in, whose ids its code can name too.</summary>
+    public SceneLayout? Outer { get; private init; }
+
+    private readonly Dictionary<ItemId, List<(Rect Cell, SceneLayout Delegate)>> _cells = new();
+    private readonly Dictionary<string, SceneDocument?> _delegates = new();
+
+    /// <summary>What a ListView, GridView or Repeater shows: one delegate per model row, each laid out with the row's
+    /// roles in scope, and the box it takes relative to the view. Empty for other items.</summary>
+    public IReadOnlyList<(Rect Cell, SceneLayout Delegate)> ViewCells(ItemId id)
+    {
+        if (_cells.TryGetValue(id, out var cached))
+            return cached;
+        var cells = new List<(Rect, SceneLayout)>();
+        _cells[id] = cells;
+        var item = Document[id];
+        if (!Views.IsView(item.TypeName) || Depth >= 4 || Views.DelegateText(Document, item) is not { } text)
+            return cells;
+        if (!_delegates.TryGetValue(text, out var file))
+        {
+            try
+            {
+                file = Qml.QmlReader.Load(Document.Header + text, Document.Types);
+            }
+            catch (Exception e) when (e is Qml.QmlSyntaxException or Qml.QmlLoadException)
+            {
+                file = null;
+            }
+            _delegates[text] = file;
+        }
+        if (file is null)
+            return cells;
+        var model = Views.ListModel(Document, item) is null ? Get(id, "model") : null;
+        var rows = Overrides is ILiveModels live && Views.ModelName(item) is { } modelName && live.Rows(modelName) is { } changed
+            ? changed.Take(Views.RowLimit).Select((r, i) => new Dictionary<string, object?>(r) { ["index"] = (double)i }).ToList()
+            : Views.Rows(Document, item, source => Bindings?.Evaluate(this, id, source), model);
+        var viewSize = item.TypeName == "Repeater" ? (Vec2?)null : new Vec2(Geometry(id).Width, Geometry(id).Height);
+        var currentIndex = item.TypeName == "Repeater" ? -1 : (int)Number(id, "currentIndex");
+        var delegates = rows.Select((row, index) =>
+        {
+            var globals = new Dictionary<string, object?>(row) { ["model"] = row };
+            // The view's attached properties, such as ListView.isCurrentItem.
+            if (item.TypeName != "Repeater")
+                globals[item.TypeName] = new Dictionary<string, object?> { ["isCurrentItem"] = index == currentIndex };
+            return new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1, Globals = globals, ParentSize = viewSize, Outer = this };
+        }).ToList();
+        var sizes = delegates.Select(d => d.Geometry(file.RootId)).Select(r => new Vec2(r.Width, r.Height)).ToList();
+        switch (item.TypeName)
+        {
+            case "ListView":
+            {
+                var horizontal = Text(id, "orientation") == "ListView.Horizontal";
+                var spacing = Number(id, "spacing");
+                double at = 0;
+                for (var i = 0; i < delegates.Count; i++)
+                {
+                    cells.Add((horizontal ? new Rect(at, 0, sizes[i].X, sizes[i].Y) : new Rect(0, at, sizes[i].X, sizes[i].Y), delegates[i]));
+                    at += (horizontal ? sizes[i].X : sizes[i].Y) + spacing;
+                }
+                break;
+            }
+            case "GridView":
+            {
+                var (cw, ch) = (Number(id, "cellWidth", 100), Number(id, "cellHeight", 100));
+                var view = Geometry(id);
+                var topToBottom = Text(id, "flow") == "GridView.FlowTopToBottom";
+                var per = Math.Max(1, (int)Math.Floor(topToBottom ? view.Height / Math.Max(ch, 1) : view.Width / Math.Max(cw, 1)));
+                for (var i = 0; i < delegates.Count; i++)
+                {
+                    var (major, minor) = (i / per, i % per);
+                    var (x, y) = topToBottom ? (major * cw, minor * ch) : (minor * cw, major * ch);
+                    cells.Add((new Rect(x, y, sizes[i].X, sizes[i].Y), delegates[i]));
+                }
+                break;
+            }
+            case "PathView":
+            {
+                // Each delegate's center sits on the path, evenly spread, the current one at the start.
+                var box = Geometry(id);
+                var path = ViewPath.Of(item) ?? ViewPath.Ellipse(box.Width, box.Height);
+                var offset = Number(id, "offset") - Number(id, "currentIndex");
+                var at = path.ItemPositions(delegates.Count, offset);
+                for (var i = 0; i < delegates.Count; i++)
+                    cells.Add((new Rect(at[i].X - sizes[i].X / 2, at[i].Y - sizes[i].Y / 2, sizes[i].X, sizes[i].Y), delegates[i]));
+                break;
+            }
+            default:
+            {
+                // A Repeater's delegates go one after another along a Row or Column parent, in cells of a Grid
+                // parent, else at their own x and y.
+                var parent = item.Parent is { } p ? Document[p] : null;
+                var spacing = parent is null ? 0 : Number(parent.Id, "spacing");
+                double at = 0;
+                var columns = parent?.TypeName == "Grid" ? Math.Max(1, (int)Number(parent.Id, "columns", 4)) : 0;
+                var (cellW, cellH) = (sizes.Select(s => s.X).DefaultIfEmpty().Max(), sizes.Select(s => s.Y).DefaultIfEmpty().Max());
+                for (var i = 0; i < delegates.Count; i++)
+                {
+                    var size = sizes[i];
+                    Rect cell;
+                    switch (parent?.TypeName)
+                    {
+                        case "Row" or "RowLayout":
+                            cell = new Rect(at, 0, size.X, size.Y);
+                            at += size.X + spacing;
+                            break;
+                        case "Column" or "ColumnLayout":
+                            cell = new Rect(0, at, size.X, size.Y);
+                            at += size.Y + spacing;
+                            break;
+                        case "Grid":
+                            cell = new Rect(i % columns * (cellW + spacing), i / columns * (cellH + spacing), size.X, size.Y);
+                            break;
+                        default:
+                        {
+                            var own = delegates[i].Geometry(file.RootId);
+                            cell = new Rect(own.X, own.Y, size.X, size.Y);
+                            break;
+                        }
+                    }
+                    cells.Add((cell, delegates[i]));
+                }
+                break;
+            }
+        }
+        var (scrollX, scrollY) = (Number(id, "contentX"), Number(id, "contentY"));
+        if (item.TypeName != "Repeater" && (scrollX != 0 || scrollY != 0))
+            for (var i = 0; i < cells.Count; i++)
+                cells[i] = (cells[i].Item1 with { X = cells[i].Item1.X - scrollX, Y = cells[i].Item1.Y - scrollY }, cells[i].Item2);
+        return cells;
+    }
+
+    // ---- Loader and StackView ----
+
+    private readonly Dictionary<ItemId, SceneLayout?> _loaded = new();
+
+    /// <summary>The property a running StackView's top page is kept in, as what <see cref="Loaded"/> loads.</summary>
+    public const string StackTop = "__stackTop";
+
+    /// <summary>What a Loader or StackView shows: a QML file of the project (<c>source: "Page2.qml"</c>) or a
+    /// <c>Component</c> the file keeps (<c>sourceComponent: card</c>), filling the item when it has a size. Null when
+    /// there is nothing to show.</summary>
+    public SceneLayout? Loaded(ItemId id)
+    {
+        if (_loaded.TryGetValue(id, out var cached))
+            return cached;
+        _loaded[id] = null;
+        var item = Document[id];
+        if (Depth >= 4)
+            return null;
+        var spec = item.TypeName switch
+        {
+            "Loader" when Bool(id, "active", true) => Spec(id, "sourceComponent") ?? Spec(id, "source"),
+            "StackView" => Raw(id, StackTop) is string top ? top : Spec(id, "initialItem"),
+            _ => null,
+        };
+        var loaded = spec is { Length: > 0 } ? LoadPage(id, spec) : null;
+        _loaded[id] = loaded;
+        return loaded;
+    }
+
+    private readonly Dictionary<(ItemId, string), SceneLayout?> _pages = new();
+
+    /// <summary>A page a StackView showed before, such as the one a transition slides out, at the view's size.</summary>
+    public SceneLayout? LoadedPage(ItemId id, string spec)
+    {
+        if (!_pages.TryGetValue((id, spec), out var page))
+            _pages[(id, spec)] = page = Depth >= 4 ? null : LoadPage(id, spec);
+        return page;
+    }
+
+    private SceneLayout? LoadPage(ItemId id, string spec)
+    {
+        if (LoadSource(spec) is not { } file)
+            return null;
+        var size = Geometry(id);
+        var values = new Dictionary<(ItemId, string), object?>();
+        if (size.Width > 0 && size.Height > 0)
+        {
+            values[(file.RootId, "width")] = size.Width;
+            values[(file.RootId, "height")] = size.Height;
+        }
+        var loaded = new SceneLayout(file, null, Bindings, Metrics, new FixedValues(values))
+        {
+            Depth = Depth + 1, ParentSize = new Vec2(size.Width, size.Height), Outer = this,
+        };
+        return loaded;
+    }
+
+    /// <summary>What a property names to load: its value when it is text, else the name it is bound to.</summary>
+    public string? Spec(ItemId id, string prop) =>
+        Get(id, prop) is string { Length: > 0 } text ? text
+        : Document.Value(id, prop, State) is PropValue.Binding b ? b.Source.Trim() : null;
+
+    /// <summary>A file to load: <c>Page2.qml</c> or <c>Page2</c> for a project component, or a kept Component's id.</summary>
+    public SceneDocument? LoadSource(string spec)
+    {
+        spec = Qml.QmlReader.StringLiteral(spec) ?? spec.Trim();
+        var name = spec.EndsWith(".qml", StringComparison.OrdinalIgnoreCase)
+            ? Path.GetFileNameWithoutExtension(spec.Replace('\\', '/').Split('/')[^1])
+            : spec;
+        if (Views.ComponentText(Document, name) is { } text)
+        {
+            if (!_delegates.TryGetValue(text, out var parsed))
+            {
+                try
+                {
+                    parsed = Qml.QmlReader.Load(Document.Header + text, Document.Types);
+                }
+                catch (Exception e) when (e is Qml.QmlSyntaxException or Qml.QmlLoadException)
+                {
+                    parsed = null;
+                }
+                _delegates[text] = parsed;
+            }
+            return parsed;
+        }
+        return Document.Types.Source(name)?.Document(Document.Types);
+    }
+
+    /// <summary>Items whose children or delegates scroll: Flickable, ScrollView, ListView and GridView.</summary>
+    public static bool Scrolls(string typeName) => typeName is "Flickable" or "ScrollView" or "ListView" or "GridView";
+
+    /// <summary>How big what a scrolling item shows is: <c>contentWidth</c> and <c>contentHeight</c> when set, else
+    /// the extent of its children or delegates, unscrolled.</summary>
+    public Vec2 ScrollExtent(ItemId id)
+    {
+        var item = Document[id];
+        var (scrollX, scrollY) = (Number(id, "contentX"), Number(id, "contentY"));
+        double w = 0, h = 0;
+        if (Views.IsView(item.TypeName))
+        {
+            foreach (var (cell, _) in ViewCells(id))
+            {
+                w = Math.Max(w, cell.X + cell.Width + scrollX);
+                h = Math.Max(h, cell.Y + cell.Height + scrollY);
+            }
+        }
+        else
+        {
+            foreach (var child in item.Children)
+            {
+                if (Document[child] is var c && (!IsVisual(c) || Popups.IsPopup(c.TypeName)))
+                    continue;
+                var r = Geometry(child);
+                w = Math.Max(w, r.X + r.Width + scrollX);
+                h = Math.Max(h, r.Y + r.Height + scrollY);
+            }
+        }
+        var (cw, ch) = (Number(id, "contentWidth", -1), Number(id, "contentHeight", -1));
+        return new Vec2(cw >= 0 ? cw : w, ch >= 0 ? ch : h);
+    }
+
+    // ---- Component instances ----
+
+    private readonly Dictionary<ItemId, SceneLayout?> _instances = new();
+    private readonly Dictionary<string, Vec2> _componentSizes = new();
+
+    /// <summary>How many component files deep this layout is; instances stop at four, so a component that
+    /// holds itself ends.</summary>
+    public int Depth { get; private init; }
+
+    /// <summary>The layout of a project component instance's file as the instance shows it: at the instance's
+    /// size, with the values the instance sets. Null for an item that is not an instance.</summary>
+    public SceneLayout? Instance(ItemId id)
+    {
+        if (_instances.TryGetValue(id, out var cached))
+            return cached;
+        _instances[id] = null;
+        var item = Document[id];
+        if (Depth >= 4 || Document.Types.Source(item.TypeName) is not { } source
+            || source.Document(Document.Types) is not { } file || Document.Types.Get(item.TypeName) is not { } type)
+            return null;
+        var root = file.RootId;
+        var size = Geometry(id);
+        var values = new Dictionary<(ItemId, string), object?>
+        {
+            [(root, "width")] = size.Width,
+            [(root, "height")] = size.Height,
+        };
+        foreach (var spec in type.Props)
+        {
+            if (GeometryProps.Contains(spec.Name) || spec.Name is "z" || spec.Name.StartsWith("anchors.", StringComparison.Ordinal)
+                || spec.Name.StartsWith("Layout.", StringComparison.Ordinal) || !HasOwn(id, spec.Name))
+                continue;
+            var value = Get(id, spec.Name);
+            if (Components.AliasTarget(file, spec.Name) is var (target, prop))
+                values[(target, prop)] = value;
+            else
+                values[(root, spec.Name)] = value;
+        }
+        var layout = new SceneLayout(file, null, Bindings, Metrics, new FixedValues(values)) { Depth = Depth + 1 };
+        _instances[id] = layout;
+        return layout;
+    }
 
     /// <summary>Problems found while evaluating, such as a binding that failed. For the Issues view.</summary>
     public List<string> Problems { get; } = [];
@@ -87,6 +403,9 @@ public sealed class SceneLayout
         var key = (id, prop);
         if (_values.TryGetValue(key, out var cached))
             return cached;
+        // A logic helper's outputs follow its inputs.
+        if (Document.Get(id) is { } helper && LogicHelpers.IsOutput(helper.TypeName, prop))
+            return LogicHelpers.Compute(helper.TypeName, prop, input => Raw(id, input));
         if (!_evaluating.Add(key))
             return null; // A binding loop: Qt reports it and leaves the value unset.
         try
@@ -109,7 +428,7 @@ public sealed class SceneLayout
         if (item is null)
             return null;
         var kind = Document.Types.Get(item.TypeName)?.Prop(prop)?.Kind;
-        if (Document.Value(id, prop, State) is { } value)
+        if ((Animated(id, prop) ?? Document.Value(id, prop, State)) is { } value)
             return value is PropValue.Binding b ? Convert(Evaluate(id, b.Source), kind) : Plain(value);
         if (item.Custom.FirstOrDefault(c => c.Name == prop) is { } custom)
         {
@@ -243,8 +562,11 @@ public sealed class SceneLayout
         if (id == Document.RootId)
         {
             var size = OwnSize(id, null, null);
-            var w = size.X > 0 ? size.X : item.TypeName is "Window" or "ApplicationWindow" ? 640 : size.X;
-            var h = size.Y > 0 ? size.Y : item.TypeName is "Window" or "ApplicationWindow" ? 480 : size.Y;
+            // `anchors.fill: parent` on the root fills its stand-in parent.
+            var fill = ParentSize is { } holder && Document.BaseValue(id, "anchors.fill") is PropValue.Binding { Source: var target } && target.Trim() == "parent"
+                ? holder : (Vec2?)null;
+            var w = size.X > 0 ? size.X : fill?.X ?? (item.TypeName is "Window" or "ApplicationWindow" ? 640 : size.X);
+            var h = size.Y > 0 ? size.Y : fill?.Y ?? (item.TypeName is "Window" or "ApplicationWindow" ? 480 : size.Y);
             return new Rect(0, 0, w, h);
         }
         var parent = Document[item.Parent!.Value];
@@ -256,7 +578,35 @@ public sealed class SceneLayout
         }
         var (x, width) = Axis(id, horizontal: true);
         var (y, height) = Axis(id, horizontal: false);
+        // A Flickable's children move with its content.
+        if (Scrolls(parent.TypeName))
+        {
+            x -= Number(parent.Id, "contentX");
+            y -= Number(parent.Id, "contentY");
+        }
+        // A popup's children sit in its content area, below a dialog's title.
+        if (Popups.IsPopup(parent.TypeName))
+        {
+            var (l, t, _, _) = Popups.Insets(this, parent.Id);
+            if (!Anchored(id, horizontal: true))
+                x += l;
+            if (!Anchored(id, horizontal: false))
+                y += t;
+        }
         return new Rect(x, y, width, height);
+    }
+
+    /// <summary>Whether anchors, a positioner or a layout place the item along an axis, so moving it there by
+    /// setting x or y would do nothing.</summary>
+    public bool PlacedOnAxis(ItemId id, bool horizontal) =>
+        Document[id].Parent is not { } parent || Positioners.Contains(Document[parent].TypeName) || Anchored(id, horizontal);
+
+    private bool Anchored(ItemId id, bool horizontal)
+    {
+        bool Has(string a) => Document.Value(id, $"anchors.{a}", State) is not null;
+        return Has("fill") || Has("centerIn") || (horizontal
+            ? Has("left") || Has("right") || Has("horizontalCenter")
+            : Has("top") || Has("bottom") || Has("verticalCenter") || Has("baseline"));
     }
 
     /// <summary>Position and size along one axis, from anchors or the item's own values.</summary>
@@ -332,9 +682,9 @@ public sealed class SceneLayout
         {
             var size = Geometry(target);
             r = size with { X = 0, Y = 0 };
-            // Containers keep children inside their padding.
-            var pad = Padding(target);
-            r = new Rect(pad, pad, Math.Max(0, r.Width - 2 * pad), Math.Max(0, r.Height - 2 * pad));
+            // Containers keep children inside their padding; a popup, inside its content area.
+            var (l, t, rr, b) = Popups.IsPopup(Document[target].TypeName) ? Popups.Insets(this, target) : (0, 0, 0, 0);
+            r = new Rect(l, t, Math.Max(0, r.Width - l - rr), Math.Max(0, r.Height - t - b));
         }
         else if (Document.Get(target)?.Parent == parent)
             r = Geometry(target);
@@ -346,8 +696,6 @@ public sealed class SceneLayout
         }
         return horizontal ? (r.X, r.Right) : (r.Y, r.Bottom);
     }
-
-    private static double Padding(ItemId id) => 0;
 
     private double OwnSizeAlong(ItemId id, bool horizontal)
     {
@@ -383,37 +731,107 @@ public sealed class SceneLayout
     }
 
     /// <summary>Qt's implicit size: what the item's content needs.</summary>
+    /// <summary>The text a Text, Label or TextEdit shows, with the ranges its rich text or Markdown styles.</summary>
+    public Styled DisplayText(ItemId id)
+    {
+        var text = Text(id, "text");
+        if (Document.Get(id) is not { TypeName: "Text" or "Label" or "TextEdit" })
+            return new Styled(text, []);
+        return RichText.Format(text, Text(id, "textFormat")) ?? new Styled(text, []);
+    }
+
     public Vec2 Implicit(ItemId id, double? width = null)
     {
         var item = Document[id];
         switch (item.TypeName)
         {
-            case "Text" or "Label":
+            case "Text" or "Label" or "TextInput" or "TextEdit":
             {
                 var wrap = Text(id, "wrapMode") is not ("" or "NoWrap") ? width : null;
-                return Metrics.MeasureText(Text(id, "text"), Style(id), wrap);
+                // An empty input is still a line high, so there is somewhere to type.
+                var text = DisplayText(id).Text;
+                return Metrics.MeasureText(text.Length == 0 && item.TypeName is "TextInput" or "TextEdit" ? " " : text, Style(id), wrap);
             }
-            case "Image":
+            case "Image" or "AnimatedImage" or "BorderImage":
                 return Metrics.ImageSize(Text(id, "source")) ?? default;
-            case "Button":
+            case "PageIndicator":
+                return new Vec2(Math.Max(0, Number(id, "count")) * 20, 20);
+            case "Repeater":
             {
-                var t = Metrics.MeasureText(Text(id, "text"), Style(id), null);
-                return new Vec2(t.X + 24, Math.Max(40, t.Y + 12));
+                // As big as its delegates reach.
+                double right = 0, bottom = 0;
+                foreach (var (cell, _) in ViewCells(id))
+                {
+                    right = Math.Max(right, cell.Right);
+                    bottom = Math.Max(bottom, cell.Bottom);
+                }
+                return new Vec2(right, bottom);
             }
-            case "CheckBox" or "Switch":
+            case "GroupItem":
             {
-                var t = Metrics.MeasureText(Text(id, "text"), Style(id), null);
-                return new Vec2(t.X + (item.TypeName == "Switch" ? 60 : 40), 40);
+                // A Group is as big as its children reach.
+                double right = 0, bottom = 0;
+                foreach (var child in item.Children.Where(c => IsVisual(Document[c])))
+                {
+                    var size = OwnSize(child, null, null);
+                    right = Math.Max(right, RawNumber(child, "x") + size.X);
+                    bottom = Math.Max(bottom, RawNumber(child, "y") + size.Y);
+                }
+                return new Vec2(right, bottom);
             }
-            case "TextField":
-                return new Vec2(200, 40);
-            case "Slider":
-                return new Vec2(200, 40);
-            case "ProgressBar":
-                return new Vec2(200, 6);
             case "Row" or "RowLayout" or "Column" or "ColumnLayout" or "Flow" or "Grid":
                 return ContentSize(id);
+            case "Menu":
+            {
+                // Menus are 200 wide in Qt's styles, as tall as their items.
+                var height = LaidOutChildren(id).Sum(c => OwnSize(c, null, null).Y);
+                return new Vec2(200, height);
+            }
+            case "MenuSeparator":
+                return new Vec2(200, 13);
+            case "Popup" or "Dialog" or "Drawer" or "ToolTip":
+            {
+                // As big as the content, plus padding, a dialog's title and its buttons.
+                double right = 0, bottom = 0;
+                foreach (var child in item.Children.Where(c => IsVisual(Document[c])))
+                {
+                    var size = OwnSize(child, null, null);
+                    right = Math.Max(right, (Anchored(child, true) ? 0 : RawNumber(child, "x")) + size.X);
+                    bottom = Math.Max(bottom, (Anchored(child, false) ? 0 : RawNumber(child, "y")) + size.Y);
+                }
+                if (item.TypeName == "ToolTip")
+                {
+                    var text = Metrics.MeasureText(Text(id, "text"), Style(id), null);
+                    right = Math.Max(right, text.X);
+                    bottom = Math.Max(bottom, text.Y);
+                }
+                var (l, t, r, b) = Popups.Insets(this, id);
+                if (item.TypeName == "ToolTip")
+                    (l, t, r, b) = (6, 4, 6, 4);
+                var w = right + l + r;
+                if (item.TypeName == "Dialog")
+                {
+                    var buttons = Popups.Buttons(this, id).Count;
+                    w = Math.Max(w, Math.Max(Metrics.MeasureText(Text(id, "title"), Style(id), null).X + 2 * l, buttons * 96 + Popups.Padding + 4));
+                }
+                return new Vec2(w, bottom + t + b);
+            }
+            case var type when ControlMetrics.ImplicitSize(type, 0) is not null:
+            {
+                var text = ControlMetrics.HasText(type) ? Metrics.MeasureText(Text(id, "text"), Style(id), null).X : 0;
+                return ControlMetrics.ImplicitSize(type, text)!.Value;
+            }
             default:
+                // A project component is as big as its file's root.
+                if (Document.Types.Source(item.TypeName) is { } source && Depth < 4 && source.Document(Document.Types) is { } file)
+                {
+                    if (!_componentSizes.TryGetValue(item.TypeName, out var size))
+                    {
+                        var r = new SceneLayout(file, null, Bindings, Metrics) { Depth = Depth + 1 }.Geometry(file.RootId);
+                        _componentSizes[item.TypeName] = size = new Vec2(r.Width, r.Height);
+                    }
+                    return size;
+                }
                 return default;
         }
     }
@@ -495,6 +913,39 @@ public sealed class SceneLayout
                     _placedByParent[children[i]] = horizontal ? new Rect(pos, 0, s.X, s.Y) : new Rect(0, pos, s.X, s.Y);
                     pos += (horizontal ? s.X : s.Y) + spacing;
                 }
+                break;
+            }
+            case "Menu":
+            {
+                // Items stacked, each the menu's width.
+                double pos = 0;
+                foreach (var (child, size) in children.Zip(sizes))
+                {
+                    _placedByParent[child] = new Rect(0, pos, bounds.Width, size.Y);
+                    pos += size.Y;
+                }
+                break;
+            }
+            case "SwipeView":
+            {
+                // Pages side by side, each the view's size, scrolled to the current one.
+                var vertical = Text(parentId, "orientation") == "Qt.Vertical";
+                var current = Number(parentId, "currentIndex");
+                for (var i = 0; i < children.Count; i++)
+                {
+                    var offset = i - current;
+                    _placedByParent[children[i]] = vertical
+                        ? new Rect(0, offset * bounds.Height, bounds.Width, bounds.Height)
+                        : new Rect(offset * bounds.Width, 0, bounds.Width, bounds.Height);
+                }
+                break;
+            }
+            case "TabBar":
+            {
+                // Tabs share the bar's width equally.
+                var each = bounds.Width / children.Count;
+                for (var i = 0; i < children.Count; i++)
+                    _placedByParent[children[i]] = new Rect(i * each, 0, each, bounds.Height);
                 break;
             }
             case "Flow":

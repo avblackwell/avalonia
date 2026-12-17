@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesignStudio.Studio.ViewModels"
+        x:Class="DesignStudio.Studio.Views.NewFileWindow"
+        x:DataType="vm:NewFileViewModel"
+        Title="New File" Width="560" Height="440" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <TextBlock Text="{Binding Error}" Foreground="#e05252" VerticalAlignment="Center" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Content="Create" Command="{Binding CreateCommand}" IsDefault="True" Classes="accent" />
+    </StackPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <TextBlock Text="Name" Classes="dim" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <TextBox Text="{Binding Name}" />
+    </DockPanel>
+    <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:FileTemplateEntry">
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Description}" Classes="dim" FontSize="11" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

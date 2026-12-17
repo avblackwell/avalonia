@@ -32,9 +32,15 @@ public abstract record Op
     /// <summary>Undoes renaming an item whose name was made up on loading.</summary>
     public sealed record ReplaceName(ItemId Id, string Name) : Op;
     public sealed record SetEditorFlags(ItemId Id, EditorFlags Flags) : Op;
+    /// <summary>Sets or clears an item's annotation.</summary>
+    public sealed record SetAnnotation(ItemId Id, Annotation? Annotation) : Op;
+    /// <summary>Sets or clears the file's annotation, kept on the root.</summary>
+    public sealed record SetFileAnnotation(FileAnnotation? Annotation) : Op;
     public sealed record SetCustomProperties(ItemId Id, IReadOnlyList<CustomProperty> Properties) : Op;
     /// <summary>Replaces the members kept as text on an item: handlers, functions and objects the editor does not model.</summary>
     public sealed record SetPreserved(ItemId Id, IReadOnlyList<string> Members) : Op;
+    /// <summary>Replaces one member kept as code, such as a Timeline, keeping its place in the file.</summary>
+    public sealed record ReplacePreserved(ItemId Id, string Old, string New) : Op;
     public sealed record AddState(State State, int Index) : Op;
     /// <summary>Fails while another state extends it or it is the default state.</summary>
     public sealed record RemoveState(StateId Id) : Op;
@@ -201,6 +207,20 @@ public sealed partial class SceneDocument
                 Header = header.Header;
                 return new Op.SetHeader(old);
             }
+            case Op.SetAnnotation annotation:
+            {
+                var item = Require(annotation.Id);
+                var old = item.Annotation;
+                item.Annotation = annotation.Annotation is { IsEmpty: false } a ? a : null;
+                return new Op.SetAnnotation(item.Id, old);
+            }
+            case Op.SetFileAnnotation file:
+            {
+                var root = Require(RootId);
+                var old = root.FileAnnotation;
+                root.FileAnnotation = file.Annotation is { IsEmpty: false } a ? a : null;
+                return new Op.SetFileAnnotation(old);
+            }
             case Op.SetEditorFlags flags:
             {
                 var item = Require(flags.Id);
@@ -223,6 +243,17 @@ public sealed partial class SceneDocument
                 item.Preserved.Clear();
                 item.Preserved.AddRange(preserved.Members);
                 return new Op.SetPreserved(item.Id, old);
+            }
+            case Op.ReplacePreserved replace:
+            {
+                var item = Require(replace.Id);
+                var index = item.Preserved.IndexOf(replace.Old);
+                if (index < 0)
+                    throw new OpException("the code to replace is not on the item");
+                item.Preserved[index] = replace.New;
+                if (item.Slots is { } slots)
+                    item.Slots = slots.Select(slot => slot == new Qml.Slot.Preserved(replace.Old) ? new Qml.Slot.Preserved(replace.New) : slot).ToList();
+                return new Op.ReplacePreserved(item.Id, replace.New, replace.Old);
             }
             case Op.AddState add:
             {

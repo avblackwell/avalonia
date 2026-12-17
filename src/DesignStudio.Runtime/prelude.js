@@ -1,7 +1,14 @@
 // QML's helpers that bindings commonly use. Colors are passed as "#aarrggbb" strings.
 "use strict";
-var qsTr = function (text) { return String(text); };
-var qsTrId = function (id) { return String(id); };
+// The previewed language's translations, by source text or id; the editor sets them.
+var __translations = {};
+var __translate = function (key) {
+    var t = Object.prototype.hasOwnProperty.call(__translations, key) ? __translations[key] : undefined;
+    return t === undefined ? String(key) : t;
+};
+var qsTr = function (text) { return __translate(text); };
+var qsTrId = function (id) { return __translate(id); };
+var qsTranslate = function (context, text) { return __translate(text); };
 var QT_TR_NOOP = function (text) { return text; };
 
 Object.defineProperty(String.prototype, "arg", {
@@ -69,7 +76,18 @@ var Qt = (function () {
         platform: { os: "linux" },
         // Enums designs read as values.
         AlignLeft: 1, AlignRight: 2, AlignHCenter: 4, AlignTop: 32, AlignBottom: 64, AlignVCenter: 128, AlignCenter: 132,
-        Horizontal: 1, Vertical: 2
+        Horizontal: 1, Vertical: 2,
+        Key_Escape: 0x01000000, Key_Tab: 0x01000001, Key_Backspace: 0x01000003, Key_Return: 0x01000004,
+        Key_Enter: 0x01000005, Key_Delete: 0x01000007, Key_Home: 0x01000010, Key_End: 0x01000011,
+        Key_Left: 0x01000012, Key_Up: 0x01000013, Key_Right: 0x01000014, Key_Down: 0x01000015,
+        Key_Space: 0x20, Key_0: 0x30, Key_1: 0x31, Key_2: 0x32, Key_3: 0x33, Key_4: 0x34, Key_5: 0x35,
+        Key_6: 0x36, Key_7: 0x37, Key_8: 0x38, Key_9: 0x39,
+        Key_A: 0x41, Key_B: 0x42, Key_C: 0x43, Key_D: 0x44, Key_E: 0x45, Key_F: 0x46, Key_G: 0x47, Key_H: 0x48,
+        Key_I: 0x49, Key_J: 0x4a, Key_K: 0x4b, Key_L: 0x4c, Key_M: 0x4d, Key_N: 0x4e, Key_O: 0x4f, Key_P: 0x50,
+        Key_Q: 0x51, Key_R: 0x52, Key_S: 0x53, Key_T: 0x54, Key_U: 0x55, Key_V: 0x56, Key_W: 0x57, Key_X: 0x58,
+        Key_Y: 0x59, Key_Z: 0x5a,
+        LeftButton: 1, RightButton: 2, MiddleButton: 4,
+        NoModifier: 0, ShiftModifier: 0x02000000, ControlModifier: 0x04000000, AltModifier: 0x08000000
     };
 })();
 

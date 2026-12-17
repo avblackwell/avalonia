@@ -2,15 +2,29 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DesignStudio.Studio.ViewModels"
         xmlns:c="using:DesignStudio.Studio.Controls"
+        xmlns:v="using:DesignStudio.Studio.Views"
+        xmlns:proj="using:DesignStudio.Scene.Projects"
+        xmlns:ev="using:DesignStudio.Scene.Eval"
+        xmlns:rt="using:DesignStudio.Runtime"
         x:Class="DesignStudio.Studio.Views.MainWindow"
         x:Name="Root"
         x:DataType="vm:EditorViewModel"
         Title="{Binding Title}"
         Width="1400" Height="860"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="40"
         WindowStartupLocation="CenterScreen">
 
   <Window.KeyBindings>
+    <KeyBinding Gesture="F8" Command="{Binding ContinueCommand}" />
+    <KeyBinding Gesture="F10" Command="{Binding StepOverCommand}" />
+    <KeyBinding Gesture="F11" Command="{Binding StepIntoCommand}" />
+    <KeyBinding Gesture="Shift+F11" Command="{Binding StepOutCommand}" />
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
+    <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Tab" Command="{Binding NextTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding PreviousTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+N" Command="{Binding NewProjectCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
@@ -18,67 +32,218 @@
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Delete" Command="{Binding DeleteCommand}" />
+    <KeyBinding Gesture="Ctrl+C" Command="{Binding CopyCommand}" />
+    <KeyBinding Gesture="Ctrl+X" Command="{Binding CutCommand}" />
+    <KeyBinding Gesture="Ctrl+V" Command="{Binding PasteCommand}" />
+    <KeyBinding Gesture="Ctrl+D" Command="{Binding DuplicateCommand}" />
+    <KeyBinding Gesture="Ctrl+A" Command="{Binding SelectAllCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding ZoomResetCommand}" />
     <KeyBinding Gesture="F5" Command="{Binding TogglePlayCommand}" />
   </Window.KeyBindings>
 
+  <LayoutTransformControl Name="ScaleRoot">
   <DockPanel>
-    <Menu DockPanel.Dock="Top">
-      <MenuItem Header="_File">
-        <MenuItem Header="_New" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
-        <MenuItem Header="_Open…" Command="{Binding OpenCommand}" InputGesture="Ctrl+O" />
-        <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
-        <MenuItem Header="Save _As…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
-        <Separator />
-        <MenuItem Header="E_xit" Click="OnExit" />
-      </MenuItem>
-      <MenuItem Header="_Edit">
-        <MenuItem Header="_Undo" Command="{Binding UndoCommand}" InputGesture="Ctrl+Z" />
-        <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGesture="Ctrl+Shift+Z" />
-        <Separator />
-        <MenuItem Header="_Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
-      </MenuItem>
-      <MenuItem Header="_Run">
-        <MenuItem Header="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" InputGesture="F5" />
-      </MenuItem>
-      <MenuItem Header="_View">
-        <MenuItem Header="Zoom _In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
-        <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
-        <MenuItem Header="_100%" Command="{Binding ZoomResetCommand}" InputGesture="Ctrl+D1" />
-      </MenuItem>
-    </Menu>
-
-    <!-- Toolbar -->
-    <Border DockPanel.Dock="Top" Padding="6,4" BorderThickness="0,0,0,1" BorderBrush="#30808080">
-      <StackPanel Orientation="Horizontal" Spacing="4">
-        <Button Classes="flat" Content="New" Command="{Binding NewCommand}" ToolTip.Tip="New (Ctrl+N)" />
-        <Button Classes="flat" Content="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Open (Ctrl+O)" />
-        <Button Classes="flat" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
-        <Button Classes="flat" Content="↶ Undo" Command="{Binding UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)" />
-        <Button Classes="flat" Content="↷ Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Redo (Ctrl+Shift+Z)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
-        <Button Classes="flat" Content="✕ Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
-        <Button Classes="flat" Content="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Run the design on the canvas (F5)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
-        <Button Classes="flat" Content="−" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" />
-        <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
-        <Button Classes="flat" Content="+" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in" />
-        <Button Classes="flat" Content="100%" Command="{Binding ZoomResetCommand}" />
-      </StackPanel>
-    </Border>
-
-    <!-- Status bar -->
-    <Border DockPanel.Dock="Bottom" Padding="8,3" BorderThickness="0,1,0,0" BorderBrush="#30808080">
+    <!-- Title bar: the menus, then the open files as tabs, as in Figma. -->
+    <!-- Title bar, as Figma's desktop app: home, the open files as tabs, the list of open files and the window's
+         buttons. Dragging the empty part moves the window; double-clicking it maximises. -->
+    <Border DockPanel.Dock="Top" Classes="titlebar" x:Name="TitleBar" PointerPressed="OnTitleBarPressed" DoubleTapped="OnTitleBarDoubleTapped">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Text="{Binding SelectionText}" Classes="dim" />
-        <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+        <Button DockPanel.Dock="Left" Classes="home" x:Name="HomeButton" Command="{Binding WelcomeCommand}" ToolTip.Tip="Home">
+          <c:Icon Kind="house" />
+        </Button>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Classes="titleIcon" ToolTip.Tip="Open files">
+            <c:Icon Kind="chevron-down" Size="14" />
+            <Button.Flyout>
+              <MenuFlyout ItemsSource="{Binding Tabs}" Placement="BottomEdgeAlignedRight">
+                <MenuFlyout.ItemContainerTheme>
+                  <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:FileTab">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="Command" Value="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SwitchTabCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding}" />
+                  </ControlTheme>
+                </MenuFlyout.ItemContainerTheme>
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Border Classes="windowButtons" x:Name="WindowButtons">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="windowButton" Click="OnMinimize" ToolTip.Tip="Minimise"><c:Icon Kind="minus" Size="14" StrokeThickness="2" /></Button>
+              <Button Classes="windowButton" Click="OnMaximize" ToolTip.Tip="Maximise"><c:Icon Kind="square" Size="11" StrokeThickness="2.2" /></Button>
+              <Button Classes="windowButton" Click="OnExit" ToolTip.Tip="Close"><c:Icon Kind="x" Size="14" StrokeThickness="2" /></Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal">
+            <ItemsControl x:Name="FileTabs" ItemsSource="{Binding Tabs}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FileTab">
+                  <Border Classes="fileTab" Classes.active="{Binding IsActive}" ToolTip.Tip="{Binding ToolTip}">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Classes="fileTabClose" ToolTip.Tip="Close (Ctrl+W)"
+                              Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).CloseTabCommand}" CommandParameter="{Binding}">
+                        <c:Icon Kind="x" Size="12" StrokeThickness="2" />
+                      </Button>
+                      <Button Classes="fileTabName" Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SwitchTabCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <c:Icon Classes="fileTabIcon" Kind="pen-tool" Size="15" />
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <Ellipse Classes="fileTabDirty" Width="6" Height="6" IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="fileTabNew" Command="{Binding NewCommand}" ToolTip.Tip="New file (Ctrl+N)">
+              <c:Icon Kind="plus" Size="15" />
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
       </DockPanel>
     </Border>
 
+    <!-- Navigation bar, as Figma's: the main menu under the logo, then the panels. -->
+    <Border DockPanel.Dock="Left" Classes="rail">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center">
+          <Button Classes="railLogo" x:Name="MainMenuButton" ToolTip.Tip="Main menu">
+            <c:Icon Kind="pen-tool" Size="18" />
+            <Button.Flyout>
+              <MenuFlyout Placement="RightEdgeAlignedTop">
+              <MenuItem Header="_File">
+                <MenuItem Header="_Welcome" Command="{Binding WelcomeCommand}" />
+                <Separator />
+                <MenuItem Header="New _Project…" Command="{Binding NewProjectCommand}" InputGesture="Ctrl+Shift+N" />
+                <MenuItem Header="New _File…" Command="{Binding NewFileCommand}" />
+                <MenuItem Header="_New Untitled" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
+                <MenuItem Header="_Open…" Command="{Binding OpenCommand}" InputGesture="Ctrl+O" />
+                <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
+                <MenuItem Header="Save _As…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+                <MenuItem Header="_Close File" Command="{Binding CloseTabCommand}" InputGesture="Ctrl+W" />
+                <Separator />
+                <MenuItem Header="_Generate Build Files (CMake, Python)" Command="{Binding GenerateBuildFilesCommand}" />
+                <Separator />
+                <MenuItem Header="E_xit" Click="OnExit" />
+              </MenuItem>
+              <MenuItem Header="_Edit">
+                <MenuItem Header="_Undo" Command="{Binding UndoCommand}" InputGesture="Ctrl+Z" />
+                <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGesture="Ctrl+Shift+Z" />
+                <Separator />
+                <MenuItem Header="Cu_t" Command="{Binding CutCommand}" InputGesture="Ctrl+X" />
+                <MenuItem Header="_Copy" Command="{Binding CopyCommand}" InputGesture="Ctrl+C" />
+                <MenuItem Header="_Paste" Command="{Binding PasteCommand}" InputGesture="Ctrl+V" />
+                <MenuItem Header="D_uplicate" Command="{Binding DuplicateCommand}" InputGesture="Ctrl+D" />
+                <MenuItem Header="Select _All" Command="{Binding SelectAllCommand}" InputGesture="Ctrl+A" />
+                <MenuItem Header="_Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+                <Separator />
+                <MenuItem Header="_Move to Component" Command="{Binding MoveToComponentCommand}" />
+                <MenuItem Header="_Go into Component" Command="{Binding GoIntoComponentCommand}" InputGesture="F2" />
+                <MenuItem Header="Go _Back" Command="{Binding GoBackCommand}" IsEnabled="{Binding CanGoBack}" />
+                <MenuItem Header="E_xtract Component" Command="{Binding ExtractComponentCommand}" />
+                <Separator />
+                <MenuItem Header="Edit _List Model..." Command="{Binding EditListModelCommand}" IsEnabled="{Binding CanEditListModel}" />
+                <MenuItem Header="Edit A_nnotation..." Command="{Binding EditAnnotationCommand}" />
+                <MenuItem Header="Remove Annotation" Command="{Binding RemoveAnnotationCommand}" />
+                <MenuItem Header="Edit _File Annotation..." Command="{Binding EditFileAnnotationCommand}" />
+                <Separator />
+                <MenuItem Header="Pr_eferences..." Command="{Binding PreferencesCommand}" />
+              </MenuItem>
+              <MenuItem Header="_Run">
+                <MenuItem Header="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" InputGesture="F5" />
+                <Separator />
+                <MenuItem Header="_Debug" Command="{Binding StartDebuggingCommand}" />
+                <MenuItem Header="_Continue" Command="{Binding ContinueCommand}" InputGesture="F8" />
+                <MenuItem Header="Step _Over" Command="{Binding StepOverCommand}" InputGesture="F10" />
+                <MenuItem Header="Step _Into" Command="{Binding StepIntoCommand}" InputGesture="F11" />
+                <MenuItem Header="Step O_ut" Command="{Binding StepOutCommand}" InputGesture="Shift+F11" />
+                <MenuItem Header="Stop Debugging" Command="{Binding StopDebuggingCommand}" />
+                <Separator />
+                <MenuItem Header="{Binding RecordLabel}" Command="{Binding ToggleRecordingCommand}" />
+              </MenuItem>
+              <MenuItem Header="_View">
+                <MenuItem Header="Zoom _In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
+                <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
+                <MenuItem Header="_100%" Command="{Binding ZoomResetCommand}" InputGesture="Ctrl+D1" />
+                <Separator />
+                <MenuItem Header="_Workspace">
+                  <MenuItem Header="_Design" Command="{Binding SwitchWorkspaceCommand}" CommandParameter="Design" />
+                  <MenuItem Header="_Animation" Command="{Binding SwitchWorkspaceCommand}" CommandParameter="Animation" />
+                  <MenuItem Header="_Code" Command="{Binding SwitchWorkspaceCommand}" CommandParameter="Code" />
+                  <MenuItem Header="_Basic" Command="{Binding SwitchWorkspaceCommand}" CommandParameter="Basic" />
+                  <Separator />
+                  <MenuItem Header="All _Workspaces" ItemsSource="{Binding WorkspaceChoices}">
+                    <MenuItem.Styles>
+                      <Style Selector="MenuItem > MenuItem" x:DataType="vm:WorkspaceChoice">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="Command" Value="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SwitchWorkspaceCommand}" />
+                        <Setter Property="CommandParameter" Value="{Binding Name}" />
+                      </Style>
+                    </MenuItem.Styles>
+                  </MenuItem>
+                  <Separator />
+                  <MenuItem Header="_Save Layout as New Workspace" Command="{Binding SaveWorkspaceAsCommand}" />
+                  <MenuItem Header="_Reset Current Workspace" Command="{Binding ResetWorkspaceCommand}" />
+                  <MenuItem Header="De_lete Current Workspace" Command="{Binding DeleteWorkspaceCommand}" />
+                  <Separator />
+                  <MenuItem Header="_Manage..." Command="{Binding ManageWorkspacesCommand}" />
+                  <Separator />
+                  <MenuItem Header="_Lock Layout" ToggleType="CheckBox" IsChecked="{Binding LayoutLocked}" />
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Controls _Style" ItemsSource="{Binding ControlStyles}">
+                  <MenuItem.Styles>
+                    <Style Selector="MenuItem > MenuItem" x:DataType="vm:ControlStyleChoice">
+                      <Setter Property="Header" Value="{Binding Label}" />
+                      <Setter Property="Command" Value="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SetControlStyleCommand}" />
+                      <Setter Property="CommandParameter" Value="{Binding Style}" />
+                    </Style>
+                  </MenuItem.Styles>
+                </MenuItem>
+              </MenuItem>
+
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Border Classes="railDivider" />
+          <RadioButton Classes="railItem" GroupName="rail" IsChecked="True" Tag="Navigator" Click="OnRailClick">
+            <StackPanel><Border><c:Icon Kind="file" Size="18" /></Border><TextBlock Text="File" /></StackPanel>
+          </RadioButton>
+          <RadioButton Classes="railItem" GroupName="rail" IsEnabled="False" ToolTip.Tip="Agents are not available yet"
+                       ToolTip.ShowOnDisabled="True">
+            <StackPanel><Border><c:Icon Kind="sparkle" Size="18" /></Border><TextBlock Text="Agents" /></StackPanel>
+          </RadioButton>
+          <RadioButton Classes="railItem" GroupName="rail" Tag="Components" Click="OnRailClick">
+            <StackPanel><Border><c:Icon Kind="circle-plus" Size="18" /></Border><TextBlock Text="Assets" /></StackPanel>
+          </RadioButton>
+          <RadioButton Classes="railItem" GroupName="rail" Tag="Debugger" Click="OnRailClick">
+            <StackPanel><Border><c:Icon Kind="toolbox" Size="18" /></Border><TextBlock Text="Tools" /></StackPanel>
+          </RadioButton>
+          <Border Classes="railDivider" />
+          <RadioButton Classes="railItem" GroupName="rail" Tag="DesignTokens" Click="OnRailClick">
+            <StackPanel><Border><c:Icon Kind="hexagon" Size="18" /></Border><TextBlock Text="Variables" /></StackPanel>
+          </RadioButton>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom" HorizontalAlignment="Center" Spacing="4" Margin="0,0,0,8">
+          <Button Classes="railStatus" Tag="Issues" Click="OnRailClick" ToolTip.Tip="{Binding IssuesText}">
+            <c:Icon Kind="triangle-alert" Size="18" />
+          </Button>
+          <Button Classes="railStatus" Command="{Binding SaveCommand}" ToolTip.Tip="{Binding Status}">
+            <c:Icon Kind="cloud-check" Size="18" />
+          </Button>
+        </StackPanel>
+        <Panel />
+      </DockPanel>
+    </Border>
+
+    <Panel>
     <DockControl x:Name="Docking" InitializeLayout="True" InitializeFactory="True">
       <DockControl.Factory>
         <Factory />
@@ -86,40 +251,81 @@
       <RootDock Id="Root" IsCollapsable="False" DefaultDockable="{Binding #MainLayout}">
         <ProportionalDock x:Name="MainLayout" Id="MainLayout" Orientation="Horizontal">
           <ProportionalDock Id="LeftArea" Orientation="Vertical" Proportion="0.21">
-            <ToolDock Id="NavigatorDock" Alignment="Left">
-              <Tool Id="Navigator" Title="Navigator" CanClose="False">
+            <ToolDock Id="NavigatorDock" GripMode="Hidden" Alignment="Left">
+              <Tool Id="Navigator" Title="File" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                  <DockPanel DockPanel.Dock="Top">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                      <Button Classes="flat" Content="▲" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up" />
-                      <Button Classes="flat" Content="▼" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down" />
+                  <!-- The file's name and folder, then its pages (the design's states) and its layers, as Figma's File panel. -->
+                  <Border DockPanel.Dock="Top" Classes="fileHeader">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Classes="iconButton" Click="OnToggleLeftPanel" ToolTip.Tip="Hide the panels">
+                        <c:Icon Kind="panel-left" />
+                      </Button>
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="fileName" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="dim" Text="{Binding FolderName}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border DockPanel.Dock="Top" Classes="section">
+                    <StackPanel>
+                      <DockPanel Classes="sectionHeader">
+                        <Button DockPanel.Dock="Right" Classes="iconButton" Command="{Binding AddStateCommand}" ToolTip.Tip="Add a state">
+                          <c:Icon Kind="plus" />
+                        </Button>
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                          <c:Icon Kind="chevron-down" Size="11" Classes="dim" />
+                          <TextBlock Text="Pages" Classes="sectionTitle" />
+                        </StackPanel>
+                      </DockPanel>
+                      <ItemsControl ItemsSource="{Binding States}" Margin="8,0,8,8">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:StateChipViewModel">
+                            <Button Classes="pageRow" Classes.current="{Binding IsCurrent}"
+                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).SelectStateCommand}" CommandParameter="{Binding}">
+                              <DockPanel>
+                                <c:Icon DockPanel.Dock="Right" Kind="sparkle" Size="12" Classes="dim" IsVisible="{Binding IsDefault}"
+                                        ToolTip.Tip="The state the design starts in" />
+                                <TextBlock Text="{Binding Name}" />
+                              </DockPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                     </StackPanel>
-                    <Panel />
+                  </Border>
+                  <DockPanel DockPanel.Dock="Top" Classes="sectionHeader">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                      <Button Classes="iconButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up"><c:Icon Kind="arrow-up" /></Button>
+                      <Button Classes="iconButton" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down"><c:Icon Kind="arrow-down" /></Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <c:Icon Kind="chevron-down" Size="11" Classes="dim" />
+                      <TextBlock Text="Layers" Classes="sectionTitle" />
+                    </StackPanel>
                   </DockPanel>
                   <TreeView x:Name="Navigator" ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedNode}">
                     <TreeView.Styles>
                       <Style Selector="TreeViewItem" x:DataType="vm:NavigatorNode">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded}" />
-                        <Setter Property="MinHeight" Value="26" />
                       </Style>
                     </TreeView.Styles>
                     <TreeView.ItemTemplate>
                       <TreeDataTemplate x:DataType="vm:NavigatorNode" ItemsSource="{Binding Children}">
-                        <DockPanel>
-                          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Classes="flat" Content="{Binding IsHidden, Converter={x:Static c:Glyphs.Visibility}}"
-                                    ToolTip.Tip="Show or hide on the canvas"
-                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).ToggleHiddenCommand}"
-                                    CommandParameter="{Binding}" />
-                            <Button Classes="flat" Content="{Binding IsLocked, Converter={x:Static c:Glyphs.Lock}}"
-                                    ToolTip.Tip="Lock or unlock on the canvas"
-                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).ToggleLockedCommand}"
-                                    CommandParameter="{Binding}" />
+                        <DockPanel Classes="layerRow" Classes.component="{Binding IsComponent}" Background="Transparent">
+                          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Classes="rowActions" Classes.pinned="{Binding IsPinned}">
+                            <Button Classes="iconButton" ToolTip.Tip="Lock or unlock on the canvas"
+                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).ToggleLockedCommand}" CommandParameter="{Binding}">
+                              <c:Icon Kind="{Binding IsLocked, Converter={x:Static c:Glyphs.LockIcon}}" Size="14" />
+                            </Button>
+                            <Button Classes="iconButton" ToolTip.Tip="Show or hide on the canvas"
+                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).ToggleHiddenCommand}" CommandParameter="{Binding}">
+                              <c:Icon Kind="{Binding IsHidden, Converter={x:Static c:Glyphs.VisibilityIcon}}" Size="14" />
+                            </Button>
                           </StackPanel>
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{Binding Glyph}" Width="14" TextAlignment="Center" Classes="dim" />
-                            <TextBlock Text="{Binding Name}" />
-                            <TextBlock Text="{Binding TypeName}" Classes="dim" FontSize="11" VerticalAlignment="Center" />
+                          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <c:Icon Classes="layerIcon" Kind="{Binding Icon}" Size="14" />
+                            <TextBlock Classes="layerName" Text="{Binding Name}" Opacity="{Binding IsHidden, Converter={x:Static c:Glyphs.HiddenOpacity}}" />
+                            <c:Icon Kind="message-circle" Size="12" Foreground="#f2c94c" IsVisible="{Binding HasAnnotation}" ToolTip.Tip="{Binding Annotation}" />
                           </StackPanel>
                         </DockPanel>
                       </TreeDataTemplate>
@@ -129,7 +335,7 @@
               </Tool>
             </ToolDock>
             <ProportionalDockSplitter />
-            <ToolDock Id="LibraryDock" Alignment="Left">
+            <ToolDock Id="LibraryDock" GripMode="Hidden" Alignment="Left">
               <Tool Id="Components" Title="Components" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
                   <ScrollViewer>
@@ -160,23 +366,86 @@
                   </ScrollViewer>
                 </DockPanel>
               </Tool>
+              <Tool Id="Assets" Title="Assets" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <DockPanel DockPanel.Dock="Top" Margin="6,4">
+                    <Button DockPanel.Dock="Right" Classes="flat" Content="↻" ToolTip.Tip="Scan the folder again" Command="{Binding RefreshAssetsCommand}" />
+                    <Button DockPanel.Dock="Right" Classes="flat" Content="＋" ToolTip.Tip="Add files to the project" Command="{Binding ImportAssetsCommand}" />
+                    <TextBox Text="{Binding AssetFilter}" PlaceholderText="Filter" Classes="prop" />
+                  </DockPanel>
+                  <ListBox ItemsSource="{Binding Assets}" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:AssetViewModel">
+                        <DockPanel ToolTip.Tip="Double-click to add to the scene" Background="Transparent"
+                                   DoubleTapped="OnAssetDoubleTapped">
+                          <Border DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,8,0" Background="#20808080" CornerRadius="3">
+                            <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                          </Border>
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" />
+                            <TextBlock Classes="dim" FontSize="11">
+                              <Run Text="{Binding Folder}" /><Run Text="  " /><Run Text="{Binding Detail}" />
+                            </TextBlock>
+                          </StackPanel>
+                        </DockPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+              </Tool>
             </ToolDock>
           </ProportionalDock>
           <ProportionalDockSplitter />
           <ProportionalDock Id="CenterArea" Orientation="Vertical">
-            <ToolDock Id="ViewsDock" ActiveDockable="Canvas2D">
+            <ToolDock Id="ViewsDock" GripMode="Hidden" ActiveDockable="Canvas2D">
               <Tool Id="Canvas2D" Title="2D" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                  <ScrollViewer x:Name="CanvasScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#1e1f22">
-                    <Border Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 2 12 0 #60000000">
-                      <c:DesignCanvas x:Name="Canvas"
-                                      Document="{Binding Document}"
-                                      State="{Binding CurrentState}"
-                                      Zoom="{Binding Zoom}"
-                                      Session="{Binding Session}"
-                                      BaseDirectory="{Binding BaseDirectory}" />
+                  <Panel>
+                    <ScrollViewer x:Name="CanvasScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource StudioCanvasBrush}">
+                      <Border Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 1 3 0 #40000000">
+                        <c:DesignCanvas x:Name="Canvas"
+                                        Document="{Binding Document}"
+                                        State="{Binding CurrentState}"
+                                        Zoom="{Binding Zoom}"
+                                        Session="{Binding Session}"
+                                        Timeline="{Binding CanvasTimeline}"
+                                        BaseDirectory="{Binding BaseDirectory}"
+                                        ControlStyle="{Binding ControlStyle}" />
+                      </Border>
+                    </ScrollViewer>
+                    <!-- The tool bar, as Figma's: a pill at the bottom of the canvas. -->
+                    <Border Classes="toolPill" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,16">
+                      <StackPanel Orientation="Horizontal" Spacing="2">
+                        <ToggleButton Classes="tool" IsChecked="True" IsHitTestVisible="False" ToolTip.Tip="Move (V)"><c:Icon Kind="mouse-pointer-2" /></ToggleButton>
+                        <Button Classes="tool" Command="{Binding AddItemCommand}" CommandParameter="Item" ToolTip.Tip="Add an item"><c:Icon Kind="hash" /></Button>
+                        <Button Classes="tool" Command="{Binding AddItemCommand}" CommandParameter="Rectangle" ToolTip.Tip="Add a rectangle"><c:Icon Kind="square" /></Button>
+                        <Button Classes="tool" Command="{Binding AddItemCommand}" CommandParameter="Text" ToolTip.Tip="Add text"><c:Icon Kind="type" /></Button>
+                        <Button Classes="tool" Command="{Binding AddItemCommand}" CommandParameter="Image" ToolTip.Tip="Add an image"><c:Icon Kind="image" /></Button>
+                        <Border Classes="pillDivider" />
+                        <Button Classes="tool" Command="{Binding UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)"><c:Icon Kind="undo-2" /></Button>
+                        <Button Classes="tool" Command="{Binding RedoCommand}" ToolTip.Tip="Redo (Ctrl+Shift+Z)"><c:Icon Kind="redo-2" /></Button>
+                        <Border Classes="pillDivider" />
+                        <ToggleButton Classes="tool" IsChecked="{Binding Snapping}" ToolTip.Tip="Snap to the parent and siblings while moving and resizing (hold Ctrl to skip)"><c:Icon Kind="magnet" /></ToggleButton>
+                        <ToggleButton Classes="tool" Name="SnapAnchorsButton" IsChecked="{Binding SnapAnchors}" IsEnabled="{Binding Snapping}"
+                                      ToolTip.Tip="Snapping with anchors: a moved item is anchored to what it snaps to"><c:Icon Kind="anchor" /></ToggleButton>
+                        <Border Classes="pillDivider" />
+                        <Button Classes="tool" Command="{Binding TogglePlayCommand}" ToolTip.Tip="{Binding PlayLabel}"><c:Icon Kind="play" /></Button>
+                        <ToggleButton Classes="tool text" Name="SimulateButton" Content="{Binding SimulationLabel}" IsChecked="{Binding SimulationRunning}"
+                                      IsVisible="{Binding HasSimulation}" ToolTip.Tip="Run or pause the simulated data: timers and scripts in the project's singletons and dummydata" />
+                        <Border Classes="pillDivider" />
+                        <Button Classes="tool text" Content="{Binding ZoomText}" ToolTip.Tip="Zoom">
+                          <Button.Flyout>
+                            <MenuFlyout Placement="TopEdgeAlignedRight">
+                              <MenuItem Header="Zoom _In" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
+                              <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
+                              <MenuItem Header="Zoom to _100%" Command="{Binding ZoomResetCommand}" InputGesture="Ctrl+D1" />
+                            </MenuFlyout>
+                          </Button.Flyout>
+                        </Button>
+                      </StackPanel>
                     </Border>
-                  </ScrollViewer>
+                    <TextBlock Classes="canvasStatus" Text="{Binding Status}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,24" />
+                  </Panel>
                 </DockPanel>
               </Tool>
               <Tool Id="Code" Title="Code" CanClose="False">
@@ -188,7 +457,8 @@
                         <TextBlock Text="{Binding CodeError}" VerticalAlignment="Center" TextWrapping="Wrap" />
                       </DockPanel>
                     </Border>
-                    <TextBox Classes="code" Text="{Binding CodeText}" CornerRadius="0" BorderThickness="0" />
+                    <TextBlock DockPanel.Dock="Bottom" Classes="dim" FontSize="11" Margin="8,2" Text="{Binding BreakpointsText}" />
+                    <TextBox Classes="code" Name="CodeBox" Text="{Binding CodeText}" CornerRadius="0" BorderThickness="0" KeyDown="OnCodeKeyDown" />
                   </DockPanel>
                 </DockPanel>
               </Tool>
@@ -199,10 +469,10 @@
               </Tool>
             </ToolDock>
             <ProportionalDockSplitter />
-            <ToolDock Id="StatesDock" Alignment="Bottom" Proportion="0.22" ActiveDockable="States">
+            <ToolDock Id="StatesDock" GripMode="Hidden" Alignment="Bottom" Proportion="0.3" ActiveDockable="States">
               <Tool Id="States" Title="States" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                  <Border Padding="8,6" BorderThickness="0,1,0,0" BorderBrush="#30808080">
+                  <Border Padding="8,6" BorderThickness="0,1,0,0" BorderBrush="#30808080" VerticalAlignment="Top">
                     <DockPanel>
                       
                       <Button DockPanel.Dock="Right" Content="+ State" Command="{Binding AddStateCommand}" />
@@ -237,21 +507,49 @@
               </Tool>
               <Tool Id="Transitions" Title="Transitions" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="No transitions. They are read from the root's transitions list."
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8,6,8,2">
+                    <Button Classes="flat" Content="+ Transition" Command="{Binding AddTransitionCommand}"
+                            ToolTip.Tip="Animate every property the states change, between any states" />
+                    <TextBlock Classes="dim" VerticalAlignment="Center" Text="Delay and duration are in milliseconds." />
+                  </StackPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="No transitions. + Transition adds one that animates what the states change."
                              IsVisible="{Binding !Transitions.Count}" />
                   <ScrollViewer HorizontalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Transitions}" Margin="8,4">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TransitionRowViewModel">
-                          <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                          <StackPanel Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding !Editable}" />
+                              <TextBlock Text="(kept as code)" Classes="dim" VerticalAlignment="Center" IsVisible="{Binding !Editable}" />
+                              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Editable}">
+                                <TextBlock Text="From" VerticalAlignment="Center" Classes="dim" />
+                                <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionStates}" SelectedItem="{Binding From}" MinWidth="90" />
+                                <TextBlock Text="to" VerticalAlignment="Center" Classes="dim" />
+                                <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionStates}" SelectedItem="{Binding To}" MinWidth="90" />
+                                <CheckBox Content="Reversible" IsChecked="{Binding Reversible}" />
+                                <Button Classes="flat" Content="✕" ToolTip.Tip="Delete transition"
+                                        Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).DeleteTransitionCommand}" CommandParameter="{Binding}" />
+                              </StackPanel>
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding Bars}">
                               <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TransitionBarViewModel">
-                                  <Grid ColumnDefinitions="180,*" Margin="0,1">
+                                  <Grid ColumnDefinitions="180,Auto,*" Margin="0,1">
                                     <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    <Border Grid.Column="1" Height="14" HorizontalAlignment="Left" CornerRadius="3" Background="#2d9cdb"
-                                            Margin="{Binding Offset}" Width="{Binding Width}" ToolTip.Tip="{Binding Tip}" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding Editable}">
+                                      <TextBox Text="{Binding DelayText, UpdateSourceTrigger=LostFocus}" Width="56" FontSize="12" ToolTip.Tip="Delay (ms)" />
+                                      <TextBox Text="{Binding DurationText, UpdateSourceTrigger=LostFocus}" Width="56" FontSize="12" ToolTip.Tip="Duration (ms)" />
+                                      <ComboBox ItemsSource="{Binding $parent[Window].((vm:EditorViewModel)DataContext).TransitionEasings}"
+                                                SelectedItem="{Binding Easing}" MinWidth="110" FontSize="12" />
+                                      <Button Classes="flat" Content="∿" FontSize="12" ToolTip.Tip="Edit the easing curve"
+                                              Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).EditBarCurveCommand}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                    <Panel Grid.Column="2" Height="14" HorizontalAlignment="Left" Margin="{Binding Offset}" Width="{Binding Width}"
+                                           ToolTip.Tip="{Binding Tip}">
+                                      <Thumb Classes="bar" IsEnabled="{Binding Editable}" DragDelta="OnBarDrag" DragCompleted="OnBarDragCompleted" />
+                                      <Thumb Classes="barEnd" IsEnabled="{Binding Editable}" DragDelta="OnBarEndDrag" DragCompleted="OnBarDragCompleted" />
+                                    </Panel>
                                   </Grid>
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
@@ -261,6 +559,106 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Timeline" Title="Timeline" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="8,4,8,0">
+                    <ComboBox ItemsSource="{Binding TimelineNames}" SelectedItem="{Binding CurrentTimeline}" MinWidth="120" PlaceholderText="No timeline" Margin="0,0,4,4" />
+                    <Button Classes="flat" Content="+ Timeline" Command="{Binding AddTimelineCommand}" Margin="0,0,2,4" />
+                    <Button Classes="flat" Content="Remove" Command="{Binding RemoveTimelineCommand}" IsEnabled="{Binding HasTimeline}" Margin="0,0,8,4" />
+                    <ToggleButton Content="● Record" IsChecked="{Binding Recording}" IsEnabled="{Binding HasTimeline}" Padding="8,4" Margin="0,0,8,4"
+                                  ToolTip.Tip="Edits in the base state set keyframes at the current frame" />
+                    <Button Classes="flat" Content="◀◆" Command="{Binding PreviousKeyframeCommand}" ToolTip.Tip="Previous keyframe" Margin="0,0,0,4" />
+                    <Button Classes="flat" Content="◆▶" Command="{Binding NextKeyframeCommand}" ToolTip.Tip="Next keyframe" Margin="0,0,4,4" />
+                    <TextBlock Text="{Binding FrameText, StringFormat='Frame {0}'}" VerticalAlignment="Center" MinWidth="76" Margin="0,0,8,4" />
+                    <ComboBox ItemsSource="{Binding KeyableProperties}" SelectedItem="{Binding PropertyToKey}" MinWidth="100" PlaceholderText="Property" Margin="0,0,2,4" />
+                    <Button Classes="flat" Content="◆ Key" Command="{Binding AddKeyframeCommand}" IsEnabled="{Binding HasTimeline}"
+                            ToolTip.Tip="Key the selected item's property at this frame" Margin="0,0,8,4" />
+                    <TextBlock Text="Frames" VerticalAlignment="Center" Classes="dim" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding StartFrameText, UpdateSourceTrigger=LostFocus}" Width="56" Margin="0,0,2,4" IsEnabled="{Binding HasTimeline}" />
+                    <TextBox Text="{Binding EndFrameText, UpdateSourceTrigger=LostFocus}" Width="56" Margin="0,0,8,4" IsEnabled="{Binding HasTimeline}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4" IsVisible="{Binding HasSelectedKeyframe}">
+                      <ComboBox ItemsSource="{Binding KeyframeEasings}" SelectedItem="{Binding SelectedEasing}" MinWidth="110" ToolTip.Tip="{Binding SelectedKeyframe.Tip, FallbackValue=''}" />
+                      <Button Classes="flat" Content="∿ Curve" Command="{Binding EditKeyframeCurveCommand}" ToolTip.Tip="Edit the easing curve into the selected keyframe" />
+                      <Button Classes="flat" Content="✕ Keyframe" Command="{Binding RemoveKeyframeCommand}" ToolTip.Tip="Delete the selected keyframe" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !HasTimeline}"
+                             Text="No timelines. + Timeline adds one; then key properties of the selected item, or turn on Record and edit the design." />
+                  <ScrollViewer IsVisible="{Binding HasTimeline}" HorizontalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8,0,8,8">
+                      <Grid ColumnDefinitions="160,Auto">
+                        <Slider Grid.Column="1" Width="612" Margin="-6,0" Minimum="{Binding StartFrame}" Maximum="{Binding EndFrame}"
+                                Value="{Binding CurrentFrame}" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Tracks}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:KeyframeTrackViewModel">
+                            <Grid ColumnDefinitions="160,Auto" Height="22">
+                              <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                              <Border Grid.Column="1" Width="612" Height="18" Background="#20808080" CornerRadius="2">
+                                <ItemsControl ItemsSource="{Binding Keys}" Margin="0,0,12,0">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                      <Canvas />
+                                    </ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.Styles>
+                                    <Style Selector="ContentPresenter" x:DataType="vm:KeyframeViewModel">
+                                      <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                      <Setter Property="Canvas.Top" Value="3" />
+                                    </Style>
+                                  </ItemsControl.Styles>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:KeyframeViewModel">
+                                      <Thumb Classes="keyframe" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}"
+                                             DragStarted="OnKeyframeDragStarted" DragDelta="OnKeyframeDrag" DragCompleted="OnKeyframeDragCompleted" />
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                              </Border>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Curves" Title="Curves" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="8,4,8,0">
+                    <ComboBox ItemsSource="{Binding TimelineNames}" SelectedItem="{Binding CurrentTimeline}" MinWidth="120" PlaceholderText="No timeline" Margin="0,0,8,4" />
+                    <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,0,4" IsVisible="{Binding HasSelectedKeyframe}">
+                      <TextBlock Text="{Binding SelectedKeyframe.Tip, FallbackValue=''}" Classes="dim" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <Button Classes="flat" Content="Linear" Command="{Binding LinearIntoKeyframeCommand}" ToolTip.Tip="A straight line into the selected keyframe" />
+                      <Button Classes="flat" Content="Spline" Command="{Binding SplineIntoKeyframeCommand}" ToolTip.Tip="An ease into the selected keyframe, with handles to drag" />
+                      <Button Classes="flat" Content="∿ Curve" Command="{Binding EditKeyframeCurveCommand}" ToolTip.Tip="Edit the easing curve into the selected keyframe" />
+                      <Button Classes="flat" Content="✕ Keyframe" Command="{Binding DeleteCurveKeyframeCommand}" ToolTip.Tip="Delete the selected keyframe" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !HasTimeline}"
+                             Text="No timelines. Add one in the Timeline view and key number properties to see their curves here." />
+                  <ScrollViewer DockPanel.Dock="Left" Width="180" Margin="8,0,0,8" IsVisible="{Binding HasTimeline}">
+                    <ItemsControl ItemsSource="{Binding CurveTracks}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CurveTrackViewModel">
+                          <DockPanel Margin="0,1">
+                            <ToggleButton DockPanel.Dock="Right" Classes="flat" Content="🔒" FontSize="11" Padding="4,0"
+                                          IsChecked="{Binding IsLocked}" ToolTip.Tip="Lock the curve against edits" />
+                            <CheckBox IsChecked="{Binding IsShown}" ToolTip.Tip="Show the curve">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                            </CheckBox>
+                          </DockPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <c:CurvesGraph Margin="8,0,8,8" IsVisible="{Binding HasTimeline}" />
                 </DockPanel>
               </Tool>
               <Tool Id="Connections" Title="Connections" CanClose="False">
@@ -280,10 +678,52 @@
                               <DataTemplate x:DataType="vm:HandlerRowViewModel">
                                 <Grid ColumnDefinitions="160,*,Auto,Auto" Margin="0,2">
                                   <TextBlock Text="{Binding Signal}" VerticalAlignment="Top" Margin="0,6,0,0" FontSize="12" />
-                                  <TextBox Grid.Column="1" Classes="code" Text="{Binding Code}" FontSize="12" MinHeight="28" />
+                                  <v:HandlerEditor Grid.Column="1" />
                                   <Button Grid.Column="2" Classes="flat" Content="Apply" VerticalAlignment="Top" Command="{Binding CommitCommand}" />
                                   <Button Grid.Column="3" Classes="flat" Content="✕" VerticalAlignment="Top" ToolTip.Tip="Remove handler" Command="{Binding RemoveCommand}" />
                                 </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Connections">
+                      <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                          <Button Content="+ Connection" Command="{Binding AddSignalConnectionCommand}"
+                                  ToolTip.Tip="Run code in the root when the selected item signals" />
+                          <TextBlock Classes="dim" VerticalAlignment="Center" Text="Connections objects that listen to or sit in the selected item." />
+                        </StackPanel>
+                        <ScrollViewer>
+                          <ItemsControl ItemsSource="{Binding SignalConnectionRows}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:ConnectionRowViewModel">
+                                <StackPanel Margin="0,0,0,10" Spacing="2">
+                                  <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="target" Classes="dim" VerticalAlignment="Center" />
+                                    <TextBox Text="{Binding Target}" MinWidth="120" FontSize="12" IsEnabled="{Binding Editable}" />
+                                    <Button Classes="flat" Content="Apply" Command="{Binding CommitTargetCommand}" IsVisible="{Binding Editable}" />
+                                    <ComboBox x:Name="ConnectionSignal" ItemsSource="{Binding Signals}" MinWidth="140" PlaceholderText="Signal" IsVisible="{Binding Editable}" />
+                                    <Button Classes="flat" Content="+ Handler" Command="{Binding AddHandlerCommand}"
+                                            CommandParameter="{Binding #ConnectionSignal.SelectedItem}" IsVisible="{Binding Editable}" />
+                                    <Button Classes="flat" Content="✕" ToolTip.Tip="Remove connection" Command="{Binding RemoveCommand}" IsVisible="{Binding Editable}" />
+                                    <TextBlock Text="(kept as code)" Classes="dim" VerticalAlignment="Center" IsVisible="{Binding !Editable}" />
+                                  </StackPanel>
+                                  <ItemsControl ItemsSource="{Binding Handlers}" IsEnabled="{Binding Editable}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="vm:HandlerRowViewModel">
+                                        <Grid ColumnDefinitions="160,*,Auto,Auto" Margin="0,2">
+                                          <TextBlock Text="{Binding Signal}" VerticalAlignment="Top" Margin="0,6,0,0" FontSize="12" />
+                                          <v:HandlerEditor Grid.Column="1" />
+                                          <Button Grid.Column="2" Classes="flat" Content="Apply" VerticalAlignment="Top" Command="{Binding CommitCommand}" />
+                                          <Button Grid.Column="3" Classes="flat" Content="✕" VerticalAlignment="Top" ToolTip.Tip="Remove handler" Command="{Binding RemoveCommand}" />
+                                        </Grid>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </StackPanel>
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
@@ -323,7 +763,7 @@
                                       <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
                                     </TextBox.KeyBindings>
                                   </TextBox>
-                                  <TextBox Grid.Column="2" Classes="prop" Text="{Binding Value}" Watermark="value">
+                                  <TextBox Grid.Column="2" Classes="prop" Text="{Binding Value}" PlaceholderText="value">
                                     <TextBox.KeyBindings>
                                       <KeyBinding Gesture="Enter" Command="{Binding CommitCommand}" />
                                     </TextBox.KeyBindings>
@@ -339,19 +779,336 @@
                   </TabControl>
                 </DockPanel>
               </Tool>
+              <Tool Id="Issues" Title="Issues" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="No issues." IsVisible="{Binding !Issues.Count}" />
+                  <ListBox ItemsSource="{Binding Issues}" Background="Transparent" SelectionChanged="OnIssueSelected">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:IssueViewModel">
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Foreground="{Binding Brush}" Width="20" />
+                          <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Translations" Title="Translations" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="6,4" Orientation="Horizontal">
+                    <TextBlock Text="Preview" VerticalAlignment="Center" Classes="dim" Margin="0,0,6,0" />
+                    <ComboBox FontSize="12" MinWidth="120" ItemsSource="{Binding PreviewChoices}" SelectedItem="{Binding PreviewLanguage}"
+                              ToolTip.Tip="The language the canvas shows" Margin="0,0,12,0" />
+                    <TextBox Classes="prop" Width="90" PlaceholderText="fi, pt_BR" Text="{Binding NewLanguage}" IsEnabled="{Binding HasTokenRoot}">
+                      <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding AddLanguageCommand}" />
+                      </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Classes="flat" Content="＋ Language" Command="{Binding AddLanguageCommand}" IsEnabled="{Binding HasTokenRoot}" Margin="0,0,12,0" />
+                    <Button Classes="flat" Content="Test" Command="{Binding TestTranslationsCommand}"
+                            ToolTip.Tip="Outline each string: green fine, red missing, orange too wide" />
+                    <Button Classes="flat" Content="Clear" Command="{Binding ClearTranslationTestCommand}" />
+                    <Button Classes="flat" Content="Import…" Command="{Binding ImportTranslationsAskCommand}" IsEnabled="{Binding HasTokenRoot}" />
+                    <Button Classes="flat" Content="Export…" Command="{Binding ExportTranslationsAskCommand}" />
+                    <Button Classes="flat" Content="Write .ts" Command="{Binding GenerateTsCommand}" ToolTip.Tip="Qt Linguist files in i18n/" />
+                    <Button Classes="flat" Content="Write .qm" Command="{Binding GenerateQmCommand}" ToolTip.Tip="Compiled translations the app loads, in i18n/" />
+                    <CheckBox Content="Wrap new text in qsTr()" IsChecked="{Binding WrapTextForTranslation}" Margin="12,0,0,0" FontSize="12" />
+                  </WrapPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8,0,8,4" Classes="dim" Text="{Binding TranslationTestSummary}"
+                             IsVisible="{Binding TranslationTestSummary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock DockPanel.Dock="Top" Margin="8,4" Classes="dim" IsVisible="{Binding !HasTokenRoot}"
+                             Text="Save the file in a project folder to keep translations." />
+                  <!-- Language names across, over the translation columns. -->
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,2">
+                    <TextBlock Width="246" Text="Text" Classes="dim" Margin="2,0" />
+                    <ItemsControl ItemsSource="{Binding TranslationLanguages}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <DockPanel Width="180" Margin="2,0">
+                            <Button DockPanel.Dock="Right" Classes="flat" Content="✕" ToolTip.Tip="Remove the language and its translations"
+                                    Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).RemoveLanguageCommand}" CommandParameter="{Binding}" />
+                            <TextBlock Text="{Binding}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          </DockPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <TextBlock DockPanel.Dock="Top" Margin="8,4" Classes="dim" IsVisible="{Binding !TranslationRows.Count}"
+                             Text="No text in this file is marked for translation with qsTr()." />
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding TranslationRows}" Margin="6,0,6,8">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TranslationRowViewModel">
+                          <StackPanel Orientation="Horizontal" Margin="0,1">
+                            <Border Width="4" Margin="0,2,4,2" CornerRadius="2" Background="{Binding ResultBrush}" ToolTip.Tip="{Binding ResultText}" />
+                            <Button Classes="flat" Width="238" Margin="2,0" HorizontalContentAlignment="Left" Command="{Binding SelectItemCommand}"
+                                    ToolTip.Tip="{Binding Where}">
+                              <StackPanel>
+                                <TextBlock Text="{Binding Key}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Where}" Classes="dim" FontSize="10" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding Cells}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TranslationCellViewModel">
+                                  <TextBox Width="180" Margin="2,0" Classes="prop" VerticalAlignment="Center"
+                                           Text="{Binding Text, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Language}" />
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="DesignTokens" Title="Design Tokens" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4" Spacing="6">
+                    <Button Classes="flat" Content="＋ Collection" Command="{Binding AddTokenCollectionCommand}"
+                            IsEnabled="{Binding HasTokenRoot}" ToolTip.Tip="Add a collection of tokens" />
+                    <Button Classes="flat" Content="Import from Figma…" Command="{Binding ImportTokensCommand}"
+                            IsEnabled="{Binding HasTokenRoot}"
+                            ToolTip.Tip="Import Figma variables (REST API JSON) or the Design Tokens JSON files Figma's Export modes writes" />
+                    <TextBlock Classes="dim" VerticalAlignment="Center" Text="{Binding TokenImportMessage}" />
+                    <TextBlock Classes="dim" VerticalAlignment="Center" IsVisible="{Binding !HasTokenRoot}"
+                               Text="Save the file in a project folder to keep design tokens." />
+                  </StackPanel>
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding TokenCollections}" Margin="6,0,6,8">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TokenCollectionViewModel">
+                          <Border BorderBrush="#30808080" BorderThickness="0,0,0,1" Padding="0,4,0,8">
+                            <StackPanel Spacing="4">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBox Classes="prop" Width="150" FontWeight="SemiBold" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+                                <TextBlock Text="Mode" VerticalAlignment="Center" Classes="dim" />
+                                <ComboBox FontSize="12" MinWidth="110" ItemsSource="{Binding ModeNames}" SelectedIndex="{Binding ActiveMode}"
+                                          ToolTip.Tip="The mode the canvas shows and the app starts in" />
+                                <Button Classes="flat" Content="＋ Mode" Command="{Binding AddModeCommand}" />
+                                <Button Classes="flat" Content="＋ Color" Command="{Binding AddTokenCommand}" CommandParameter="{x:Static proj:TokenKind.Color}" />
+                                <Button Classes="flat" Content="＋ Number" Command="{Binding AddTokenCommand}" CommandParameter="{x:Static proj:TokenKind.Number}" />
+                                <Button Classes="flat" Content="＋ String" Command="{Binding AddTokenCommand}" CommandParameter="{x:Static proj:TokenKind.String}" />
+                                <Button Classes="flat" Content="＋ Flag" Command="{Binding AddTokenCommand}" CommandParameter="{x:Static proj:TokenKind.Flag}" />
+                                <Button Classes="flat" Content="✕" ToolTip.Tip="Delete the collection" Command="{Binding DeleteCommand}" />
+                              </StackPanel>
+                              <!-- Mode names across, over the value columns. -->
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock Width="230" Text="Token" Classes="dim" VerticalAlignment="Center" Margin="2,0" />
+                                <ItemsControl ItemsSource="{Binding Modes}">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TokenModeViewModel">
+                                      <DockPanel Width="160" Margin="2,0">
+                                        <Button DockPanel.Dock="Right" Classes="flat" Content="✕" ToolTip.Tip="Remove the mode"
+                                                Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                                        <TextBox Classes="prop" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+                                      </DockPanel>
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                              </StackPanel>
+                              <ItemsControl ItemsSource="{Binding Variables}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:TokenVariableViewModel">
+                                    <StackPanel Orientation="Horizontal" Margin="0,1">
+                                      <DockPanel Width="230" Margin="2,0">
+                                        <Button DockPanel.Dock="Right" Classes="flat" Content="✕" ToolTip.Tip="Delete the token" Command="{Binding DeleteCommand}" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Kind}" Classes="dim" FontSize="11" Width="48" VerticalAlignment="Center" />
+                                        <TextBox Classes="prop" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip.Tip="{Binding Path}" />
+                                      </DockPanel>
+                                      <ItemsControl ItemsSource="{Binding Values}">
+                                        <ItemsControl.ItemsPanel>
+                                          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                          <DataTemplate x:DataType="vm:TokenValueViewModel">
+                                            <TextBox Width="160" Margin="2,0" Classes="prop" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                                     ToolTip.Tip="A value, or another token's path such as Brand.colors.primary">
+                                              <TextBox.InnerLeftContent>
+                                                <Border Width="14" Height="14" Margin="6,0,0,0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
+                                                        Background="{Binding Swatch}" IsVisible="{Binding IsColor}" />
+                                              </TextBox.InnerLeftContent>
+                                            </TextBox>
+                                          </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                      </ItemsControl>
+                                    </StackPanel>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Debugger" Title="Debugger" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="6,4" Orientation="Horizontal">
+                    <Button Classes="flat" Name="DebugButton" Content="▶ Debug" Command="{Binding StartDebuggingCommand}"
+                            ToolTip.Tip="Run the design under the debugger; it stops at breakpoints" />
+                    <Button Classes="flat" Content="⏵ Continue" Command="{Binding ContinueCommand}" ToolTip.Tip="Continue (F8)" />
+                    <Button Classes="flat" Content="↷ Step Over" Command="{Binding StepOverCommand}" ToolTip.Tip="Step over (F10)" />
+                    <Button Classes="flat" Content="↓ Step Into" Command="{Binding StepIntoCommand}" ToolTip.Tip="Step into (F11)" />
+                    <Button Classes="flat" Content="↑ Step Out" Command="{Binding StepOutCommand}" ToolTip.Tip="Step out (Shift+F11)" />
+                    <Button Classes="flat" Content="■ Stop" Command="{Binding StopDebuggingCommand}" IsEnabled="{Binding IsDebugging}" />
+                    <TextBlock Name="DebugStatusText" Text="{Binding DebugStatus}" VerticalAlignment="Center" Margin="8,0" Classes="dim" />
+                  </WrapPanel>
+                  <Grid ColumnDefinitions="*,*,*" Margin="6,0,6,6">
+                    <DockPanel Grid.Column="0" Margin="0,0,6,0">
+                      <TextBlock DockPanel.Dock="Top" Text="Call Stack" FontWeight="SemiBold" Margin="0,0,0,4" />
+                      <ListBox ItemsSource="{Binding CallStack}" Background="Transparent">
+                        <ListBox.Styles>
+                          <Style Selector="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                          </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="rt:DebugFrame">
+                            <DockPanel>
+                              <TextBlock DockPanel.Dock="Right" Classes="dim" Margin="16,0,0,0" Text="{Binding Line, StringFormat='line {0}'}" />
+                              <TextBlock Text="{Binding Function}" />
+                            </DockPanel>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </DockPanel>
+                    <DockPanel Grid.Column="1" Margin="0,0,6,0">
+                      <TextBlock DockPanel.Dock="Top" Text="Variables" FontWeight="SemiBold" Margin="0,0,0,4" />
+                      <ListBox ItemsSource="{Binding Variables}" Background="Transparent">
+                        <ListBox.Styles>
+                          <Style Selector="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                          </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="rt:DebugVariable">
+                            <DockPanel>
+                              <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" MinWidth="70" Margin="0,0,8,0" />
+                              <TextBlock Text="{Binding Value}" Classes="dim" TextTrimming="CharacterEllipsis" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+                            </DockPanel>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </DockPanel>
+                    <DockPanel Grid.Column="2">
+                      <TextBlock DockPanel.Dock="Top" Text="Breakpoints" FontWeight="SemiBold" Margin="0,0,0,4" />
+                      <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Breakpoints}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:BreakpointViewModel">
+                            <DockPanel Margin="0,1">
+                              <Button DockPanel.Dock="Right" Classes="flat" Content="✕" ToolTip.Tip="Remove the breakpoint"
+                                      Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).RemoveBreakpointCommand}" CommandParameter="{Binding}" />
+                              <TextBlock DockPanel.Dock="Left" Text="●" Foreground="#ef4444" Margin="0,0,6,0" VerticalAlignment="Center" />
+                              <TextBlock DockPanel.Dock="Left" Text="{Binding LineText}" MinWidth="56" VerticalAlignment="Center" />
+                              <TextBlock Text="{Binding Code}" Classes="dim" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </DockPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock DockPanel.Dock="Top" Text="Watch" FontWeight="SemiBold" Margin="0,8,0,4" />
+                      <DockPanel DockPanel.Dock="Top">
+                        <Button DockPanel.Dock="Right" Classes="flat" Content="＋" Command="{Binding AddWatchCommand}" ToolTip.Tip="Watch the expression" />
+                        <TextBox Text="{Binding WatchText}" PlaceholderText="Expression, such as count * 2">
+                          <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AddWatchCommand}" />
+                          </TextBox.KeyBindings>
+                        </TextBox>
+                      </DockPanel>
+                      <ItemsControl ItemsSource="{Binding Watches}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:WatchViewModel">
+                            <DockPanel Margin="0,1">
+                              <Button DockPanel.Dock="Right" Classes="flat" Content="✕"
+                                      Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).RemoveWatchCommand}" CommandParameter="{Binding}" />
+                              <TextBlock DockPanel.Dock="Left" Text="{Binding Expression}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                              <TextBlock Text="{Binding Result}" Classes="dim" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </DockPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </DockPanel>
+                  </Grid>
+                </DockPanel>
+              </Tool>
+              <Tool Id="Performance" Title="Performance" CanClose="False">
+                <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
+                  <WrapPanel DockPanel.Dock="Top" Margin="6,4" Orientation="Horizontal">
+                    <Button Classes="flat" Name="RecordButton" Content="{Binding RecordLabel}" Command="{Binding ToggleRecordingCommand}"
+                            ToolTip.Tip="Time each frame the canvas draws, in design or Play mode" />
+                    <Button Classes="flat" Content="Clear" Command="{Binding ClearFramesCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="18" Margin="12,0" VerticalAlignment="Center">
+                      <StackPanel><TextBlock Classes="dim" FontSize="11" Text="Frames" /><TextBlock Text="{Binding FramesText}" FontWeight="SemiBold" /></StackPanel>
+                      <StackPanel><TextBlock Classes="dim" FontSize="11" Text="FPS" /><TextBlock Text="{Binding FpsText}" FontWeight="SemiBold" /></StackPanel>
+                      <StackPanel><TextBlock Classes="dim" FontSize="11" Text="Average" /><TextBlock Text="{Binding AverageText}" FontWeight="SemiBold" /></StackPanel>
+                      <StackPanel><TextBlock Classes="dim" FontSize="11" Text="Worst" /><TextBlock Text="{Binding WorstText}" FontWeight="SemiBold" /></StackPanel>
+                      <StackPanel>
+                        <TextBlock Classes="dim" FontSize="11" Text="Over 16.7 ms" />
+                        <TextBlock Text="{Binding OverBudgetText}" FontWeight="SemiBold" Foreground="#ef4444" IsVisible="{Binding HasOverBudget}" />
+                        <TextBlock Text="0" FontWeight="SemiBold" IsVisible="{Binding !HasOverBudget}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </WrapPanel>
+                  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="14" Margin="8,4">
+                    <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="10" Height="10" Background="{x:Static c:FrameChart.UpdateBrush}" /><TextBlock Classes="dim" FontSize="11" Text="Clock" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="10" Height="10" Background="{x:Static c:FrameChart.ScriptBrush}" /><TextBlock Classes="dim" FontSize="11" Text="Bindings and handlers" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="10" Height="10" Background="{x:Static c:FrameChart.DrawBrush}" /><TextBlock Classes="dim" FontSize="11" Text="Drawing" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="14" Height="1" Background="#ef4444" VerticalAlignment="Center" /><TextBlock Classes="dim" FontSize="11" Text="16.7 ms (60 fps)" /></StackPanel>
+                  </StackPanel>
+                  <Panel Margin="8,0">
+                    <c:FrameChart Frames="{Binding Frames}" MinHeight="60" />
+                    <TextBlock Classes="dim" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !Frames.Count}"
+                               Text="No frames yet. Record, then use the canvas or play the design." />
+                  </Panel>
+                </DockPanel>
+              </Tool>
             </ToolDock>
           </ProportionalDock>
           <ProportionalDockSplitter />
-          <ToolDock Id="PropertiesDock" Alignment="Right" Proportion="0.24">
+          <ToolDock Id="PropertiesDock" GripMode="Hidden" Alignment="Right" Proportion="0.24">
             <Tool Id="Properties" Title="Properties" CanClose="False">
               <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select an item to see its properties."
+                <!-- As Figma's right panel: Play at the top, then the Design tab and the zoom, then the selection. -->
+                <Border DockPanel.Dock="Top" Classes="panelTop">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="accent playButton" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Run the design on the canvas (F5)">
+                      <TextBlock Text="{Binding PlayLabel}" />
+                    </Button>
+                    <Panel />
+                  </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Top" Classes="panelTabs">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="dim" Text="{Binding ZoomText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <StackPanel Orientation="Horizontal">
+                      <Border Classes="segment current"><TextBlock Text="Design" /></Border>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Top" Classes="selectionHeader" IsVisible="{Binding !!PropertyGroups.Count}">
+                  <TextBlock Text="{Binding SelectionText}" Classes="fileName" TextTrimming="CharacterEllipsis" />
+                </Border>
+                <TextBlock DockPanel.Dock="Top" Margin="8" Classes="dim" Text="Select one item to see its properties."
                            IsVisible="{Binding !PropertyGroups.Count}" />
                 <ScrollViewer>
-                  <ItemsControl ItemsSource="{Binding PropertyGroups}" Margin="6,0,10,8">
+                  <StackPanel>
+                  <ItemsControl ItemsSource="{Binding PropertyGroups}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:PropertyGroupViewModel">
-                        <Expander Header="{Binding Name}" IsExpanded="True" HorizontalAlignment="Stretch" Margin="0,0,0,4" Padding="8,4">
+                        <Expander Header="{Binding Name}" IsExpanded="True" HorizontalAlignment="Stretch" Classes="propSection">
                           <ItemsControl ItemsSource="{Binding Rows}">
                             <ItemsControl.ItemTemplate>
                               <DataTemplate x:DataType="vm:PropertyRowViewModel">
@@ -360,11 +1117,18 @@
                                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"
                                              FontWeight="{Binding IsSet, Converter={x:Static c:Glyphs.SetWeight}}" />
                                   <TextBox Grid.Column="1" Classes="prop" Text="{Binding Text}" IsVisible="{Binding IsText}"
-                                           Watermark="{Binding IsBinding, Converter={x:Static c:Glyphs.BindingHint}}">
+                                           PlaceholderText="{Binding IsBinding, Converter={x:Static c:Glyphs.BindingHint}}">
                                     <TextBox.InnerLeftContent>
                                       <StackPanel Orientation="Horizontal">
-                                        <Border Width="14" Height="14" Margin="6,0,0,0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
-                                                Background="{Binding Swatch}" IsVisible="{Binding IsColor}" />
+                                        <Button Width="16" Height="16" Margin="5,0,0,0" Padding="0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
+                                                Background="{Binding Swatch}" IsVisible="{Binding IsColor}" ToolTip.Tip="Pick a color">
+                                          <Button.Flyout>
+                                            <Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorFlyoutClosed">
+                                              <ColorView Color="{Binding PickerColor}" IsColorComponentsVisible="False"
+                                                         IsAccentColorsVisible="False" />
+                                            </Flyout>
+                                          </Button.Flyout>
+                                        </Button>
                                         <TextBlock Text="ƒ" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="#2d9cdb"
                                                    IsVisible="{Binding IsBinding}" ToolTip.Tip="Bound to an expression" />
                                       </StackPanel>
@@ -376,8 +1140,23 @@
                                   <CheckBox Grid.Column="1" IsChecked="{Binding Checked}" IsVisible="{Binding IsBool}" />
                                   <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12" ItemsSource="{Binding Choices}"
                                             SelectedItem="{Binding Choice}" IsVisible="{Binding IsEnum}" />
-                                  <Button Grid.Column="2" Classes="flat" Content="↺" ToolTip.Tip="Reset" Margin="2,0,0,0"
-                                          Command="{Binding ResetCommand}" IsVisible="{Binding IsSet}" />
+                                  <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                    <Button Classes="flat" Content="⋯" ToolTip.Tip="Bind to Design Token" Margin="2,0,0,0" IsVisible="{Binding HasTokens}">
+                                      <Button.Flyout>
+                                        <MenuFlyout ItemsSource="{Binding Tokens}">
+                                          <MenuFlyout.ItemContainerTheme>
+                                            <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="x:String">
+                                              <Setter Property="Header" Value="{Binding}" />
+                                              <Setter Property="Command" Value="{Binding $parent[Button].((vm:PropertyRowViewModel)DataContext).BindToCommand}" />
+                                              <Setter Property="CommandParameter" Value="{Binding}" />
+                                            </ControlTheme>
+                                          </MenuFlyout.ItemContainerTheme>
+                                        </MenuFlyout>
+                                      </Button.Flyout>
+                                    </Button>
+                                    <Button Classes="flat" Content="↺" ToolTip.Tip="Reset" Margin="2,0,0,0"
+                                            Command="{Binding ResetCommand}" IsVisible="{Binding IsSet}" />
+                                  </StackPanel>
                                 </Grid>
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -386,6 +1165,136 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <!-- Anchors: for one item that is not the root. -->
+                  <Expander Header="Anchors" IsExpanded="True" HorizontalAlignment="Stretch" Classes="propSection"
+                            IsVisible="{Binding AnchorEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="4" DataContext="{Binding AnchorEditor}" x:DataType="vm:AnchorEditorViewModel">
+                      <TextBlock Text="{Binding Blocked}" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !CanAnchor}" />
+                      <StackPanel Spacing="4" IsVisible="{Binding CanAnchor}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="Target" VerticalAlignment="Center" FontSize="12" Width="64" />
+                          <ComboBox FontSize="12" MinWidth="110" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}"
+                                    ToolTip.Tip="What a side anchors to when you turn it on, and what Fill and Center use" />
+                          <TextBlock Text="{Binding Summary}" Classes="dim" VerticalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                        <WrapPanel>
+                          <Button Classes="flat" Content="Fill" Command="{Binding FillCommand}" ToolTip.Tip="Fill the target" />
+                          <Button Classes="flat" Content="Center in" Command="{Binding CenterInCommand}" ToolTip.Tip="Center in the target" />
+                          <Button Classes="flat" Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Remove every anchor, keeping the item where it is" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Sides}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AnchorSideViewModel">
+                              <Grid ColumnDefinitions="92,50,*,48" Margin="0,1">
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsAnchored}" FontSize="12" />
+                                <TextBlock Grid.Column="1" Text="{Binding TargetName}" VerticalAlignment="Center" FontSize="12" Classes="dim"
+                                           TextTrimming="CharacterEllipsis" Margin="0,0,4,0" />
+                                <ComboBox Grid.Column="2" FontSize="11" MinWidth="0" HorizontalAlignment="Stretch" ItemsSource="{Binding Lines}"
+                                          SelectedItem="{Binding Line}" IsVisible="{Binding IsAnchored}" ToolTip.Tip="The target's line" />
+                                <TextBox Grid.Column="3" Classes="prop" MinWidth="0" Margin="4,0,0,0" Text="{Binding MarginText, UpdateSourceTrigger=LostFocus}"
+                                         IsVisible="{Binding IsAnchored}" ToolTip.Tip="Margin (edges) or offset (centers)" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </StackPanel>
+                  </Expander>
+                  <!-- Align and distribute: for two or more items. -->
+                  <Expander Header="Align" IsExpanded="True" HorizontalAlignment="Stretch" Classes="propSection"
+                            IsVisible="{Binding CanArrange}">
+                    <StackPanel Spacing="4">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="Align to" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <ComboBox FontSize="12" MinWidth="120" ItemsSource="{x:Static vm:EditorViewModel.AlignTargets}" SelectedItem="{Binding AlignTarget}"
+                                  ToolTip.Tip="Line up with the selection's bounds, the root item, or the first selected item" />
+                      </StackPanel>
+                      <WrapPanel>
+                        <TextBlock Text="Align" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <Button Classes="flat" Content="Left" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Left}" ToolTip.Tip="Align left edges" />
+                        <Button Classes="flat" Content="Center" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.HorizontalCenter}" ToolTip.Tip="Align horizontal centers" />
+                        <Button Classes="flat" Content="Right" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Right}" ToolTip.Tip="Align right edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Width="90" />
+                        <Button Classes="flat" Content="Top" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Top}" ToolTip.Tip="Align top edges" />
+                        <Button Classes="flat" Content="Middle" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.VerticalCenter}" ToolTip.Tip="Align vertical centers" />
+                        <Button Classes="flat" Content="Bottom" Command="{Binding AlignCommand}" CommandParameter="{x:Static ev:AlignEdge.Bottom}" ToolTip.Tip="Align bottom edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Text="Distribute" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <Button Classes="flat" Content="Left" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Left}" ToolTip.Tip="Space evenly: left edges" />
+                        <Button Classes="flat" Content="Center" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.HorizontalCenter}" ToolTip.Tip="Space evenly: horizontal centers" />
+                        <Button Classes="flat" Content="Right" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Right}" ToolTip.Tip="Space evenly: right edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Width="90" />
+                        <Button Classes="flat" Content="Top" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Top}" ToolTip.Tip="Space evenly: top edges" />
+                        <Button Classes="flat" Content="Middle" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.VerticalCenter}" ToolTip.Tip="Space evenly: vertical centers" />
+                        <Button Classes="flat" Content="Bottom" Command="{Binding DistributeCommand}" CommandParameter="{x:Static ev:AlignEdge.Bottom}" ToolTip.Tip="Space evenly: bottom edges" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <TextBlock Text="Spacing" VerticalAlignment="Center" FontSize="12" Width="90" />
+                        <Button Classes="flat" Content="Across" Command="{Binding DistributeSpacingCommand}" CommandParameter="Horizontal"
+                                ToolTip.Tip="Equal gaps between the items, left to right" />
+                        <Button Classes="flat" Content="Down" Command="{Binding DistributeSpacingCommand}" CommandParameter="Vertical"
+                                ToolTip.Tip="Equal gaps between the items, top to bottom" />
+                        <TextBox Classes="prop" Width="60" Margin="4,0,0,0" Text="{Binding DistributeGap}" PlaceholderText="even"
+                                 ToolTip.Tip="The gap to leave; empty shares the space evenly" />
+                      </WrapPanel>
+                    </StackPanel>
+                  </Expander>
+                  <!-- Gradient: for Rectangles and shapes with a fill. -->
+                  <Expander Header="Gradient" IsExpanded="True" HorizontalAlignment="Stretch" Margin="6,0,10,8" Padding="8,4"
+                            IsVisible="{Binding GradientEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="6" DataContext="{Binding GradientEditor}" x:DataType="vm:GradientEditorViewModel">
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !HasGradient}">
+                        <Button Classes="flat" Content="＋ Add gradient" Command="{Binding AddGradientCommand}"
+                                ToolTip.Tip="Fill with a gradient instead of one color" />
+                      </StackPanel>
+                      <StackPanel Spacing="6" IsVisible="{Binding HasGradient}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <ToggleButton Classes="flat" Content="↔ Horizontal" IsChecked="{Binding Horizontal}"
+                                        ToolTip.Tip="Run the gradient left to right instead of top to bottom" />
+                          <Button Classes="flat" Content="Presets ▾">
+                            <Button.Flyout>
+                              <MenuFlyout ItemsSource="{x:Static vm:GradientEditorViewModel.PresetNames}">
+                                <MenuFlyout.ItemContainerTheme>
+                                  <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="x:String">
+                                    <Setter Property="Header" Value="{Binding}" />
+                                    <Setter Property="Command" Value="{Binding $parent[Button].((vm:GradientEditorViewModel)DataContext).ApplyPresetCommand}" />
+                                    <Setter Property="CommandParameter" Value="{Binding}" />
+                                  </ControlTheme>
+                                </MenuFlyout.ItemContainerTheme>
+                              </MenuFlyout>
+                            </Button.Flyout>
+                          </Button>
+                          <Button Classes="flat" Content="✕ Remove" Command="{Binding RemoveGradientCommand}"
+                                  ToolTip.Tip="Fill with one color again" />
+                        </StackPanel>
+                        <c:GradientBar ToolTip.Tip="Click to add a stop; drag a stop to move it" />
+                        <Grid ColumnDefinitions="96,*,Auto" Margin="0,2">
+                          <TextBlock Text="Stop" VerticalAlignment="Center" FontSize="12" />
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <Button Width="22" Height="22" Padding="0" CornerRadius="2" BorderBrush="#80808080" BorderThickness="1"
+                                    Background="{Binding SelectedColor, Converter={x:Static c:Glyphs.ColorBrush}}" ToolTip.Tip="Pick the stop's color">
+                              <Button.Flyout>
+                                <Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorFlyoutClosed">
+                                  <ColorView Color="{Binding SelectedColor}" IsColorComponentsVisible="False" IsAccentColorsVisible="False" />
+                                </Flyout>
+                              </Button.Flyout>
+                            </Button>
+                            <TextBlock Text="at" VerticalAlignment="Center" Classes="dim" />
+                            <TextBox Classes="prop" Width="70" Text="{Binding PositionText, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip.Tip="Where the stop is, from 0 to 1" />
+                          </StackPanel>
+                          <Button Grid.Column="2" Classes="flat" Content="✕" ToolTip.Tip="Delete the stop"
+                                  Command="{Binding DeleteStopCommand}" IsEnabled="{Binding CanDeleteStop}" />
+                        </Grid>
+                      </StackPanel>
+                    </StackPanel>
+                  </Expander>
+                  </StackPanel>
                 </ScrollViewer>
               </DockPanel>
             </Tool>
@@ -393,5 +1302,76 @@
         </ProportionalDock>
       </RootDock>
     </DockControl>
+
+    <!-- Welcome -->
+    <Border IsVisible="{Binding ShowWelcome}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Padding="48,32">
+      <Grid ColumnDefinitions="*,48,*" RowDefinitions="Auto,24,*">
+        <StackPanel Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="16">
+          <TextBlock Text="Design Studio" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Button Content="New Project…" Classes="accent" Command="{Binding NewProjectCommand}" />
+          <Button Content="Open…" Command="{Binding OpenCommand}" />
+          <Button Content="Close" Classes="flat" Command="{Binding CloseWelcomeCommand}" />
+        </StackPanel>
+        <DockPanel Grid.Row="2">
+          <TextBlock DockPanel.Dock="Top" Text="Recent projects" Classes="panelTitle" FontSize="13" />
+          <TextBlock DockPanel.Dock="Top" Text="Projects you open show here." Classes="dim" Margin="8,0"
+                     IsVisible="{Binding !Recent.Count}" />
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Recent}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecentEntry">
+                  <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
+                          Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).OpenRecentCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+        <ScrollViewer Grid.Row="2" Grid.Column="2">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Start from a preset" Classes="panelTitle" FontSize="13" />
+            <ItemsControl ItemsSource="{Binding Presets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PresetEntry">
+                  <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
+                          Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).NewProjectFromCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock>
+                        <Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding SizeText}" Foreground="Gray" FontSize="11" />
+                      </TextBlock>
+                      <TextBlock Text="{Binding Description}" Classes="dim" FontSize="11" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Examples" Classes="panelTitle" FontSize="13" Margin="8,16,8,6" />
+            <ItemsControl ItemsSource="{Binding Examples}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExampleEntry">
+                  <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
+                          Command="{Binding $parent[Window].((vm:EditorViewModel)DataContext).OpenExampleCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Description}" Classes="dim" FontSize="11" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+    </Panel>
   </DockPanel>
+  </LayoutTransformControl>
 </Window>

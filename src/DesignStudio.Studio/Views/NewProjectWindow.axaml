@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesignStudio.Studio.ViewModels"
+        x:Class="DesignStudio.Studio.Views.NewProjectWindow"
+        x:DataType="vm:NewProjectViewModel"
+        Title="New Project" Width="720" Height="480" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <TextBlock Text="{Binding Error}" Foreground="#e05252" VerticalAlignment="Center" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Content="Create" Command="{Binding CreateCommand}" IsDefault="True" Classes="accent" />
+    </StackPanel>
+    <Grid ColumnDefinitions="260,16,*">
+      <ListBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:PresetEntry">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Description}" Classes="dim" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Grid.Column="2" Spacing="10">
+        <TextBlock Text="Name" Classes="dim" />
+        <TextBox Text="{Binding Name}" />
+        <TextBlock Text="Create in" Classes="dim" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Click="OnBrowse" />
+          <TextBox Text="{Binding Location}" />
+        </DockPanel>
+        <TextBlock Text="Screen size" Classes="dim" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBox Text="{Binding WidthText}" Width="90" />
+          <TextBlock Text="×" VerticalAlignment="Center" />
+          <TextBox Text="{Binding HeightText}" Width="90" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <TextBlock Text="Style" Classes="dim" />
+          <TextBlock Grid.Column="2" Text="Qt version" Classes="dim" />
+          <ComboBox Grid.Row="1" ItemsSource="{Binding Styles}" SelectedItem="{Binding Style}" HorizontalAlignment="Stretch" />
+          <ComboBox Grid.Row="1" Grid.Column="2" ItemsSource="{Binding QtVersions}" SelectedItem="{Binding QtVersion}" HorizontalAlignment="Stretch" />
+        </Grid>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

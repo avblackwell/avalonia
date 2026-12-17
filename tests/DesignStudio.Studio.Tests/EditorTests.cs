@@ -126,6 +126,18 @@ public class EditorTests
     }
 
     [AvaloniaFact]
+    public void AddingALogicHelperImportsItsModule()
+    {
+        var (_, editor) = Open();
+        editor.AddItem("AndOperator");
+        Assert.Contains("import QtQuick.Studio.LogicHelper", editor.Document.Header);
+        Assert.Contains("AndOperator {", editor.CodeText);
+        var helper = editor.Selection.Single();
+        Assert.DoesNotContain(editor.Document[helper].Props.Keys, k => k is "x" or "y" or "width" or "height");
+        Assert.Contains("onOutputChanged", editor.AvailableSignals);
+    }
+
+    [AvaloniaFact]
     public void SavingWritesQmlAndClearsDirty()
     {
         var (_, editor) = Open();
@@ -214,5 +226,82 @@ public class ConnectionsViewTests
 
         editor.UndoCommand.Execute(null);
         Assert.Contains("arg(root.userName)", editor.CodeText);
+    }
+}
+
+public class TransitionEditingTests
+{
+    [AvaloniaFact]
+    public void TransitionsAreAddedAndEditedAsOneStepEach()
+    {
+        var editor = new EditorViewModel();
+        editor.AddStateCommand.Execute(null);
+        var card = editor.Document.FindByName("card")!.Id;
+        editor.Select([card]);
+        editor.PropertyGroups.SelectMany(g => g.Rows).Single(r => r.Name == "width").Commit("300");
+        editor.AddTransitionCommand.Execute(null);
+        var row = editor.Transitions.Single();
+        Assert.True(row.Editable);
+        Assert.Equal("any → any", row.Title);
+        var bar = row.Bars.Single();
+        Assert.Equal("card · width", bar.Label);
+        Assert.Contains("PropertyAnimation {", editor.CodeText);
+
+        var state = editor.Document.States[0].Name;
+        editor.Transitions.Single().To = state;
+        editor.Transitions.Single().Bars.Single().DurationText = "400";
+        editor.Transitions.Single().Bars.Single().DelayText = "100";
+        editor.Transitions.Single().Bars.Single().Easing = "OutBack";
+        editor.Transitions.Single().Reversible = true;
+        var spec = TransitionSpec.Read(editor.Document.Root).Single();
+        Assert.Equal(("*", state, true), (spec.From, spec.To, spec.Reversible));
+        var anim = spec.Animations.Single();
+        Assert.Equal((100.0, 400.0, "OutBack"), (anim.Delay, anim.Duration, anim.Easing));
+        Assert.Equal(100 * TransitionBarViewModel.Scale, editor.Transitions.Single().Bars.Single().Offset.Left);
+
+        editor.UndoCommand.Execute(null);
+        Assert.False(TransitionSpec.Read(editor.Document.Root).Single().Reversible);
+        editor.DeleteTransitionCommand.Execute(editor.Transitions.Single());
+        Assert.Empty(editor.Transitions);
+        Assert.DoesNotContain("transitions", editor.CodeText);
+    }
+}
+
+public class SignalConnectionTests
+{
+    [AvaloniaFact]
+    public void ConnectionsAreAddedEditedAndRemoved()
+    {
+        var editor = new EditorViewModel();
+        var refresh = editor.Document.FindByName("refresh")!.Id;
+        editor.Select([refresh]);
+        Assert.Empty(editor.SignalConnectionRows);
+        editor.AddSignalConnectionCommand.Execute(null);
+        var row = Assert.Single(editor.SignalConnectionRows);
+        Assert.Equal("refresh", row.Target);
+        Assert.Equal("onClicked", row.Handlers.Single().Signal);
+        Assert.Contains("Connections {", editor.CodeText);
+        Assert.Contains("function onClicked() {", editor.CodeText);
+
+        var handler = editor.SignalConnectionRows.Single().Handlers.Single();
+        handler.Code = "root.userName = \"Grace\"";
+        handler.CommitCommand.Execute(null);
+        Assert.Contains("        root.userName = \"Grace\"", editor.CodeText);
+        editor.SignalConnectionRows.Single().AddHandlerCommand.Execute("onPressed");
+        Assert.Equal(["onClicked", "onPressed"], editor.SignalConnectionRows.Single().Handlers.Select(h => h.Signal));
+
+        // It runs in Play mode.
+        editor.TogglePlayCommand.Execute(null);
+        var session = editor.Session!;
+        var r = session.Layout.SceneRect(refresh);
+        session.Click(r.X + 5, r.Y + 5);
+        Assert.Equal("Grace", session.Layout.Text(session.Document.RootId, "userName"));
+        editor.TogglePlayCommand.Execute(null);
+
+        editor.SignalConnectionRows.Single().RemoveCommand.Execute(null);
+        Assert.Empty(editor.SignalConnectionRows);
+        Assert.DoesNotContain("Connections {", editor.CodeText);
+        editor.UndoCommand.Execute(null);
+        Assert.Single(editor.SignalConnectionRows);
     }
 }

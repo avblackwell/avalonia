@@ -2,9 +2,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="DesignStudio.Studio.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Views/StudioTheme.axaml" />
+        <ResourceInclude Source="/Views/DockTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- The color picker's Fluent theme reads Fluent (v1) resources that Fluent2 does not define. -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="#33FFFFFF" />
+          <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="#19FFFFFF" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#992D9CDB" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#383838" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="#33000000" />
+          <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#FF000000" />
+          <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="#19000000" />
+          <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#662D9CDB" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#F5F5F5" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <Fluent2Theme />
     <DockFluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="/Views/StudioStyles.axaml" />
   </Application.Styles>
 </Application>

@@ -19,7 +19,7 @@ internal static class Designer
 {
     private const string Open = "/*##^##";
     private const string Close = "##^##*/";
-    private static readonly string[] Managed = ["locked", "invisible"];
+    private static readonly string[] Managed = ["locked", "invisible", "customId", "annotation", "globalAnnotation", "globalAnnotationStatus"];
 
     /// <summary>The block's entries in <paramref name="footer"/>: item index to its key and raw value pairs.</summary>
     public static SortedDictionary<int, List<(string Key, string Value)>>? Read(string footer)
@@ -59,7 +59,17 @@ internal static class Designer
             if (index >= items.Count)
                 continue;
             bool Flag(string key) => pairs.Any(p => p.Key == key && p.Value == "true");
-            items[index].Editor = new EditorFlags(Locked: Flag("locked"), Hidden: Flag("invisible"));
+            string? Get(string key) => pairs.Where(p => p.Key == key).Select(p => Annotations.Unquote(p.Value)).FirstOrDefault();
+            var item = items[index];
+            item.Editor = new EditorFlags(Locked: Flag("locked"), Hidden: Flag("invisible"));
+            var annotation = new Annotation(Get("customId") ?? "", Get("annotation") is { } a ? Annotations.CommentsFromString(a) : []);
+            item.Annotation = annotation.IsEmpty ? null : annotation;
+            if (index == 0)
+            {
+                var file = new FileAnnotation(Get("globalAnnotation") is { } g ? Annotations.CommentsFromString(g) : [],
+                    int.TryParse(Get("globalAnnotationStatus")?.Trim(), out var code) && Enum.IsDefined((ReviewStatus)code) ? (ReviewStatus)code : null);
+                item.FileAnnotation = file.IsEmpty ? null : file;
+            }
         }
     }
 
@@ -79,6 +89,20 @@ internal static class Designer
                 flags.Add(("locked", "true"));
             if (item.Editor.Hidden)
                 flags.Add(("invisible", "true"));
+            if (item.Annotation is { } annotation)
+            {
+                if (annotation.Name.Trim().Length > 0)
+                    flags.Add(("customId", Annotations.Quote(annotation.Name.Trim())));
+                if (annotation.Comments.Count > 0)
+                    flags.Add(("annotation", Annotations.Quote(Annotations.CommentsToString(annotation.Comments))));
+            }
+            if (index == 0 && item.FileAnnotation is { } file)
+            {
+                if (file.Comments.Count > 0)
+                    flags.Add(("globalAnnotation", Annotations.Quote(Annotations.CommentsToString(file.Comments))));
+                if (file.Status is { } status)
+                    flags.Add(("globalAnnotationStatus", Annotations.Quote(((int)status).ToString())));
+            }
             if (flags.Count > 0)
             {
                 if (!entries.TryGetValue(index, out var pairs))

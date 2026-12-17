@@ -47,30 +47,87 @@ the rule that each layer below the UI has no UI dependency.
    and trailing `// comments` in a changed object, and the Designer block
    (`D{i:N;locked:true}`) for hidden, locked and annotated items.
 2. **Workspaces.** Every view now docks with [Dock.Avalonia](https://github.com/wieslawsoltes/Dock)
-   12.2: drag a tab to another group, beside one, or out to float. Still to port: saving the
-   layout, the built-in workspaces (Design, Animation, Code, Basic) and the Workspace Manager
-   from `dock/workspaces.rs`.
+   12.2: drag a tab to another group, beside one, or out to float. Workspaces
+   (`Services/Workspaces.cs`, `Views/DockLayouts.cs` for `dock/workspaces.rs`): the built-in
+   Design, Animation, Code and Basic layouts and the user's own, kept in `workspaces.json`, with
+   the layout saved into the current workspace on switching and closing; save as new, reset,
+   delete, and a Workspace Manager (`ViewModels/WorkspaceManagerViewModel.cs`) that renames,
+   duplicates, exports and imports them. View > Workspace > Lock Layout stops views being dragged, floated, pinned, closed or resized.
 3. **Transitions, Timeline and Curves.** Done: Qt's easing curves (`Easing.cs`), reading
    transitions (`TransitionSpec`: from, to, reversible, Parallel/Sequential/Pause, Number, Color,
    Property and Rotation animations), playing them in Play mode, and a read-only Transitions
-   view. Still to port: editing transitions (drag bars, the `Transition` op), keyframe
-   timelines, the Curves view and the easing editor (`scene::timeline`, `panels/timeline.rs`,
-   `panels/curves.rs`, `easing_editor.rs`).
+   view. Keyframe timelines (`Scene/Timelines.cs` for `scene::timeline` and `qml/timeline.rs`):
+   `Timeline`, `KeyframeGroup`, `Keyframe` (easing types and bezier curves) and
+   `TimelineAnimation` read from the file and written back as Qt Design Studio writes them, as
+   one `ReplacePreserved` op per edit; states that hold a frame or run an animation
+   (`State.Kept`); the canvas showing a frame; a Timeline view (add and remove timelines, key a
+   property, Record mode for typed values and drags, easing per keyframe, frame range); and Play
+   mode running animations, `onFinished` states, `currentFrame` bindings and
+   `timeline.currentFrame`/`anim.start()` from code. Editing transitions: add, delete, from/to,
+   reversible, and each bar's delay, duration and easing, writing unchanged transitions back as
+   read and edited ones in Qt Design Studio's form (`TransitionSpec.WriteMember`). The easing editor
+   (`EasingEditorViewModel`, `Controls/EasingGraph.cs` for `easing_editor.rs`): presets, multi-segment
+   Bezier curves with draggable points and handles, text, preview and a saved-curve library, for
+   keyframes and transition bars (written as `easing.bezierCurve`). Dragging keyframes to
+   other frames and transition bars and their ends is done too, and so is the Curves view
+   (`EditorViewModel.Curves.cs`, `Controls/CurvesGraph.cs` for `panels/curves.rs`): shown and
+   locked curves, dragging keyframes and spline handles, Linear/Spline, adding and deleting.
 4. **Connections.** Done: a Connections view with the selected item's signal handlers (add,
-   edit, remove), bindings and custom properties (`property real speed: 1.5`). Still to port:
-   `Connections { target: ... }` objects and the action builder (Call Function, Assign, Change
-   State, conditions) from `scene::logic` and `panels/connections.rs`.
-5. **Play mode beyond clicks**: hover, drag targets, the wheel, keys and focus, Timers, animations
-   and Behaviors, text input, ListModel and views' delegates, Loader, StackView, popups
-   (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
-6. **Projects**: Welcome page, New Project presets, `.qmlproject`, project components and modules,
-   Assets view, placeholder data, design tokens, translations (`welcome.rs`, `templates.rs`,
-   `assets.rs`, `design_tokens.rs`, `translations.rs`, `placeholder.rs`).
-7. **More types and styles**: the rest of Qt Quick Controls and their Fusion, Material,
-   Universal and Imagine looks (`controls_paint.rs`), Studio Components shapes
-   (`studio_shapes.rs`, `shape_paint.rs`), logic helpers, list views.
-8. **Issues view, QML debugger, Performance view, packaging** (`diagnostics.rs`, `debugger/`,
-   `profiler.rs`, `.github/workflows/package.yml` → `dotnet publish` per platform).
+   edit, remove), bindings and custom properties (`property real speed: 1.5`), and
+   `Connections { target: ...; function onClicked() { ... } }` objects (`SignalConnections.cs`):
+   read, written back as read or in Qt Design Studio's form when edited, listed for the selected
+   item, added, edited (target, handlers) and removed, and run in Play mode when their target
+   signals. The action builder (`Scene/Logic.cs` for `scene::logic`, `Views/HandlerEditor.axaml`): Call
+   Function, Assign, Change State, Set Property and Print Message, with IF/AND/OR conditions and
+   ELSE, for handlers and Connections objects alike, is done too.
+5. **Play mode beyond clicks**: hover, Timers, press/move/release, drag targets, sliders,
+   keys and focus, text input, popups (Popup, Dialog, Menu, Drawer, tool tips;
+   `Scene/Popups.cs` for `scene/src/qml/popups.rs`), Behaviors (`Scene/Behaviors.cs`) and wheel
+   scrolling with `onWheel`, and standalone animations (`Scene/Animations.cs`,
+   `NumberAnimation on x`, `start()`, `running` bindings) clicks in views' delegates and ListModels that code changes, Loader and StackView are done, and so are
+   StackView's page transitions and flicking by drag (`Runtime/PlaySession.Flick.cs`), which the
+   Rust editor does not have yet (`player/play.rs`, `runtime/instances.rs`, `runtime/motion.rs`).
+6. **Projects**: New Project presets, New File templates, `.qmlproject`, project components and
+   the Assets view, `qmldir` modules and singletons such as `Constants` are done
+   (`Scene/Projects`, `Scene/Components.cs`). The Welcome page and recent projects are
+   done too, and so are Move to Component, Go into Component and Extract Component
+   (`Scene/ComponentExtraction.cs`). Placeholder data from `dummydata/` is done (`Scene/Projects/Placeholders.cs`), and so is
+   simulated data (`Runtime/Simulation.cs` for `simulation.rs`): singletons and placeholder
+   objects with timers, functions, handlers or imported scripts run on a clock the ▶ Data
+   button drives. Design tokens and the Design Tokens view are done
+   (`Scene/Projects/DesignTokens.cs`), and so is importing Figma variables (`Scene/Projects/TokenImport.cs` for `token_import.rs`).
+   Translations and the Translations view are done (`Scene/Projects/Translations.cs`).
+   Clicks inside component instances in Play mode, with signals the component's root emits
+   reaching the instance's handlers (`Runtime/PlaySession.Instances.cs`), are done too, and so are CMake modules (a `qt_add_qml_module` with no qmldir yet, and a CMake
+   `project()` folder as the project root; `Scene/Projects/Modules.cs`) and File > Generate Build Files
+   (`Scene/Projects/Handoff.cs` for `handoff.rs`): CMake files and C++ and Python entry points.
+7. **More types and styles**: Qt Quick Controls in the five styles are done
+   (`Player/ControlPainter.cs`, `Scene/Eval/ControlMetrics.cs`), and so are the Studio
+   Components shapes (`Scene/StudioShapes.cs`) and ListView / GridView / Repeater with their
+   models and delegates (`Scene/Views.cs`), Flickable, and popups kept as code until opened
+   (`Scene/Popups.cs`). PathView with its `path` (`Scene/ViewPath.cs`), TextInput, TextEdit,
+   AnimatedImage (GIF frames, `Player/GifDecoder.cs`) and BorderImage are done too, and so is
+   dragging PathView path points on the canvas (`ViewModels/EditorViewModel.PathView.cs`). Logic helpers are done
+   (`Scene/LogicHelpers.cs`, `logic_helper.rs`), and so are the list model editor and rich
+   text (`Scene/RichText.cs`, `rich_text.rs`).
+   The editor's clipboard (`Scene/Fragments.cs`), the color picker (Avalonia's `ColorView`) and
+   the gradient editor (`Scene/Gradients.cs`, `Controls/GradientBar.cs` for
+   `gradient_editor.rs`) are done, and so are snapping (`Scene/Snapping.cs` for `snap.rs`) and
+   align and distribute (`Scene/Eval/Arrange.cs`, from `layout_commands.rs`), the rotation
+   handle, and the anchors editor (`Scene/Eval/AnchorEditing.cs`). Preferences (`settings.rs`,
+   `preferences.rs`) are done, with the interface scale, and so is snapping with anchors (`EditorViewModel.AnchorSnappedMove`).
+   The List Model editor (`Scene/ListModels.cs`, `list_model_editor.rs`) and annotations
+   (`Scene/Annotations.cs`, `annotation_editor.rs`) are done.
+   `MultiEffect` is a known type, as in `multi_effect.rs`; unlike the Rust editor, the canvas
+   draws an approximation of it (`Painter.DrawMultiEffect`).
+8. **Issues view** is done (`Scene/Diagnostics.cs`). **Packaging** is done
+   (`.github/workflows/package.yml`: self-contained single-file apps for Windows, macOS and
+   Linux, x64 and Arm64, and a draft release on `v*` tags). The **QML debugger** (`debugger/`) is done as
+   `Runtime/ScriptDebugger.cs`: the Rust editor drives Qt's runtime over its debug protocol;
+   here handlers and functions are compiled at their lines in the file and Jint's stepping
+   stops at breakpoints, with the editor waiting in a nested message loop while paused. The
+   **Performance view** (`profiler.rs`) times the canvas's own frames (`Services/Profiler.cs`,
+   `Controls/FrameChart.cs`) instead of Qt's scene graph log.
 
 ## Decisions
 

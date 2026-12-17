@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DesignStudio.Runtime;
 using DesignStudio.Scene;
+using DesignStudio.Scene.Projects;
 using DesignStudio.Scene.Qml;
 
 namespace DesignStudio.Studio.ViewModels;
@@ -15,6 +16,50 @@ public interface IFileDialogs
 {
     Task<string?> OpenAsync();
     Task<string?> SaveAsync(string suggestedName);
+
+    /// <summary>Asks whether to save a file's changes before closing it: true to save, false to discard, null to
+    /// keep it open.</summary>
+    Task<bool?> AskSaveAsync(string name) => Task.FromResult<bool?>(null);
+
+    /// <summary>Asks for a new project's settings; null if cancelled.</summary>
+    Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync(DesignStudio.Scene.Projects.ProjectPreset preset = default);
+
+    /// <summary>Asks for a template and a name for a new file; null if cancelled.</summary>
+    Task<(DesignStudio.Scene.Projects.FileTemplate Template, string Name)?> NewFileAsync();
+
+    /// <summary>Asks for files to add to the project.</summary>
+    Task<IReadOnlyList<string>> PickFilesAsync();
+
+    /// <summary>Opens the easing curve editor on <paramref name="easing"/>; the curve chosen, or null if cancelled.</summary>
+    Task<string?> EditEasingAsync(string easing, string title);
+
+    /// <summary>Shows Preferences until it is closed.</summary>
+    Task ShowPreferencesAsync(PreferencesViewModel preferences) => Task.CompletedTask;
+
+    /// <summary>Asks for design token files exported from Figma.</summary>
+    Task<IReadOnlyList<string>> OpenTokenFilesAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>Shows the Workspace Manager until it is closed.</summary>
+    Task ShowWorkspaceManagerAsync(WorkspaceManagerViewModel manager) => Task.CompletedTask;
+
+    /// <summary>Opens the Annotation Editor; what was applied, or null if cancelled.</summary>
+    Task<AnnotationResult?> EditAnnotationAsync(AnnotationEditorViewModel editor) => Task.FromResult<AnnotationResult?>(null);
+
+    /// <summary>Opens the List Model editor; the elements applied, or null if cancelled.</summary>
+    Task<IReadOnlyList<DesignStudio.Scene.ListElement>?> EditListModelAsync(DesignStudio.Scene.ListModelTarget target) =>
+        Task.FromResult<IReadOnlyList<DesignStudio.Scene.ListElement>?>(null);
+
+    /// <summary>Puts text on the system clipboard.</summary>
+    Task SetClipboardTextAsync(string text) => Task.CompletedTask;
+
+    /// <summary>The system clipboard's text, or null.</summary>
+    Task<string?> GetClipboardTextAsync() => Task.FromResult<string?>(null);
+
+    /// <summary>Asks for a JSON file to read, such as translations to import; null if cancelled.</summary>
+    Task<string?> OpenJsonAsync(string title) => Task.FromResult<string?>(null);
+
+    /// <summary>Asks where to write a JSON file; null if cancelled.</summary>
+    Task<string?> SaveJsonAsync(string title, string suggestedName) => Task.FromResult<string?>(null);
 }
 
 /// <summary>
@@ -89,23 +134,21 @@ public sealed partial class EditorViewModel : ObservableObject
         }
         """;
 
-    private readonly Dictionary<ItemId, bool> _expanded = new();
+    private Dictionary<ItemId, bool> _expanded = new();
     private Gesture<EditorSelection>? _gesture;
+    private Scene.Timelines.Kept? _gestureTimeline;
     private bool _applyingCode;
     private CancellationTokenSource? _codeDebounce;
 
     public EditorViewModel()
     {
-        Components = TypeRegistry.Builtin.Types
-            .GroupBy(t => t.Category)
-            .Select(g => new ComponentGroup(g.Key, g.Select(t => new ComponentEntry(t.Name, t.Module)).ToList()))
-            .ToList();
         LoadDocument(QmlReader.Load(SampleQml), null);
     }
 
     public IFileDialogs? Dialogs { get; set; }
 
-    public IReadOnlyList<ComponentGroup> Components { get; }
+    /// <summary>The Components library: built-in types by category, then the project's own components.</summary>
+    public ObservableCollection<ComponentGroup> Components { get; } = [];
 
     [ObservableProperty]
     public partial SceneDocument Document { get; private set; } = null!;
@@ -113,10 +156,16 @@ public sealed partial class EditorViewModel : ObservableObject
     public History<EditorSelection> History { get; private set; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(BaseDirectory))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(BaseDirectory), nameof(FileName), nameof(FolderName))]
     public partial string? FilePath { get; private set; }
 
     public string? BaseDirectory => FilePath is null ? null : Path.GetDirectoryName(Path.GetFullPath(FilePath));
+
+    /// <summary>The file's name, as the left panel's header shows it.</summary>
+    public string FileName => FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath);
+
+    /// <summary>The folder the file is in, under its name in the left panel; "Not saved" before it has one.</summary>
+    public string FolderName => BaseDirectory is { } folder ? Path.GetFileName(folder) : "Not saved";
 
     public string Title => $"{(History.IsDirty ? "● " : "")}{(FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath))} - Design Studio";
 
@@ -165,24 +214,26 @@ public sealed partial class EditorViewModel : ObservableObject
 
     private void LoadDocument(SceneDocument doc, string? path)
     {
-        Session = null;
-        if (Document is { } old)
-            old.Changed -= OnDocumentChanged;
-        Document = doc;
-        doc.Changed += OnDocumentChanged;
-        History = new History<EditorSelection>();
-        FilePath = path;
-        CurrentState = null;
-        _expanded.Clear();
-        Selection = [];
-        RefreshAll();
+        StashActiveTab();
+        ShowTab(TabFor(doc, path));
     }
 
     public void OpenPath(string path)
     {
+        // A project opens on its main screen.
+        if (path.EndsWith(".qmlproject", StringComparison.OrdinalIgnoreCase))
+        {
+            if (DesignStudio.Scene.Projects.Templates.ProjectMainFile(path) is not { } main)
+            {
+                Status = $"{Path.GetFileName(path)} names no main file";
+                return;
+            }
+            path = main;
+        }
         try
         {
-            LoadDocument(QmlReader.Load(File.ReadAllText(path)), path);
+            LoadDocument(QmlReader.Load(File.ReadAllText(path), TypesFor(path)), path);
+            RememberRecent(path);
             Status = $"Opened {Path.GetFileName(path)}";
         }
         catch (Exception e) when (e is QmlSyntaxException or QmlLoadException or IOException or UnauthorizedAccessException)
@@ -231,6 +282,11 @@ public sealed partial class EditorViewModel : ObservableObject
             File.WriteAllText(path, QmlWriter.Write(Document));
             History.MarkSaved();
             FilePath = path;
+            if (ActiveTab is { } tab)
+            {
+                tab.FilePath = path;
+                tab.Refresh();
+            }
             OnPropertyChanged(nameof(Title));
             Status = $"Saved {Path.GetFileName(path)}";
         }
@@ -293,16 +349,53 @@ public sealed partial class EditorViewModel : ObservableObject
     {
         if (_gesture is not null)
         {
-            // While dragging, only the canvas and the values shown change.
-            RefreshProperties();
+            // While dragging, only the canvas and the values shown change; a color picker shows its own value, and
+            // its row stays so the picker stays open.
+            if (!_colorEditing)
+                RefreshProperties();
             return;
         }
         RefreshAll();
-        if (Session is not null)
+        if (Session is not null && !IsPaused)
         {
+            // Under the debugger it starts again under it, at the new lines.
+            var debugger = _debugger;
             StopPlay();
-            StartPlay();
+            if (debugger is not null)
+            {
+                debugger.Text = CodeText;
+                _debugger = debugger;
+                IsDebugging = true;
+                StartPlay(new ScriptRuntime(debugger));
+            }
+            else
+                StartPlay();
         }
+    }
+
+    /// <summary>The Issues view: the document's problems, errors first.</summary>
+    public ObservableCollection<IssueViewModel> Issues { get; } = [];
+
+    public string IssuesText
+    {
+        get
+        {
+            var errors = Issues.Count(i => i.Severity == Severity.Error);
+            var warnings = Issues.Count - errors;
+            return (errors, warnings) switch
+            {
+                (0, 0) => "",
+                _ => string.Join(", ", new[] { errors > 0 ? $"{errors} error{(errors == 1 ? "" : "s")}" : null, warnings > 0 ? $"{warnings} warning{(warnings == 1 ? "" : "s")}" : null }.OfType<string>()),
+            };
+        }
+    }
+
+    private void RefreshIssues()
+    {
+        Issues.Clear();
+        foreach (var issue in Diagnostics.Check(Document))
+            Issues.Add(new IssueViewModel(issue.Severity, issue.Item, issue.Message));
+        OnPropertyChanged(nameof(IssuesText));
     }
 
     private void RefreshAll()
@@ -312,13 +405,19 @@ public sealed partial class EditorViewModel : ObservableObject
         RefreshProperties();
         RefreshStates();
         RefreshTransitions();
+        RefreshTimelines();
+        RefreshIssues();
+        RefreshTranslations();
         if (!_applyingCode)
         {
             CodeText = QmlWriter.Write(Document);
             CodeError = null;
         }
         OnPropertyChanged(nameof(Title));
+        ActiveTab?.Refresh();
         OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(CanArrange));
+        OnPropertyChanged(nameof(CanEditListModel));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
@@ -337,7 +436,10 @@ public sealed partial class EditorViewModel : ObservableObject
                 if (Find(Tree, ancestor.Id) is { } node)
                     node.IsExpanded = true;
         RefreshProperties();
+        RefreshKeyable();
         OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(CanArrange));
+        OnPropertyChanged(nameof(CanEditListModel));
         DeleteCommand.NotifyCanExecuteChanged();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -406,6 +508,8 @@ public sealed partial class EditorViewModel : ObservableObject
                 TypeName = item.TypeName,
                 IsHidden = item.Editor.Hidden,
                 IsLocked = item.Editor.Locked,
+                IsComponent = Document.Types.IsComponent(item.TypeName),
+                Annotation = item.Annotation is { } a ? (a.Name.Length > 0 ? a.Name : "") + (a.Comments.Count > 0 ? $" ({a.Comments.Count} comment{(a.Comments.Count == 1 ? "" : "s")})" : "") : null,
                 IsExpanded = _expanded.GetValueOrDefault(id, true),
             };
             foreach (var child in item.Children)
@@ -440,6 +544,8 @@ public sealed partial class EditorViewModel : ObservableObject
         if (_gesture is null && connections)
             RefreshConnections();
         PropertyGroups.Clear();
+        RefreshGradientEditor();
+        RefreshAnchorEditor();
         if (Selection is not [var id] || Document.Get(id) is not { } item)
             return;
         var type = Document.Types.Get(item.TypeName);
@@ -457,9 +563,11 @@ public sealed partial class EditorViewModel : ObservableObject
             }
         }
         var known = type?.Props.Select(p => p.Name).ToHashSet() ?? [];
-        var other = item.Props.Keys.Where(k => !known.Contains(k)).Select(k => Row(item, k, k, null)).ToList();
+        // Anchors have their own section, except on the root, which cannot use it.
+        var other = item.Props.Keys.Where(k => !known.Contains(k) && (id == Document.RootId || !k.StartsWith("anchors.", StringComparison.Ordinal)))
+            .Select(k => Row(item, k, k, null)).ToList();
         if (other.Count > 0)
-            PropertyGroups.Add(new PropertyGroupViewModel("Other (anchors, layout, ...)", other));
+            PropertyGroups.Add(new PropertyGroupViewModel("Other (layout, ...)", other));
     }
 
     private PropertyRowViewModel Row(Item item, string prop, string label, PropKind? kind)
@@ -467,10 +575,24 @@ public sealed partial class EditorViewModel : ObservableObject
         var value = Document.Value(item.Id, prop, CurrentState);
         var isSet = CurrentState is { } s ? Document.StateValue(item.Id, prop, s) is not null : Document.BaseValue(item.Id, prop) is not null;
         var text = value?.Display() ?? "";
+        // Text marked for translation shows as the text itself, and stays marked when changed.
+        var translated = kind is PropKind.StringKind && value is PropValue.Binding { Source: var source }
+            && Translations.ParseTranslatable(source) is (var key, false) && Translations.Wrap(key) == source.Trim();
+        if (translated)
+            text = Translations.ParseTranslatable(((PropValue.Binding)value!).Source)!.Value.Key;
         // Where anchors, a layout or a binding decide geometry, show where the item actually is.
         if (prop is "x" or "y" or "width" or "height" && (!isSet || value is PropValue.Binding) && LayoutProvider?.Invoke() is { } layout && Document.Contains(item.Id))
             text = value is PropValue.Binding ? text : PropValue.FormatNumber(Math.Round(layout.Number(item.Id, prop), 2));
-        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding, CommitValue, ResetValue);
+        return new PropertyRowViewModel(prop, label, kind, text, isSet, value is PropValue.Binding && !translated, CommitValue, ResetValue)
+        {
+            IsTranslated = translated,
+            Tokens = TokensFor(kind),
+            BindToken = BindToToken,
+            PreviewColor = PreviewColor,
+            FinishColor = () => EndColorGesture(),
+            Resolved = kind is PropKind.ColorKind && value is PropValue.Binding && Document.Contains(item.Id) && LayoutProvider?.Invoke() is { } shown
+                ? shown.Color(item.Id, prop) : null,
+        };
     }
 
     private void CommitName(PropertyRowViewModel row, string text)
@@ -488,6 +610,14 @@ public sealed partial class EditorViewModel : ObservableObject
             return;
         var trimmed = text.Trim();
         PropValue? value = row.Kind is { } kind ? kind.Parse(trimmed) : null;
+        // Text people read is saved wrapped in qsTr(), so it can be translated; typed qsTr(...) is kept as written.
+        if (row.Kind is PropKind.StringKind)
+        {
+            if (trimmed.StartsWith("qsTr", StringComparison.Ordinal))
+                value = new PropValue.Binding(trimmed);
+            else if (text.Length > 0 && Translations.IsDisplayText(row.Name) && (WrapTextForTranslation || row.IsTranslated))
+                value = new PropValue.Binding(Translations.Wrap(text));
+        }
         if (value is null)
         {
             if (trimmed.Length == 0)
@@ -499,6 +629,8 @@ public sealed partial class EditorViewModel : ObservableObject
             value = row.Kind is null ? QmlReader.ParseValue(trimmed, null) : new PropValue.Binding(trimmed);
         }
         if (Document.Value(id, row.Name, CurrentState) == value)
+            return;
+        if (value is not PropValue.Binding && RecordKeyframes($"Keyframe {row.Label} at {FrameText}", [(id, row.Name, value)]))
             return;
         Edit($"Set {row.Label}", [new Op.SetProp(id, CurrentState, row.Name, value)]);
     }
@@ -521,7 +653,9 @@ public sealed partial class EditorViewModel : ObservableObject
         var parent = Document.Types.Get(target.TypeName)?.Container == true ? target : Document[target.Parent ?? Document.RootId];
         var name = Document.UniqueName(char.ToLowerInvariant(typeName[0]) + typeName[1..]);
         var item = new Item(typeName, name);
-        if (typeName is "Rectangle" or "Item" or "MouseArea" or "Image")
+        if (StudioShapes.InitialSize(typeName) is var (sw, sh))
+            item.With("width", new PropValue.Number(sw)).With("height", new PropValue.Number(sh));
+        else if (typeName is "Rectangle" or "Item" or "MouseArea" or "Image")
         {
             item.With("width", new PropValue.Number(100)).With("height", new PropValue.Number(100));
             if (typeName == "Rectangle")
@@ -536,6 +670,9 @@ public sealed partial class EditorViewModel : ObservableObject
     /// <summary>The header with <paramref name="module"/> imported, or null if it already is.</summary>
     private string? ImportFor(string module)
     {
+        // Project components need no import.
+        if (module.Length == 0)
+            return null;
         var header = Document.Header;
         var lines = header.Split('\n');
         if (lines.Any(l => l.Trim().StartsWith($"import {module}", StringComparison.Ordinal)
@@ -550,10 +687,8 @@ public sealed partial class EditorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private void Delete()
     {
-        var removable = Selection.Where(id => id != Document.RootId)
-            // Removing a parent removes its children: skip those.
-            .Where(id => !Selection.Any(other => other != id && Document.IsAncestorOrSelf(other, id)))
-            .ToList();
+        // Removing a parent removes its children: skip those.
+        var removable = Fragments.Copyable(Document, Selection);
         if (removable.Count == 0)
             return;
         var parent = Document[removable[0]].Parent;
@@ -609,20 +744,56 @@ public sealed partial class EditorViewModel : ObservableObject
     {
         _gesture?.Cancel();
         _gesture = new Gesture<EditorSelection>(Document, label, Snapshot());
+        _gestureTimeline = Recording ? ActiveTimeline : null;
     }
 
     /// <summary>Shows the drag's current effect: <paramref name="changes"/> are the values for each item.</summary>
-    public void UpdateGesture(IReadOnlyList<(ItemId Id, string Prop, double Value)> changes)
+    public void UpdateGesture(IReadOnlyList<(ItemId Id, string Prop, double Value)> changes, bool round = true)
     {
         if (_gesture is null)
             return;
         try
         {
-            _gesture.Update(changes.Select(c => (Op)new Op.SetProp(c.Id, CurrentState, c.Prop, new PropValue.Number(Math.Round(c.Value)))).ToList());
+            _gesture.Update(RecordGesture(_gestureTimeline, changes)
+                ?? changes.Select(c => (Op)new Op.SetProp(c.Id, CurrentState, c.Prop, new PropValue.Number(round ? Math.Round(c.Value) : c.Value))).ToList());
         }
         catch (OpException e)
         {
             Status = e.Message;
+        }
+    }
+
+    /// <summary>Shows a color the picker is on, as part of one undo step that closing the picker ends.</summary>
+    private void PreviewColor(PropertyRowViewModel row, Rgba color)
+    {
+        if (Selection is not [var id])
+            return;
+        if (_gesture is null)
+        {
+            BeginGesture($"Set {row.Label}");
+            _colorEditing = true;
+        }
+        try
+        {
+            _gesture!.Update([new Op.SetProp(id, CurrentState, row.Name, new PropValue.Color(color))]);
+        }
+        catch (OpException e)
+        {
+            Status = e.Message;
+        }
+    }
+
+    /// <summary>Ends a color picker's edit as one undo step.</summary>
+    public void FinishColorEdit() => EndColorGesture();
+
+    private bool _colorEditing;
+
+    private void EndColorGesture()
+    {
+        if (_gesture is not null && _colorEditing)
+        {
+            _colorEditing = false;
+            EndGesture(commit: true);
         }
     }
 
@@ -642,20 +813,6 @@ public sealed partial class EditorViewModel : ObservableObject
     }
 
     // ---- States ----
-
-    private void RefreshTransitions()
-    {
-        Transitions.Clear();
-        foreach (var t in TransitionSpec.Read(Document.Root))
-        {
-            static string Name(string s) => s switch { "*" => "any", "" => "base", _ => s };
-            var title = $"{Name(t.From)} → {Name(t.To)}{(t.Reversible ? " (reversible)" : "")}";
-            var bars = t.Animations.Select(a => new TransitionBarViewModel(
-                $"{(a.Targets.Count == 0 ? "all" : string.Join(", ", a.Targets))} · {(a.Properties.Count == 0 ? "changed" : string.Join(", ", a.Properties))}",
-                a.Delay, a.Duration, a.Easing.Replace("Easing.", ""))).ToList();
-            Transitions.Add(new TransitionRowViewModel(title, bars));
-        }
-    }
 
     private void RefreshStates()
     {
@@ -727,6 +884,8 @@ public sealed partial class EditorViewModel : ObservableObject
     /// is shown and the design stays as it was until the code is fixed.</summary>
     public void ApplyCode(string text)
     {
+        // Applied now, a pending apply of what was typed is not needed.
+        _codeDebounce?.Cancel();
         SceneDocument parsed;
         try
         {
@@ -766,7 +925,7 @@ public sealed partial class EditorViewModel : ObservableObject
     // ---- Play ----
 
     /// <summary>Builds a running session; the canvas supplies one that measures text and images as it draws.</summary>
-    public Func<SceneDocument, PlaySession>? SessionFactory { get; set; }
+    public Func<SceneDocument, ScriptRuntime?, PlaySession>? SessionFactory { get; set; }
 
     /// <summary>The running design while Play is on.</summary>
     [ObservableProperty]
@@ -774,6 +933,8 @@ public sealed partial class EditorViewModel : ObservableObject
     public partial PlaySession? Session { get; private set; }
 
     public bool IsPlaying => Session is not null;
+
+    partial void OnSessionChanged(PlaySession? value) => OnPropertyChanged(nameof(CanvasTimeline));
     public string PlayLabel => IsPlaying ? "■ Design" : "▶ Play";
 
     /// <summary>What the running design printed, and the editor's own messages.</summary>
@@ -794,9 +955,9 @@ public sealed partial class EditorViewModel : ObservableObject
         Status = "Playing: clicks go to the design; editing it starts it again";
     }
 
-    private void StartPlay()
+    private void StartPlay(ScriptRuntime? runtime = null)
     {
-        var session = SessionFactory?.Invoke(Document) ?? new PlaySession(Document);
+        var session = SessionFactory?.Invoke(Document, runtime) ?? new PlaySession(Document, runtime: runtime);
         _printed = 0;
         Output.Add($"--- {DateTime.Now:T} Playing {(FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath))}");
         session.Changed += (_, _) => CollectOutput();
@@ -806,6 +967,15 @@ public sealed partial class EditorViewModel : ObservableObject
 
     private void StopPlay()
     {
+        if (IsPaused)
+        {
+            // Paused code runs on first; the design stops once it returns.
+            Resume(DebugAction.Detach);
+            Avalonia.Threading.Dispatcher.UIThread.Post(StopPlay);
+            return;
+        }
+        if (IsDebugging)
+            EndDebugging();
         if (Session is null)
             return;
         CollectOutput();
