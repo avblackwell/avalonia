@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using Avalonia.Input.Platform;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -14,6 +15,68 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
     public MainWindow()
     {
         InitializeComponent();
+        // The title bar is drawn here, as Figma's desktop app does. macOS keeps its own window buttons on the left;
+        // elsewhere (Linux, Windows) the window's buttons are the round ones at the title bar's right.
+        if (OperatingSystem.IsMacOS())
+        {
+            WindowButtons.IsVisible = false;
+            TitleBar.Padding = new Avalonia.Thickness(78, 0, 0, 0);
+        }
+        else
+        {
+            Avalonia.Controls.Chrome.WindowDrawnDecorations.SetTitleBarDecorations(this, Avalonia.Controls.Chrome.TitleBarDecorations.None);
+        }
+    }
+
+    // ---- Title bar ----
+
+    private void OnTitleBarPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        // Only the empty part of the bar moves the window: tabs and buttons handle their own presses.
+        if (e.Source is Avalonia.Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null
+            && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.ClickCount == 1)
+            BeginMoveDrag(e);
+    }
+
+    private void OnTitleBarDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (e.Source is Avalonia.Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null)
+            ToggleMaximized();
+    }
+
+    private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximize(object? sender, RoutedEventArgs e) => ToggleMaximized();
+
+    private void ToggleMaximized() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    // ---- Navigation bar ----
+
+    private Services.WorkspaceLayout? _beforeHidingPanels;
+
+    /// <summary>A navigation bar button brings its view to the front, showing the panels again if they were hidden.</summary>
+    private void OnRailClick(object? sender, RoutedEventArgs e)
+    {
+        if (_beforeHidingPanels is not null)
+            OnToggleLeftPanel(sender, e);
+        if (sender is Control { Tag: string view })
+            ShowView(view);
+    }
+
+    /// <summary>Hides the left panels, giving the canvas their room, as Figma's panel button does; again shows them.</summary>
+    private void OnToggleLeftPanel(object? sender, RoutedEventArgs e)
+    {
+        if (_docks is null)
+            return;
+        if (_beforeHidingPanels is { } saved)
+        {
+            _beforeHidingPanels = null;
+            _docks.Apply(saved);
+            return;
+        }
+        _beforeHidingPanels = _docks.Capture();
+        _docks.Apply(_beforeHidingPanels with { LeftWidth = 0 });
     }
 
     protected override void OnDataContextChanged(EventArgs e)

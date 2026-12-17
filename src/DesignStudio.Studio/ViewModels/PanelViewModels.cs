@@ -33,19 +33,34 @@ public sealed partial class NavigatorNode(ItemId id) : ObservableObject
 
     public bool HasAnnotation => Annotation is not null;
 
-    public string Glyph => TypeName switch
+    /// <summary>Whether the item is an instance of one of the project's components, which the Navigator shows in purple.</summary>
+    public bool IsComponent { get; init; }
+
+    /// <summary>Hidden and locked items keep their eye and lock showing; other rows show them on hover.</summary>
+    public bool IsPinned => IsHidden || IsLocked;
+
+    /// <summary>The Lucide icon for the item's type, as Figma's layer icons.</summary>
+    public string Icon => IsComponent ? "diamond" : TypeName switch
     {
-        "Rectangle" => "▭",
-        "Text" or "Label" => "T",
-        "Image" => "▣",
-        "Row" or "RowLayout" => "⇹",
-        "Column" or "ColumnLayout" => "⇳",
-        "Button" => "◙",
-        "MouseArea" => "☝",
-        _ => "◇",
+        "Rectangle" => "square",
+        "Text" or "Label" or "TextEdit" or "TextInput" or "TextField" or "TextArea" => "type",
+        "Image" or "AnimatedImage" or "BorderImage" => "image",
+        "Row" or "RowLayout" or "Flow" => "columns-3",
+        "Column" or "ColumnLayout" or "ListView" or "Repeater" => "rows-3",
+        "Grid" or "GridLayout" or "GridView" => "layout-grid",
+        "MouseArea" or "TapHandler" => "mouse-pointer-click",
+        "Button" or "RoundButton" or "ToolButton" => "rectangle-horizontal",
+        "Timer" => "timer",
+        "Path" or "Shape" => "spline",
+        "State" or "Transition" or "PropertyAnimation" or "NumberAnimation" => "activity",
+        _ => "hash",
     };
 
-    partial void OnTypeNameChanged(string value) => OnPropertyChanged(nameof(Glyph));
+    partial void OnTypeNameChanged(string value) => OnPropertyChanged(nameof(Icon));
+
+    partial void OnIsHiddenChanged(bool value) => OnPropertyChanged(nameof(IsPinned));
+
+    partial void OnIsLockedChanged(bool value) => OnPropertyChanged(nameof(IsPinned));
 }
 
 /// <summary>A type in the Components library.</summary>

@@ -1,13 +1,13 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Qt Design Studio's look (see StudioTheme.axaml): flat panels, compact 12 px text, a plain toolbar and an
-       accent status bar. -->
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:DesignStudio.Studio.Controls">
+  <!-- Figma UI3's look (see StudioTheme.axaml): 11 px Inter, flat panels split by one border colour, Lucide icons. -->
   <Style Selector="Window">
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontFamily" Value="fonts:Inter#Inter" />
     <Setter Property="Background" Value="{DynamicResource StudioAppBrush}" />
   </Style>
-  <Style Selector="Menu">
-    <Setter Property="Background" Value="{DynamicResource StudioAppBrush}" />
+  <Style Selector="MenuFlyoutPresenter, MenuItem">
     <Setter Property="FontSize" Value="12" />
   </Style>
   <Style Selector="TextBlock.panelTitle">
@@ -15,9 +15,6 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Opacity" Value="0.7" />
     <Setter Property="Margin" Value="8,6" />
-  </Style>
-  <Style Selector="TextBlock.dim">
-    <Setter Property="Opacity" Value="0.55" />
   </Style>
   <Style Selector="Button.flat">
     <Setter Property="Background" Value="Transparent" />
@@ -95,168 +92,440 @@
     <Setter Property="AcceptsTab" Value="True" />
     <Setter Property="TextWrapping" Value="NoWrap" />
   </Style>
-  <!-- ==== Figma's layout, Blender / Unity's styling (palette in StudioTheme.axaml) ==== -->
+  <!-- ==== Figma UI3 (palette and sizes in StudioTheme.axaml) ==== -->
 
-  <!-- Title bar: menus, then the open files as tabs. -->
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+  <Style Selector="c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+  </Style>
+  <Style Selector="c|Icon.dim">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+
+  <!-- Title bar: a grey strip above the panels; the front file's tab is panel-coloured, so it reads as a tab. -->
   <Style Selector="Border.titlebar">
-    <Setter Property="Background" Value="{DynamicResource StudioAppBrush}" />
-    <Setter Property="Padding" Value="4,0,0,0" />
+    <Setter Property="Background" Value="{DynamicResource StudioTitleBarBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Height" Value="40" />
   </Style>
-  <Style Selector="Border.titlebar Menu">
+  <Style Selector="Border.titlebar > DockPanel">
+    <!-- Reaches over the bar's bottom line, so the front tab covers it. -->
+    <Setter Property="Margin" Value="0,0,0,-1" />
+  </Style>
+  <Style Selector="Border.titlebar Button">
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Border.fileTab">
-    <Setter Property="Background" Value="{DynamicResource StudioTabBrush}" />
-    <Setter Property="CornerRadius" Value="5,5,0,0" />
-    <Setter Property="Margin" Value="0,4,0,0" />
-    <Setter Property="Padding" Value="2,0,2,0" />
-    <Setter Property="MinWidth" Value="120" />
-    <Setter Property="Height" Value="28" />
-  </Style>
-  <Style Selector="Border.fileTab:pointerover">
+  <Style Selector="Border.titlebar Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource StudioTabHoverBrush}" />
   </Style>
+  <Style Selector="Button.home">
+    <Setter Property="Width" Value="56" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,1" />
+  </Style>
+  <Style Selector="Button.titleIcon, Button.fileTabNew">
+    <Setter Property="Width" Value="36" />
+  </Style>
+  <Style Selector="Border.fileTab">
+    <Setter Property="Width" Value="180" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,1" />
+  </Style>
   <Style Selector="Border.fileTab.active">
-    <Setter Property="Background" Value="{DynamicResource StudioHeaderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource StudioTabActiveBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
   </Style>
   <Style Selector="Border.fileTab TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioTabTextBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Border.fileTab.active TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
   </Style>
-  <Style Selector="Border.fileTab TextBlock.fileTabGlyph">
-    <Setter Property="Foreground" Value="{DynamicResource StudioAccentHoverBrush}" />
-    <Setter Property="FontSize" Value="11" />
+  <Style Selector="Border.fileTab c|Icon.fileTabIcon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioTabTextBrush}" />
   </Style>
-  <Style Selector="Border.fileTab TextBlock.fileTabDirty">
-    <Setter Property="FontSize" Value="8" />
+  <Style Selector="Border.fileTab.active c|Icon.fileTabIcon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioRailIconBrush}" />
   </Style>
-  <Style Selector="Button.fileTabName, Button.fileTabClose, Button.fileTabNew">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="MinHeight" Value="0" />
-    <Setter Property="VerticalAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
+  <Style Selector="Ellipse.fileTabDirty">
+    <Setter Property="Fill" Value="{DynamicResource StudioTabTextBrush}" />
   </Style>
   <Style Selector="Button.fileTabName">
-    <Setter Property="Padding" Value="8,0,4,0" />
+    <Setter Property="Padding" Value="14,0,4,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
   </Style>
-  <Style Selector="Button.fileTabName:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Border.titlebar Button.fileTabName:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
   </Style>
   <Style Selector="Button.fileTabClose">
-    <Setter Property="Padding" Value="6,0" />
-    <Setter Property="FontSize" Value="10" />
-    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Opacity" Value="0" />
   </Style>
   <Style Selector="Border.fileTab.active Button.fileTabClose, Border.fileTab:pointerover Button.fileTabClose">
     <Setter Property="Opacity" Value="1" />
   </Style>
-  <Style Selector="Button.fileTabClose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource StudioControlHoverBrush}" />
+  <Style Selector="Border.windowButtons">
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1,0,0,1" />
+    <Setter Property="Padding" Value="10,0" />
   </Style>
-  <Style Selector="Button.fileTabNew">
-    <Setter Property="Padding" Value="9,0" />
-    <Setter Property="Margin" Value="4,4,0,0" />
-    <Setter Property="Height" Value="28" />
-    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  <Style Selector="Border.titlebar Button.windowButton">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource StudioWindowButtonBrush}" />
+  </Style>
+  <Style Selector="Border.titlebar Button.windowButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StudioWindowButtonHoverBrush}" />
   </Style>
 
-  <!-- Toolbar under the tabs, joined to the front tab. -->
-  <Style Selector="Border.toolbar">
-    <Setter Property="Background" Value="{DynamicResource StudioHeaderBrush}" />
+  <!-- Navigation bar, as Figma's: 56 px, a labelled icon per panel, the current one on a tinted tile. -->
+  <Style Selector="Border.rail">
+    <Setter Property="Width" Value="56" />
+    <Setter Property="Background" Value="{DynamicResource StudioPanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+  </Style>
+  <Style Selector="Border.railDivider">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="0,8" />
+    <Setter Property="Background" Value="{DynamicResource StudioBorderBrush}" />
+  </Style>
+  <Style Selector="Button.railLogo, Button.railStatus">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.railLogo">
+    <Setter Property="Margin" Value="0,12,0,4" />
+  </Style>
+  <Style Selector="Button.railStatus c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+  <Style Selector="RadioButton.railItem">
+    <Setter Property="Width" Value="56" />
+    <Setter Property="Height" Value="56" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent"
+                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.railItem StackPanel">
+    <Setter Property="Spacing" Value="3" />
+  </Style>
+  <Style Selector="RadioButton.railItem Border">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="RadioButton.railItem:pointerover Border">
+    <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
+  </Style>
+  <Style Selector="RadioButton.railItem:checked Border">
+    <Setter Property="Background" Value="{DynamicResource StudioRailActiveBrush}" />
+  </Style>
+  <Style Selector="RadioButton.railItem:checked c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioRailIconBrush}" />
+  </Style>
+  <Style Selector="RadioButton.railItem TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+  </Style>
+  <Style Selector="RadioButton.railItem:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
+  <!-- Panels: flat, divided by Figma's one border colour, without title bars; where a group holds several panels,
+       Figma's text tabs (Design, Prototype, Code) sit on top. -->
+  <Style Selector="ToolChromeControl">
+    <Setter Property="Background" Value="{DynamicResource StudioPanelBrush}" />
+  </Style>
+  <Style Selector="ToolChromeControl /template/ Border#PART_Border">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ToolTabStrip">
+    <Setter Property="Background" Value="{DynamicResource StudioPanelBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
-    <Setter Property="Padding" Value="6,4" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="MinHeight" Value="40" />
   </Style>
-  <Style Selector="Border.toolbar Button, Border.toolbar ToggleButton">
+  <Style Selector="ToolTabStrip:singleitem">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ToolTabStrip /template/ Border#PART_BorderLeftFill, ToolTabStrip /template/ Border#PART_BorderRightFill">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ToolTabStripItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Margin" Value="0,8,2,8" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ToolTabStripItem:pointerover">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+  </Style>
+  <Style Selector="ToolTabStripItem:selected, ToolTabStripItem:selected:pointerover">
     <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="9,3" />
-    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Margin" Value="0,8,2,8" />
+    <Setter Property="Padding" Value="0" />
   </Style>
-  <Style Selector="Border.toolbar Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, Border.toolbar ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource StudioControlHoverBrush}" />
+  <Style Selector="Border.fileHeader">
+    <Setter Property="Height" Value="64" />
+    <Setter Property="Padding" Value="16,0,8,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="TextBlock.fileName">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.section">
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="DockPanel.sectionHeader">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Margin" Value="12,0,8,0" />
+  </Style>
+  <Style Selector="TextBlock.sectionTitle">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.iconButton">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.iconButton c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+  <Style Selector="Button.iconButton:pointerover c|Icon">
     <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
   </Style>
-  <Style Selector="Border.toolbar Button:pressed /template/ ContentPresenter#PART_ContentPresenter, Border.toolbar ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource StudioControlPressedBrush}" />
+  <Style Selector="Button.iconButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
   </Style>
-  <Style Selector="Border.toolbar ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.pageRow">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="24,0,8,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+  <Style Selector="Button.pageRow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StudioRowHoverBrush}" />
+  </Style>
+  <Style Selector="Button.pageRow.current">
+    <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+  </Style>
+
+  <!-- Layers: 32 px rows, a type icon, purple components, the selected row in Figma's slate blue. -->
+  <Style Selector="TreeView#Navigator">
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
+  <Style Selector="TreeViewItem">
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="MinHeight" Value="32" />
+  </Style>
+  <Style Selector="TreeViewItem /template/ Rectangle#SelectionIndicator, TreeViewItem:selected /template/ Rectangle#SelectionIndicator">
+    <Setter Property="IsVisible" Value="False" />
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="c|Icon.layerIcon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+  <Style Selector="DockPanel.layerRow.component c|Icon.layerIcon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioComponentBrush}" />
+  </Style>
+  <Style Selector="DockPanel.layerRow.component TextBlock.layerName">
+    <Setter Property="Foreground" Value="{DynamicResource StudioComponentBrush}" />
+  </Style>
+  <Style Selector="StackPanel.rowActions">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="DockPanel.layerRow:pointerover StackPanel.rowActions, StackPanel.rowActions.pinned">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <!-- The tool bar: a pill at the bottom of the canvas. -->
+  <Style Selector="Border.toolPill">
+    <Setter Property="Background" Value="{DynamicResource StudioPillBrush}" />
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BoxShadow" Value="0 8 24 0 #66000000" />
+  </Style>
+  <Style Selector="Border.toolPill Button.tool, Border.toolPill ToggleButton.tool">
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.toolPill Button.tool.text, Border.toolPill ToggleButton.tool.text">
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
+  <Style Selector="Border.toolPill Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter, Border.toolPill ToggleButton.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+  </Style>
+  <Style Selector="Border.toolPill ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource StudioAccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StudioOnAccentBrush}" />
   </Style>
-  <Style Selector="Border.toolbar ToggleButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource StudioAccentHoverBrush}" />
+  <Style Selector="Border.toolPill ToggleButton.tool:checked c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioOnAccentBrush}" />
   </Style>
-  <Style Selector="Border.toolbar Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
+  <Style Selector="Border.toolPill :disabled c|Icon">
     <Setter Property="Opacity" Value="0.4" />
   </Style>
-  <Style Selector="Separator.toolbar">
+  <Style Selector="Border.pillDivider">
     <Setter Property="Width" Value="1" />
-    <Setter Property="Margin" Value="6,3" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource StudioBorderBrush}" />
   </Style>
-
-  <!-- Status bar: quiet, as Blender's. -->
-  <Style Selector="Border.statusbar">
-    <Setter Property="Background" Value="{DynamicResource StudioStatusBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
-    <Setter Property="BorderThickness" Value="0,1,0,0" />
-    <Setter Property="Padding" Value="10,3" />
-  </Style>
-  <Style Selector="Border.statusbar TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource StudioStatusTextBrush}" />
-    <Setter Property="FontSize" Value="11" />
+  <Style Selector="TextBlock.canvasStatus">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
 
-  <!-- Property groups: boxed panels with a header bar, as Blender's and Unity's Inspector. -->
+  <!-- Property sections: flat, a bold title and a line under each, as Figma's right panel. -->
   <Style Selector="Expander">
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CornerRadius" Value="0" />
     <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="Expander.propSection">
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,0,8,12" />
+  </Style>
+  <Style Selector="Border.panelTop">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Button.playButton">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.playButton c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource StudioOnAccentBrush}" />
+  </Style>
+  <Style Selector="Border.panelTabs">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.segment">
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.segment TextBlock">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+  </Style>
+  <Style Selector="Border.segment.current">
+    <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
+  </Style>
+  <Style Selector="Border.segment.current TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+  </Style>
+  <Style Selector="Border.selectionHeader">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="16,0,8,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.selectionHeader TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Expander /template/ ToggleButton#ExpanderHeader">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
-  <!-- Small glyph buttons (eye, lock, reset, remove) stay quiet until pointed at. -->
+  <!-- Small icon and glyph buttons stay quiet until pointed at. -->
   <Style Selector="Button.flat">
     <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="5" />
   </Style>
   <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource StudioControlBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
   </Style>
 
-  <!-- Toolbar buttons are full-strength, unlike other flat buttons. -->
-  <Style Selector="Border.toolbar Button.flat, Border.toolbar ToggleButton.flat">
-    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
-  </Style>
-
-  <!-- Panels: a header bar over the panel, rounded, with dark gaps between panels. -->
-  <Style Selector="ToolChromeControl">
-    <Setter Property="Background" Value="{DynamicResource StudioHeaderBrush}" />
-    <Setter Property="CornerRadius" Value="5" />
-    <Setter Property="ClipToBounds" Value="True" />
-    <Setter Property="Margin" Value="1" />
-  </Style>
-
-  <!-- Fields sit recessed, without a border until focused. -->
+  <!-- Fields: Figma's filled grey boxes, outlined only when focused. -->
   <Style Selector="TextBox, NumericUpDown">
     <Setter Property="BorderThickness" Value="1" />
   </Style>
-
-  <!-- Buttons: Blender's raised grey widgets. -->
-  <Style Selector="Button:not(.flat):not(.fileTabName):not(.fileTabClose):not(.fileTabNew):not(.keyframe)">
+  <Style Selector="Button:not(.flat):not(.iconButton):not(.tool):not(.keyframe)">
     <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Button.accent">
@@ -264,16 +533,11 @@
     <Setter Property="Foreground" Value="{DynamicResource StudioOnAccentBrush}" />
   </Style>
 
-  <!-- Navigator rows. -->
-  <Style Selector="TreeViewItem">
-    <Setter Property="CornerRadius" Value="3" />
-  </Style>
-
   <Style Selector="CheckBox">
-    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="MinHeight" Value="24" />
   </Style>
   <Style Selector="CheckBox /template/ :is(Control)#NormalRectangle">
-    <!-- The template sets its 20 px size itself: drawn at 15 px, as Blender's boxes are. -->
-    <Setter Property="RenderTransform" Value="scale(0.75)" />
+    <!-- The template sets its 20 px size itself: drawn at 14 px, as Figma's boxes are. -->
+    <Setter Property="RenderTransform" Value="scale(0.7)" />
   </Style>
 </Styles>

@@ -24,13 +24,19 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   byte for byte; an edit changes only the objects it touches, and within them keeps the order,
   comments, blank lines and the text of unchanged values. Everything the editor does not model
   (handlers, functions, `Timer`s, gradients) is kept and written back in place.
-- **Look and file tabs**: Figma's layout (layers and components on the left, properties on the right,
-  open files as tabs beside the menus) with Blender and Unity's styling: mid-grey rounded panels on a
-  dark workspace, boxed property groups and recessed fields. Each tab keeps its own undo history,
-  selection and state; Ctrl+W closes a tab (asking to save changes), Ctrl+Tab moves between them. The
-  palette is made by `tools/studio_theme.py`.
+- **Look and file tabs**: Figma's UI3 desktop look. Open files are tabs in a title bar that also
+  holds the home button, a list of open tabs and the window buttons (drawn on the right; macOS keeps
+  its own). A navigation rail on the left switches the left panel between File (pages and layers),
+  Assets, Tools and Variables, with the main menu behind its logo; the right panel holds the selected
+  item's property sections, and a floating tool pill at the bottom of the canvas adds items, undoes,
+  snaps, plays and zooms. Icons are [Lucide](https://lucide.dev) (ISC licence) and the type is Inter.
+  Each tab keeps its own undo history, selection and state; Ctrl+W closes a tab (asking to save
+  changes), Ctrl+Tab moves between them. The dark and light palettes are made by
+  `tools/studio_theme.py`, the icons by `tools/lucide_icons.py`.
 
   ![Two files open as tabs](docs/screenshots/studio-tabs.png)
+
+  ![The light theme](docs/screenshots/studio-light.png)
 
 - **Welcome** (File > Welcome, shown at start without a file): recent projects, New Project from
   a preset, and examples.
@@ -41,7 +47,7 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   switch, slider, spin box, dial), list model, JavaScript library or data singleton.
 - **Docking**: every view sits in a dock tab ([Dock.Avalonia](https://github.com/wieslawsoltes/Dock));
   drag tabs to regroup, split or float views.
-- **Navigator**: the item tree; select, reorder (▲ ▼), hide (◉) and lock (□) items on the canvas
+- **Navigator**: the item tree; select, reorder (▲ ▼), hide (eye) and lock (lock) items on the canvas
   (saved in the file's Designer block, as Qt Design Studio does).
 - **Rich text**: Text, Label and TextEdit draw the HTML subset Qt draws (`b`, `i`, `u`, `s`, `a`,
   `font color`, `span style`, headings, `p`, `br`, entities) for `Text.RichText`,
@@ -52,7 +58,7 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 - **Simulated data**: a singleton or `dummydata/` object with code (a `Timer`, functions,
   signals, `on<Property>Changed` and `Component.onCompleted` handlers, `import "x.js" as X`
   scripts) runs in a JavaScript engine. Its values feed the design's bindings on the canvas
-  and in Play mode, and ▶ Data in the toolbar runs or pauses its clock. Errors go to Output.
+  and in Play mode, and ▶ Data in the tool pill runs or pauses its clock. Errors go to Output.
   See `examples/simulation/Speed.qmlproject`.
 
   ![Simulated data moving a gauge](docs/screenshots/studio-simulation.png)
@@ -133,7 +139,7 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   cancels, Ctrl with the wheel zooms. The round handle above a selected item rotates it (Shift
   snaps to 5°, Alt to 45°). Moving and resizing snap to the parent's edges, padding and
   center and to the siblings' edges, centers and spacing, with the lines shown while dragging
-  (Snap in the toolbar turns it off; Ctrl skips it). With ⚓ Anchors on, a moved item is
+  (the magnet in the tool pill turns it off; Ctrl skips it). With ⚓ Anchors on, a moved item is
   anchored to what it snapped to, with the margin that keeps it there. With several items selected, Properties
   shows **Align** (edges or centers, to the selection, the root or the first selected item) and
   **Distribute** (evenly spaced edges, or equal or fixed gaps). Arrows nudge the selection
@@ -244,7 +250,7 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
 
   ![Frame times against the 60 fps budget](docs/screenshots/studio-performance.png)
 - **Issues**: bindings that read names nothing defines, and types the editor does not know (kept
-  as code and not drawn), errors first; click one to select its item. The status bar counts them.
+  as code and not drawn), errors first; click one to select its item. The warning icon at the bottom of the rail opens them.
 - **Undo and redo** for every edit (Ctrl+Z, Ctrl+Shift+Z); quick edits of one property merge,
   and a drag is one step.
 - **Preferences** (Edit > Preferences): dark or light theme, the interface scale (90% to 150%), the snapping gaps (parent item

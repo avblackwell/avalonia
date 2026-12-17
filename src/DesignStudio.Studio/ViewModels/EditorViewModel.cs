@@ -156,10 +156,16 @@ public sealed partial class EditorViewModel : ObservableObject
     public History<EditorSelection> History { get; private set; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(BaseDirectory))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(BaseDirectory), nameof(FileName), nameof(FolderName))]
     public partial string? FilePath { get; private set; }
 
     public string? BaseDirectory => FilePath is null ? null : Path.GetDirectoryName(Path.GetFullPath(FilePath));
+
+    /// <summary>The file's name, as the left panel's header shows it.</summary>
+    public string FileName => FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath);
+
+    /// <summary>The folder the file is in, under its name in the left panel; "Not saved" before it has one.</summary>
+    public string FolderName => BaseDirectory is { } folder ? Path.GetFileName(folder) : "Not saved";
 
     public string Title => $"{(History.IsDirty ? "● " : "")}{(FilePath is null ? "Untitled.qml" : Path.GetFileName(FilePath))} - Design Studio";
 
@@ -502,6 +508,7 @@ public sealed partial class EditorViewModel : ObservableObject
                 TypeName = item.TypeName,
                 IsHidden = item.Editor.Hidden,
                 IsLocked = item.Editor.Locked,
+                IsComponent = Document.Types.IsComponent(item.TypeName),
                 Annotation = item.Annotation is { } a ? (a.Name.Length > 0 ? a.Name : "") + (a.Comments.Count > 0 ? $" ({a.Comments.Count} comment{(a.Comments.Count == 1 ? "" : "s")})" : "") : null,
                 IsExpanded = _expanded.GetValueOrDefault(id, true),
             };
