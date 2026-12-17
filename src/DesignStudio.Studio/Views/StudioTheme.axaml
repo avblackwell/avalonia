@@ -1,0 +1,341 @@
+<!-- The editor's look: Qt Design Studio's flat, compact dark theme (and a light one), as the gpui editor draws
+     it (crates/studio/src/theme.rs), laid over Fluent2's controls in place of its Windows look. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#363636" />
+          <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderContentBackground" Color="#262626" />
+          <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBackgroundPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBackgroundPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrushPointerOver" Color="Transparent" />
+          <Color x:Key="SolidBackgroundFillColorBase">#1f1f1f</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#1f1f1f" />
+          <Color x:Key="SolidBackgroundFillColorBaseAlt">#1f1f1f</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#1f1f1f" />
+          <Color x:Key="SolidBackgroundFillColorSecondary">#262626</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#262626" />
+          <Color x:Key="SolidBackgroundFillColorTertiary">#2e2e2e</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#2e2e2e" />
+          <Color x:Key="SolidBackgroundFillColorQuarternary">#2e2e2e</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#2e2e2e" />
+          <Color x:Key="LayerFillColorDefault">#262626</Color>
+          <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#262626" />
+          <Color x:Key="LayerFillColorAlt">#262626</Color>
+          <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#262626" />
+          <Color x:Key="CardBackgroundFillColorDefault">#262626</Color>
+          <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#262626" />
+          <Color x:Key="CardBackgroundFillColorSecondary">#2e2e2e</Color>
+          <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#2e2e2e" />
+          <Color x:Key="ControlFillColorDefault">#333333</Color>
+          <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#333333" />
+          <Color x:Key="ControlFillColorSecondary">#3d3d3d</Color>
+          <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#3d3d3d" />
+          <Color x:Key="ControlFillColorTertiary">#2a2a2a</Color>
+          <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#2a2a2a" />
+          <Color x:Key="ControlFillColorDisabled">#2a2a2a</Color>
+          <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#2a2a2a" />
+          <Color x:Key="ControlFillColorInputActive">#1a1a1a</Color>
+          <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="#1a1a1a" />
+          <Color x:Key="ControlSolidFillColorDefault">#333333</Color>
+          <SolidColorBrush x:Key="ControlSolidFillColorDefaultBrush" Color="#333333" />
+          <Color x:Key="ControlStrokeColorDefault">#3a3a3a</Color>
+          <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#3a3a3a" />
+          <Color x:Key="ControlStrokeColorSecondary">#3a3a3a</Color>
+          <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#3a3a3a" />
+          <Color x:Key="ControlStrongStrokeColorDefault">#6a6a6a</Color>
+          <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#6a6a6a" />
+          <Color x:Key="ControlStrongStrokeColorDisabled">#5a5a5a</Color>
+          <SolidColorBrush x:Key="ControlStrongStrokeColorDisabledBrush" Color="#5a5a5a" />
+          <Color x:Key="ControlStrongFillColorDefault">#6a6a6a</Color>
+          <SolidColorBrush x:Key="ControlStrongFillColorDefaultBrush" Color="#6a6a6a" />
+          <Color x:Key="ControlStrongFillColorDisabled">#5a5a5a</Color>
+          <SolidColorBrush x:Key="ControlStrongFillColorDisabledBrush" Color="#5a5a5a" />
+          <Color x:Key="DividerStrokeColorDefault">#111111</Color>
+          <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#111111" />
+          <Color x:Key="SurfaceStrokeColorDefault">#111111</Color>
+          <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#111111" />
+          <Color x:Key="SurfaceStrokeColorFlyout">#111111</Color>
+          <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="#111111" />
+          <Color x:Key="CardStrokeColorDefault">#111111</Color>
+          <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#111111" />
+          <Color x:Key="CardStrokeColorDefaultSolid">#111111</Color>
+          <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="#111111" />
+          <Color x:Key="TextFillColorPrimary">#dcdcdc</Color>
+          <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#dcdcdc" />
+          <Color x:Key="TextFillColorSecondary">#8c8c8c</Color>
+          <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#8c8c8c" />
+          <Color x:Key="TextFillColorTertiary">#6e6e6e</Color>
+          <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#6e6e6e" />
+          <Color x:Key="TextFillColorDisabled">#5a5a5a</Color>
+          <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#5a5a5a" />
+          <Color x:Key="SubtleFillColorSecondary">#ffffff14</Color>
+          <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#ffffff14" />
+          <Color x:Key="SubtleFillColorTertiary">#ffffff0a</Color>
+          <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#ffffff0a" />
+          <Color x:Key="AccentFillColorDefault">#2d9cdb</Color>
+          <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#2d9cdb" />
+          <Color x:Key="AccentFillColorSecondary">#4aaee6</Color>
+          <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#4aaee6" />
+          <Color x:Key="AccentFillColorTertiary">#2486bd</Color>
+          <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#2486bd" />
+          <Color x:Key="AccentTextFillColorPrimary">#2d9cdb</Color>
+          <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#2d9cdb" />
+          <Color x:Key="AccentTextFillColorSecondary">#2d9cdb</Color>
+          <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#2d9cdb" />
+          <Color x:Key="AccentTextFillColorTertiary">#2d9cdb</Color>
+          <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#2d9cdb" />
+          <Color x:Key="SystemAccentColor">#2d9cdb</Color>
+          <Color x:Key="SystemAccentColorLight1">#4aaee6</Color>
+          <Color x:Key="SystemAccentColorLight2">#4aaee6</Color>
+          <Color x:Key="SystemAccentColorLight3">#4aaee6</Color>
+          <Color x:Key="SystemAccentColorDark1">#2486bd</Color>
+          <Color x:Key="SystemAccentColorDark2">#2486bd</Color>
+          <Color x:Key="SystemAccentColorDark3">#2486bd</Color>
+          <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#3a3a3a" />
+          <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#3a3a3a" />
+          <SolidColorBrush x:Key="CircleElevationBorderBrush" Color="#3a3a3a" />
+          <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#1f1f1f" />
+          <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#1f1f1f" />
+          <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#262626" />
+          <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#dcdcdc" />
+          <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#111111" />
+          <SolidColorBrush x:Key="DockThemeAccentBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#1f1f1f" />
+          <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#262626" />
+          <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#262626" />
+          <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#262626" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#111111" />
+          <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#111111" />
+          <SolidColorBrush x:Key="DockSeparatorBrush" Color="#111111" />
+          <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#111111" />
+          <SolidColorBrush x:Key="DockSplitterHoverBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="DockSplitterDragBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#8c8c8c" />
+          <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#3d3d3d" />
+          <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#262626" />
+          <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#dcdcdc" />
+          <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#dcdcdc" />
+          <SolidColorBrush x:Key="DockTabActiveIndicatorBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#8c8c8c" />
+          <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#8c8c8c" />
+          <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#3d3d3d" />
+          <SolidColorBrush x:Key="DockChromeButtonPressedBackgroundBrush" Color="#2a2a2a" />
+          <SolidColorBrush x:Key="DockChromeGripBrush" Color="#8c8c8c" />
+          <SolidColorBrush x:Key="DockTargetIndicatorBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="DockApplicationAccentForegroundBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="StudioAppBrush" Color="#1f1f1f" />
+          <SolidColorBrush x:Key="StudioPanelBrush" Color="#262626" />
+          <SolidColorBrush x:Key="StudioHeaderBrush" Color="#2e2e2e" />
+          <SolidColorBrush x:Key="StudioCanvasBrush" Color="#3a3a3a" />
+          <SolidColorBrush x:Key="StudioBorderBrush" Color="#111111" />
+          <SolidColorBrush x:Key="StudioTextBrush" Color="#dcdcdc" />
+          <SolidColorBrush x:Key="StudioMutedBrush" Color="#8c8c8c" />
+          <SolidColorBrush x:Key="StudioAccentBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="StudioSelectionBrush" Color="#1d4f6e" />
+          <SolidColorBrush x:Key="StudioFieldBrush" Color="#1a1a1a" />
+          <SolidColorBrush x:Key="StudioControlBrush" Color="#333333" />
+          <SolidColorBrush x:Key="StudioControlHoverBrush" Color="#3d3d3d" />
+          <SolidColorBrush x:Key="StudioStatusBrush" Color="#2d9cdb" />
+          <SolidColorBrush x:Key="StudioOnAccentBrush" Color="#ffffff" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#dadada" />
+          <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderContentBackground" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBackgroundPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBackgroundPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrushPointerOver" Color="Transparent" />
+          <Color x:Key="SolidBackgroundFillColorBase">#ececec</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#ececec" />
+          <Color x:Key="SolidBackgroundFillColorBaseAlt">#ececec</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#ececec" />
+          <Color x:Key="SolidBackgroundFillColorSecondary">#f7f7f7</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#f7f7f7" />
+          <Color x:Key="SolidBackgroundFillColorTertiary">#e4e4e4</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#e4e4e4" />
+          <Color x:Key="SolidBackgroundFillColorQuarternary">#e4e4e4</Color>
+          <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#e4e4e4" />
+          <Color x:Key="LayerFillColorDefault">#f7f7f7</Color>
+          <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#f7f7f7" />
+          <Color x:Key="LayerFillColorAlt">#f7f7f7</Color>
+          <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#f7f7f7" />
+          <Color x:Key="CardBackgroundFillColorDefault">#f7f7f7</Color>
+          <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#f7f7f7" />
+          <Color x:Key="CardBackgroundFillColorSecondary">#e4e4e4</Color>
+          <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#e4e4e4" />
+          <Color x:Key="ControlFillColorDefault">#ffffff</Color>
+          <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#ffffff" />
+          <Color x:Key="ControlFillColorSecondary">#f0f0f0</Color>
+          <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#f0f0f0" />
+          <Color x:Key="ControlFillColorTertiary">#e6e6e6</Color>
+          <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#e6e6e6" />
+          <Color x:Key="ControlFillColorDisabled">#f0f0f0</Color>
+          <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#f0f0f0" />
+          <Color x:Key="ControlFillColorInputActive">#ffffff</Color>
+          <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="#ffffff" />
+          <Color x:Key="ControlSolidFillColorDefault">#ffffff</Color>
+          <SolidColorBrush x:Key="ControlSolidFillColorDefaultBrush" Color="#ffffff" />
+          <Color x:Key="ControlStrokeColorDefault">#c8c8c8</Color>
+          <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#c8c8c8" />
+          <Color x:Key="ControlStrokeColorSecondary">#c8c8c8</Color>
+          <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#c8c8c8" />
+          <Color x:Key="ControlStrongStrokeColorDefault">#8a8a8a</Color>
+          <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#8a8a8a" />
+          <Color x:Key="ControlStrongStrokeColorDisabled">#a8a8a8</Color>
+          <SolidColorBrush x:Key="ControlStrongStrokeColorDisabledBrush" Color="#a8a8a8" />
+          <Color x:Key="ControlStrongFillColorDefault">#8a8a8a</Color>
+          <SolidColorBrush x:Key="ControlStrongFillColorDefaultBrush" Color="#8a8a8a" />
+          <Color x:Key="ControlStrongFillColorDisabled">#a8a8a8</Color>
+          <SolidColorBrush x:Key="ControlStrongFillColorDisabledBrush" Color="#a8a8a8" />
+          <Color x:Key="DividerStrokeColorDefault">#c4c4c4</Color>
+          <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#c4c4c4" />
+          <Color x:Key="SurfaceStrokeColorDefault">#c4c4c4</Color>
+          <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#c4c4c4" />
+          <Color x:Key="SurfaceStrokeColorFlyout">#c4c4c4</Color>
+          <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="#c4c4c4" />
+          <Color x:Key="CardStrokeColorDefault">#c4c4c4</Color>
+          <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#c4c4c4" />
+          <Color x:Key="CardStrokeColorDefaultSolid">#c4c4c4</Color>
+          <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="#c4c4c4" />
+          <Color x:Key="TextFillColorPrimary">#1e1e1e</Color>
+          <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#1e1e1e" />
+          <Color x:Key="TextFillColorSecondary">#6a6a6a</Color>
+          <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#6a6a6a" />
+          <Color x:Key="TextFillColorTertiary">#8a8a8a</Color>
+          <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#8a8a8a" />
+          <Color x:Key="TextFillColorDisabled">#a8a8a8</Color>
+          <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#a8a8a8" />
+          <Color x:Key="SubtleFillColorSecondary">#0000000f</Color>
+          <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#0000000f" />
+          <Color x:Key="SubtleFillColorTertiary">#00000008</Color>
+          <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#00000008" />
+          <Color x:Key="AccentFillColorDefault">#1a7fc1</Color>
+          <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#1a7fc1" />
+          <Color x:Key="AccentFillColorSecondary">#2b8fd1</Color>
+          <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#2b8fd1" />
+          <Color x:Key="AccentFillColorTertiary">#176fa8</Color>
+          <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#176fa8" />
+          <Color x:Key="AccentTextFillColorPrimary">#1a7fc1</Color>
+          <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#1a7fc1" />
+          <Color x:Key="AccentTextFillColorSecondary">#1a7fc1</Color>
+          <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#1a7fc1" />
+          <Color x:Key="AccentTextFillColorTertiary">#1a7fc1</Color>
+          <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#1a7fc1" />
+          <Color x:Key="SystemAccentColor">#1a7fc1</Color>
+          <Color x:Key="SystemAccentColorLight1">#2b8fd1</Color>
+          <Color x:Key="SystemAccentColorLight2">#2b8fd1</Color>
+          <Color x:Key="SystemAccentColorLight3">#2b8fd1</Color>
+          <Color x:Key="SystemAccentColorDark1">#176fa8</Color>
+          <Color x:Key="SystemAccentColorDark2">#176fa8</Color>
+          <Color x:Key="SystemAccentColorDark3">#176fa8</Color>
+          <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#c8c8c8" />
+          <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#c8c8c8" />
+          <SolidColorBrush x:Key="CircleElevationBorderBrush" Color="#c8c8c8" />
+          <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#ececec" />
+          <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#ececec" />
+          <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#1e1e1e" />
+          <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#c4c4c4" />
+          <SolidColorBrush x:Key="DockThemeAccentBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#ececec" />
+          <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#c4c4c4" />
+          <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#c4c4c4" />
+          <SolidColorBrush x:Key="DockSeparatorBrush" Color="#c4c4c4" />
+          <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#c4c4c4" />
+          <SolidColorBrush x:Key="DockSplitterHoverBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="DockSplitterDragBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#6a6a6a" />
+          <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#f0f0f0" />
+          <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#1e1e1e" />
+          <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#1e1e1e" />
+          <SolidColorBrush x:Key="DockTabActiveIndicatorBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#6a6a6a" />
+          <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#6a6a6a" />
+          <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#f0f0f0" />
+          <SolidColorBrush x:Key="DockChromeButtonPressedBackgroundBrush" Color="#e6e6e6" />
+          <SolidColorBrush x:Key="DockChromeGripBrush" Color="#6a6a6a" />
+          <SolidColorBrush x:Key="DockTargetIndicatorBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="DockApplicationAccentForegroundBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="StudioAppBrush" Color="#ececec" />
+          <SolidColorBrush x:Key="StudioPanelBrush" Color="#f7f7f7" />
+          <SolidColorBrush x:Key="StudioHeaderBrush" Color="#e4e4e4" />
+          <SolidColorBrush x:Key="StudioCanvasBrush" Color="#d4d4d4" />
+          <SolidColorBrush x:Key="StudioBorderBrush" Color="#c4c4c4" />
+          <SolidColorBrush x:Key="StudioTextBrush" Color="#1e1e1e" />
+          <SolidColorBrush x:Key="StudioMutedBrush" Color="#6a6a6a" />
+          <SolidColorBrush x:Key="StudioAccentBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="StudioSelectionBrush" Color="#c7def0" />
+          <SolidColorBrush x:Key="StudioFieldBrush" Color="#ffffff" />
+          <SolidColorBrush x:Key="StudioControlBrush" Color="#ffffff" />
+          <SolidColorBrush x:Key="StudioControlHoverBrush" Color="#f0f0f0" />
+          <SolidColorBrush x:Key="StudioStatusBrush" Color="#1a7fc1" />
+          <SolidColorBrush x:Key="StudioOnAccentBrush" Color="#ffffff" />
+        </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <!-- Compact sizes: 12 px text, 22 px rows, square-ish corners. -->
+  <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">3</CornerRadius>
+  <CornerRadius x:Key="ComboBoxItemCornerRadius">2</CornerRadius>
+  <CornerRadius x:Key="ScrollBarThumbCornerRadius">2</CornerRadius>
+  <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+  <x:Double x:Key="ToolTipContentThemeFontSize">12</x:Double>
+  <x:Double x:Key="TextControlThemeMinHeight">22</x:Double>
+  <Thickness x:Key="TextControlThemePadding">6,2,6,2</Thickness>
+  <Thickness x:Key="ButtonPadding">8,2,8,3</Thickness>
+  <x:Double x:Key="ComboBoxMinHeight">22</x:Double>
+  <Thickness x:Key="ComboBoxPadding">6,1,0,2</Thickness>
+  <x:Double x:Key="CheckBoxMinHeight">22</x:Double>
+  <x:Double x:Key="RadioButtonMinHeight">22</x:Double>
+  <x:Double x:Key="ListBoxItemMinHeight">22</x:Double>
+  <Thickness x:Key="ListBoxItemPadding">8,2</Thickness>
+  <x:Double x:Key="TreeViewItemMinHeight">22</x:Double>
+  <Thickness x:Key="TreeViewItemPresenterPadding">0</Thickness>
+  <Thickness x:Key="MenuBarItemPadding">8,3</Thickness>
+  <Thickness x:Key="MenuFlyoutItemThemePadding">10,4,10,4</Thickness>
+  <x:Double x:Key="MenuFlyoutThemeMinHeight">22</x:Double>
+  <x:Double x:Key="TabItemMinHeight">26</x:Double>
+  <x:Double x:Key="DockTabHeight">24</x:Double>
+  <x:Double x:Key="DockTabItemMinHeight">24</x:Double>
+  <x:Double x:Key="DockToolTabItemMinHeight">24</x:Double>
+  <x:Double x:Key="DockHeaderHeight">26</x:Double>
+  <CornerRadius x:Key="DockDocumentTabItemCornerRadius">0</CornerRadius>
+  <x:Double x:Key="ExpanderMinHeight">26</x:Double>
+  <x:Double x:Key="MenuBarHeight">26</x:Double>
+  <Thickness x:Key="MenuBarItemMargin">0</Thickness>
+  <x:Double x:Key="CheckBoxGlyphSize">10</x:Double>
+  <Thickness x:Key="ExpanderHeaderPadding">8,0,4,0</Thickness>
+  <Thickness x:Key="ExpanderContentPadding">8,4</Thickness>
+  <x:Double x:Key="ExpanderChevronButtonSize">20</x:Double>
+</ResourceDictionary>

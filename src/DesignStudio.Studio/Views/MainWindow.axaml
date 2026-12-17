@@ -133,27 +133,27 @@
     </Menu>
 
     <!-- Toolbar -->
-    <Border DockPanel.Dock="Top" Padding="6,4" BorderThickness="0,0,0,1" BorderBrush="#30808080">
+    <Border DockPanel.Dock="Top" Classes="toolbar">
       <StackPanel Orientation="Horizontal" Spacing="4">
         <Button Classes="flat" Content="New" Command="{Binding NewCommand}" ToolTip.Tip="New (Ctrl+N)" />
         <Button Classes="flat" Content="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Open (Ctrl+O)" />
         <Button Classes="flat" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <Separator Classes="toolbar" />
         <Button Classes="flat" Content="↶ Undo" Command="{Binding UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)" />
         <Button Classes="flat" Content="↷ Redo" Command="{Binding RedoCommand}" ToolTip.Tip="Redo (Ctrl+Shift+Z)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <Separator Classes="toolbar" />
         <Button Classes="flat" Content="✕ Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <Separator Classes="toolbar" />
         <Button Classes="flat" Content="{Binding PlayLabel}" Command="{Binding TogglePlayCommand}" ToolTip.Tip="Run the design on the canvas (F5)" />
         <ToggleButton Classes="flat" Name="SimulateButton" Content="{Binding SimulationLabel}" IsChecked="{Binding SimulationRunning}"
                       IsVisible="{Binding HasSimulation}"
                       ToolTip.Tip="Run or pause the simulated data: timers and scripts in the project's singletons and dummydata" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <Separator Classes="toolbar" />
         <ToggleButton Classes="flat" Content="⌗ Snap" IsChecked="{Binding Snapping}"
                       ToolTip.Tip="Snap to the parent and siblings while moving and resizing (hold Ctrl to skip)" />
         <ToggleButton Classes="flat" Name="SnapAnchorsButton" Content="⚓ Anchors" IsChecked="{Binding SnapAnchors}" IsEnabled="{Binding Snapping}"
                       ToolTip.Tip="Snapping with anchors: a moved item is anchored to what it snaps to" />
-        <Separator Width="1" Margin="4,2" Background="#40808080" />
+        <Separator Classes="toolbar" />
         <Button Classes="flat" Content="−" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" />
         <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
         <Button Classes="flat" Content="+" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in" />
@@ -162,7 +162,7 @@
     </Border>
 
     <!-- Status bar -->
-    <Border DockPanel.Dock="Bottom" Padding="8,3" BorderThickness="0,1,0,0" BorderBrush="#30808080">
+    <Border DockPanel.Dock="Bottom" Classes="statusbar">
       <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding SelectionText}" Classes="dim" />
         <TextBlock DockPanel.Dock="Right" Text="{Binding IssuesText}" Classes="dim" Margin="0,0,16,0" />
@@ -192,7 +192,10 @@
                     <TreeView.Styles>
                       <Style Selector="TreeViewItem" x:DataType="vm:NavigatorNode">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded}" />
-                        <Setter Property="MinHeight" Value="26" />
+                        <Setter Property="MinHeight" Value="22" />
+                      </Style>
+                      <Style Selector="TreeViewItem Button.flat">
+                        <Setter Property="Padding" Value="5,0" />
                       </Style>
                     </TreeView.Styles>
                     <TreeView.ItemTemplate>
@@ -288,7 +291,7 @@
             <ToolDock Id="ViewsDock" ActiveDockable="Canvas2D">
               <Tool Id="Canvas2D" Title="2D" CanClose="False">
                 <DockPanel DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:EditorViewModel">
-                  <ScrollViewer x:Name="CanvasScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#1e1f22">
+                  <ScrollViewer x:Name="CanvasScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource StudioCanvasBrush}">
                     <Border Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 2 12 0 #60000000">
                       <c:DesignCanvas x:Name="Canvas"
                                       Document="{Binding Document}"
