@@ -24,6 +24,14 @@ QML files, and the same idea that designs run and draw **without Qt installed**.
   byte for byte; an edit changes only the objects it touches, and within them keeps the order,
   comments, blank lines and the text of unchanged values. Everything the editor does not model
   (handlers, functions, `Timer`s, gradients) is kept and written back in place.
+- **Look and file tabs**: Figma's layout (layers and components on the left, properties on the right,
+  open files as tabs beside the menus) with Blender and Unity's styling: mid-grey rounded panels on a
+  dark workspace, boxed property groups and recessed fields. Each tab keeps its own undo history,
+  selection and state; Ctrl+W closes a tab (asking to save changes), Ctrl+Tab moves between them. The
+  palette is made by `tools/studio_theme.py`.
+
+  ![Two files open as tabs](docs/screenshots/studio-tabs.png)
+
 - **Welcome** (File > Welcome, shown at start without a file): recent projects, New Project from
   a preset, and examples.
 - **Projects**: File > New Project writes a Qt Design Studio project (`.qmlproject`, `content/`,

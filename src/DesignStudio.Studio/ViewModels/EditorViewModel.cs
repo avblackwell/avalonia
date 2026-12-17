@@ -17,6 +17,10 @@ public interface IFileDialogs
     Task<string?> OpenAsync();
     Task<string?> SaveAsync(string suggestedName);
 
+    /// <summary>Asks whether to save a file's changes before closing it: true to save, false to discard, null to
+    /// keep it open.</summary>
+    Task<bool?> AskSaveAsync(string name) => Task.FromResult<bool?>(null);
+
     /// <summary>Asks for a new project's settings; null if cancelled.</summary>
     Task<DesignStudio.Scene.Projects.ProjectSpec?> NewProjectAsync(DesignStudio.Scene.Projects.ProjectPreset preset = default);
 
@@ -130,7 +134,7 @@ public sealed partial class EditorViewModel : ObservableObject
         }
         """;
 
-    private readonly Dictionary<ItemId, bool> _expanded = new();
+    private Dictionary<ItemId, bool> _expanded = new();
     private Gesture<EditorSelection>? _gesture;
     private Scene.Timelines.Kept? _gestureTimeline;
     private bool _applyingCode;
@@ -204,24 +208,8 @@ public sealed partial class EditorViewModel : ObservableObject
 
     private void LoadDocument(SceneDocument doc, string? path)
     {
-        Session = null;
-        ShowWelcome = false;
-        if (Document is { } old)
-            old.Changed -= OnDocumentChanged;
-        Document = doc;
-        doc.Changed += OnDocumentChanged;
-        History = new History<EditorSelection>();
-        FilePath = path;
-        CurrentState = null;
-        _expanded.Clear();
-        Selection = [];
-        RefreshComponents();
-        RefreshAssets();
-        RefreshControlStyle();
-        LoadTokens();
-        LoadTranslations();
-        StartSimulation();
-        RefreshAll();
+        StashActiveTab();
+        ShowTab(TabFor(doc, path));
     }
 
     public void OpenPath(string path)
@@ -288,6 +276,11 @@ public sealed partial class EditorViewModel : ObservableObject
             File.WriteAllText(path, QmlWriter.Write(Document));
             History.MarkSaved();
             FilePath = path;
+            if (ActiveTab is { } tab)
+            {
+                tab.FilePath = path;
+                tab.Refresh();
+            }
             OnPropertyChanged(nameof(Title));
             Status = $"Saved {Path.GetFileName(path)}";
         }
@@ -415,6 +408,7 @@ public sealed partial class EditorViewModel : ObservableObject
             CodeError = null;
         }
         OnPropertyChanged(nameof(Title));
+        ActiveTab?.Refresh();
         OnPropertyChanged(nameof(SelectionText));
         OnPropertyChanged(nameof(CanArrange));
         OnPropertyChanged(nameof(CanEditListModel));

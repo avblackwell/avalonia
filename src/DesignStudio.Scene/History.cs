@@ -45,7 +45,14 @@ public sealed class History<TMeta>
     public string? UndoLabel => _undo.Count > 0 ? _undo[^1].Label : null;
     public string? RedoLabel => _redo.Count > 0 ? _redo[^1].Label : null;
 
-    public void MarkSaved() => _saved = Position;
+    /// <summary>Raised after an edit is recorded, undone or redone, or the document is saved.</summary>
+    public event EventHandler? Changed;
+
+    public void MarkSaved()
+    {
+        _saved = Position;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Applies <paramref name="ops"/> to the document and records them as one undo step.</summary>
     public void Commit(SceneDocument doc, string label, IReadOnlyList<Op> ops, TMeta before, TMeta after)
@@ -70,6 +77,7 @@ public sealed class History<TMeta>
             last.After = after;
             last.At = now;
             last.Id = _nextId++;
+            Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
         _undo.Add(new Entry
@@ -82,6 +90,7 @@ public sealed class History<TMeta>
             _base = _undo[0].Id;
             _undo.RemoveAt(0);
         }
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public Restored<TMeta>? Undo(SceneDocument doc)
@@ -92,6 +101,7 @@ public sealed class History<TMeta>
         _undo.RemoveAt(_undo.Count - 1);
         doc.ApplyAll(entry.Inverses);
         _redo.Add(entry);
+        Changed?.Invoke(this, EventArgs.Empty);
         return new Restored<TMeta>(entry.Label, entry.Before);
     }
 
@@ -104,6 +114,7 @@ public sealed class History<TMeta>
         entry.Inverses = doc.ApplyAll(entry.Ops);
         entry.CoalesceKey = null;
         _undo.Add(entry);
+        Changed?.Invoke(this, EventArgs.Empty);
         return new Restored<TMeta>(entry.Label, entry.After);
     }
 }

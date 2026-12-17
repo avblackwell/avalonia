@@ -256,4 +256,50 @@ public partial class MainWindow : Window, IFileDialogs, IWorkspaceHost
         });
         return file?.TryGetLocalPath();
     }
+
+    /// <summary>Save, Don't Save or Cancel, before a file with changes is closed.</summary>
+    public async Task<bool?> AskSaveAsync(string name)
+    {
+        bool? answer = null;
+        var dialog = new Window
+        {
+            Title = "Design Studio",
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false,
+        };
+        Button Choice(string text, bool? value, bool isDefault = false)
+        {
+            var button = new Button { Content = text, IsDefault = isDefault, IsCancel = value is null, MinWidth = 84 };
+            if (isDefault)
+                button.Classes.Add("accent");
+            button.Click += (_, _) =>
+            {
+                answer = value;
+                dialog.Close();
+            };
+            return button;
+        }
+        dialog.Content = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(18),
+            Spacing = 14,
+            Children =
+            {
+                new TextBlock { Text = $"Save changes to {name} before closing?", FontWeight = Avalonia.Media.FontWeight.SemiBold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = "Your changes are lost if you don't save them.", Classes = { "dim" } },
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Spacing = 8,
+                    Children = { Choice("Don't Save", false), Choice("Cancel", null), Choice("Save", true, isDefault: true) },
+                },
+            },
+        };
+        await dialog.ShowDialog(this);
+        return answer;
+    }
 }
